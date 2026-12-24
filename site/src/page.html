@@ -22,350 +22,331 @@
 <meta property="og:locale" content="{{meta.locale}}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{{base}}assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="{{base}}assets/fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{base}}assets/fonts/STIXTwoText.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{base}}assets/fonts/WixMadeforText.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{base}}assets/fonts/SummaMao.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{{base}}assets/style.css">
-<!-- O tema e o acento escolhidos voltam antes da pintura, sem piscar o claro. -->
-<script>try{const p=JSON.parse(localStorage.getItem('summa-site')||'{}');for(const k of ['theme','accent'])if(p[k])document.documentElement.dataset[k]=p[k]}catch{}</script>
-<!-- O main.js só pede o texto da língua depois de carregar os módulos; pré-carregar tudo poupa essa ida e volta. -->
-<link rel="modulepreload" href="{{base}}assets/js/content-{{lang}}.js">
-<link rel="modulepreload" href="{{base}}assets/js/dom.js">
-<link rel="modulepreload" href="{{base}}assets/js/ink.js">
-<link rel="modulepreload" href="{{base}}assets/js/picker.js">
-<link rel="modulepreload" href="{{base}}assets/js/demo.js">
-<link rel="modulepreload" href="{{base}}assets/js/tools.js">
-<link rel="modulepreload" href="{{base}}assets/js/calc.js">
-<link rel="modulepreload" href="{{base}}assets/js/prefs.js">
-<link rel="modulepreload" href="{{base}}assets/js/page.js">
-<link rel="modulepreload" href="{{base}}assets/js/os.js">
-<link rel="modulepreload" href="{{base}}assets/js/handoff.js">
+<!-- O tema escolhido volta antes da pintura, sem piscar o claro. -->
+<script>try{const t=JSON.parse(localStorage.getItem('summa-site')||'{}').theme;if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<script type="application/json" id="textos">{{js.json}}</script>
+<script type="application/json" id="downloads">{{dl.json}}</script>
 <script type="module" src="{{base}}assets/js/main.js"></script>
 </head>
-<body>
-<a class="skip" href="#recursos">{{a11y.skip}}</a>
+<body class="site">
+<a class="pula" href="#recursos">{{a11y.skip}}</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
- <symbol id="int" viewBox="320 150 610 940"><path fill="currentColor" d="M 800.500 166.419 C 799.950 166.646, 795.232 168.019, 790.016 169.470 C 744.006 182.270, 703.646 214.434, 675.789 260.500 C 658.982 288.293, 644.491 321.376, 635.433 352.636 C 629.407 373.430, 625.123 389.837, 624.502 394.500 C 622.644 408.446, 620.640 417.915, 618.439 423.145 C 617.097 426.332, 615.993 430.866, 615.984 433.220 C 615.976 435.574, 615.065 441.775, 613.961 447 C 612.857 452.225, 610.610 464.375, 608.968 474 C 607.326 483.625, 605.086 495.527, 603.991 500.449 C 602.896 505.371, 601.995 511.446, 601.988 513.949 C 601.982 516.452, 601.090 522.100, 600.006 526.500 C 598.201 533.826, 596.857 542.368, 592.372 575 C 591.503 581.325, 590.160 589.055, 589.388 592.177 C 588.615 595.300, 587.744 600.475, 587.453 603.677 C 586.597 613.084, 584.963 625.685, 583.001 638 C 581.993 644.325, 580.419 657.375, 579.503 667 C 578.586 676.625, 577.263 687.512, 576.561 691.192 C 575.859 694.873, 575.199 701.418, 575.095 705.736 C 574.991 710.054, 574.719 715.367, 574.490 717.543 C 574.262 719.719, 573.407 727.800, 572.592 735.500 C 571.776 743.200, 570.605 757.150, 569.991 766.500 C 569.376 775.850, 568.203 788.216, 567.384 793.980 C 565.715 805.734, 562.929 833.352, 562.491 842.500 C 560.072 892.946, 536.484 966.120, 510.962 1002.344 C 500.851 1016.695, 485.487 1031.601, 473.973 1038.229 C 451.408 1051.220, 420.902 1049.709, 407.010 1034.912 C 397.581 1024.869, 396.778 1014.630, 404.025 996.880 C 411.081 979.602, 411.240 979.012, 410.705 972.130 C 410.086 964.144, 408.620 962.118, 398.156 954.778 C 385.715 946.051, 378.291 944.612, 362 947.772 C 353.362 949.447, 345.156 956.040, 337.398 967.538 C 329.878 978.683, 330.006 1004.267, 337.658 1019.754 C 351.301 1047.365, 377.906 1069.204, 405.254 1075.239 C 418.021 1078.056, 442.837 1078.201, 458 1075.546 C 508.291 1066.740, 554.660 1028.375, 596.444 961 C 599.684 955.775, 603.123 950.600, 604.085 949.500 C 606.378 946.880, 632.311 894.796, 634.429 888.558 C 635.788 884.554, 642.575 868.145, 646.034 860.500 C 647.252 857.807, 655.859 831.673, 661.020 815 C 663.318 807.575, 666.091 799.025, 667.182 796 C 668.855 791.361, 674.078 770.044, 679.554 745.500 C 680.291 742.200, 681.840 736.575, 682.998 733 C 684.155 729.425, 686.624 715.873, 688.484 702.884 C 690.344 689.896, 692.557 676.846, 693.401 673.884 C 694.246 670.923, 694.903 666.700, 694.863 664.500 C 694.762 659.057, 696.731 642.046, 698.451 633.500 C 699.226 629.650, 700.389 620.200, 701.036 612.500 C 702.258 597.945, 702.695 593.479, 705.342 568.500 C 707.366 549.392, 708.668 532.012, 710.495 499.691 C 711.298 485.497, 712.194 473.495, 712.487 473.021 C 712.780 472.547, 713.231 461.210, 713.490 447.829 C 714.967 371.274, 721.307 306.129, 729.882 279.392 C 748.666 220.824, 788.369 186.454, 826.781 195.511 C 847.859 200.480, 854.550 213.255, 849.129 238.177 C 844.843 257.882, 851.100 269.391, 870.102 276.754 C 879.686 280.467, 881.917 280.630, 892.127 278.363 C 913.624 273.589, 922.505 258.896, 917.509 236.371 C 914.826 224.275, 910.637 217.096, 896.404 200.207 C 884.567 186.162, 862.147 173.635, 840.500 168.972 C 832.265 167.198, 803.119 165.338, 800.500 166.419"/></symbol>
- <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
- <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
- <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
- <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol>
- <symbol id="i-notebook" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m9 10 2 2 4-4"/></symbol>
- <symbol id="i-pip" viewBox="0 0 24 24"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4"/><rect width="10" height="7" x="12" y="13" rx="2"/></symbol>
- <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
- <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
- <symbol id="i-send" viewBox="0 0 24 24"><path d="M14.5 21.7a.5.5 0 0 0 .9 0l6.6-19a.5.5 0 0 0-.7-.6l-19 6.5a.5.5 0 0 0 0 .9l7.9 3.2a2 2 0 0 1 1.1 1.1z"/><path d="m21.9 2.1-11 11"/></symbol>
- <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
- <symbol id="i-tablet" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
- <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
- <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
- <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
- <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
- <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
- <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></symbol>
- <symbol id="i-retry" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
- <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
- <symbol id="i-pen" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol>
- <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></symbol>
- <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
- <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.53 2.3a.53.53 0 0 1 .95 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/></symbol>
- <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+ <symbol id="simbolo" viewBox="-48 -39 105 89" overflow="visible"><path class="vi" d="M-27.50 50V38.83H-7.50V50ZM-5.30 50V15.90H14.70V50ZM16.90 50V-18.87H36.90V50ZM39.10 50V-35.30H57.00V50Z"/><path fill="currentColor" d="M-34.62 27.07C-33.83 26.87 -34.64 26.66 -34.72 26.39C-34.79 26.12 -34.92 25.75 -35.07 25.46C-35.21 25.18 -35.41 24.90 -35.62 24.66C-35.83 24.42 -36.07 24.21 -36.33 24.02C-36.58 23.84 -36.86 23.68 -37.15 23.55C-37.44 23.43 -37.74 23.34 -38.05 23.28C-38.35 23.22 -38.67 23.19 -38.98 23.19C-39.29 23.19 -39.61 23.22 -39.91 23.28C-40.21 23.35 -40.51 23.44 -40.80 23.56C-41.09 23.67 -41.37 23.82 -41.63 23.99C-41.89 24.16 -42.13 24.36 -42.36 24.58C-42.58 24.79 -42.79 25.03 -42.97 25.28C-43.15 25.53 -43.31 25.81 -43.45 26.09C-43.58 26.37 -43.67 26.62 -43.77 26.97C-43.87 27.32 -43.96 27.78 -44.03 28.18C-44.10 28.59 -44.14 28.99 -44.17 29.39C-44.19 29.79 -44.19 30.18 -44.17 30.58C-44.15 30.97 -44.11 31.36 -44.05 31.74C-43.98 32.12 -43.90 32.50 -43.79 32.87C-43.68 33.23 -43.55 33.60 -43.39 33.94C-43.24 34.29 -43.06 34.64 -42.87 34.96C-42.68 35.29 -42.46 35.61 -42.23 35.91C-41.99 36.21 -41.74 36.50 -41.47 36.77C-41.20 37.04 -40.91 37.30 -40.61 37.55C-40.31 37.79 -39.99 38.02 -39.66 38.23C-39.33 38.44 -38.99 38.64 -38.63 38.82C-38.27 39.00 -37.90 39.17 -37.52 39.32C-37.14 39.48 -36.75 39.62 -36.35 39.74C-35.94 39.87 -35.53 39.98 -35.10 40.07C-34.68 40.17 -34.24 40.25 -33.80 40.32C-33.35 40.39 -32.89 40.45 -32.43 40.49C-31.97 40.53 -31.41 40.56 -31.03 40.57C-30.65 40.59 -30.44 40.58 -30.15 40.58C-29.87 40.58 -29.60 40.57 -29.32 40.56C-29.04 40.55 -28.76 40.53 -28.49 40.51C-28.22 40.48 -27.94 40.45 -27.67 40.42C-27.40 40.39 -27.13 40.35 -26.86 40.30C-26.59 40.26 -26.33 40.21 -26.06 40.16C-25.79 40.10 -25.53 40.04 -25.27 39.98C-25.01 39.91 -24.75 39.85 -24.49 39.77C-24.23 39.70 -23.97 39.62 -23.72 39.53C-23.46 39.45 -23.21 39.36 -22.96 39.27C-22.70 39.17 -22.45 39.07 -22.21 38.97C-21.96 38.87 -21.71 38.76 -21.47 38.65C-21.22 38.53 -20.98 38.42 -20.74 38.30C-20.50 38.17 -20.26 38.05 -20.02 37.92C-19.78 37.79 -19.55 37.65 -19.31 37.52C-19.08 37.38 -18.85 37.24 -18.62 37.09C-18.39 36.94 -18.16 36.79 -17.93 36.64C-17.70 36.48 -17.48 36.33 -17.26 36.16C-17.03 36.00 -16.81 35.84 -16.59 35.67C-16.37 35.50 -16.15 35.32 -15.94 35.15C-15.72 34.97 -15.50 34.79 -15.29 34.61C-15.08 34.42 -14.86 34.24 -14.65 34.05C-14.44 33.86 -14.23 33.66 -14.03 33.47C-13.82 33.27 -13.61 33.07 -13.41 32.87C-13.20 32.66 -13.00 32.46 -12.80 32.25C-12.60 32.04 -12.40 31.83 -12.20 31.61C-12.00 31.40 -11.80 31.18 -11.60 30.96C-11.41 30.74 -11.21 30.51 -11.02 30.29C-10.82 30.06 -10.63 29.83 -10.44 29.60C-10.24 29.36 -10.05 29.13 -9.86 28.89C-9.67 28.65 -9.48 28.41 -9.30 28.17C-9.11 27.93 -8.92 27.68 -8.74 27.43C-8.55 27.19 -8.37 26.94 -8.18 26.68C-8.00 26.43 -7.82 26.17 -7.64 25.92C-7.46 25.66 -7.27 25.40 -7.10 25.14C-6.92 24.87 -6.74 24.61 -6.56 24.34C-6.38 24.07 -6.20 23.80 -6.03 23.53C-5.85 23.26 -5.68 22.99 -5.50 22.71C-5.33 22.44 -5.16 22.16 -4.98 21.88C-4.81 21.60 -4.64 21.32 -4.47 21.03C-4.30 20.75 -4.13 20.46 -3.96 20.17C-3.79 19.88 -3.62 19.59 -3.46 19.30C-3.29 19.01 -3.12 18.72 -2.96 18.42C-2.79 18.12 -2.63 17.83 -2.46 17.53C-2.30 17.23 -2.13 16.93 -1.97 16.62C-1.81 16.32 -1.65 16.02 -1.49 15.71C-1.33 15.40 -1.17 15.10 -1.01 14.79C-0.85 14.48 -0.69 14.16 -0.53 13.85C-0.38 13.54 -0.22 13.22 -0.06 12.91C0.09 12.59 0.25 12.28 0.40 11.96C0.55 11.64 0.71 11.32 0.86 11.00C1.01 10.67 1.16 10.35 1.31 10.03C1.46 9.70 1.61 9.38 1.76 9.05C1.91 8.72 2.06 8.39 2.21 8.06C2.35 7.73 2.50 7.40 2.64 7.07C2.79 6.74 2.93 6.41 3.08 6.07C3.22 5.74 3.36 5.40 3.51 5.07C3.65 4.73 3.79 4.39 3.93 4.05C4.08 3.72 4.22 3.38 4.36 3.04C4.51 2.70 4.65 2.36 4.79 2.02C4.93 1.68 5.08 1.34 5.22 1.00C5.36 0.67 5.50 0.33 5.65 -0.01C5.79 -0.34 5.93 -0.68 6.07 -1.01C6.21 -1.34 6.35 -1.67 6.49 -2.00C6.63 -2.34 6.77 -2.67 6.91 -2.99C7.04 -3.32 7.18 -3.65 7.31 -3.98C7.45 -4.30 7.58 -4.63 7.71 -4.95C7.85 -5.28 7.98 -5.60 8.11 -5.92C8.24 -6.25 8.37 -6.57 8.50 -6.89C8.63 -7.21 8.76 -7.52 8.88 -7.84C9.01 -8.16 9.14 -8.47 9.27 -8.78C9.39 -9.10 9.52 -9.41 9.64 -9.72C9.77 -10.03 9.89 -10.34 10.02 -10.64C10.14 -10.95 10.27 -11.26 10.39 -11.56C10.51 -11.86 10.64 -12.16 10.76 -12.46C10.88 -12.76 11.00 -13.06 11.13 -13.36C11.25 -13.65 11.37 -13.95 11.49 -14.24C11.62 -14.53 11.74 -14.82 11.86 -15.11C11.98 -15.39 12.10 -15.68 12.23 -15.96C12.35 -16.25 12.47 -16.53 12.59 -16.81C12.71 -17.08 12.84 -17.36 12.96 -17.64C13.08 -17.91 13.20 -18.18 13.33 -18.45C13.45 -18.72 13.57 -18.99 13.70 -19.25C13.82 -19.52 13.94 -19.78 14.07 -20.04C14.19 -20.30 14.32 -20.55 14.44 -20.81C14.56 -21.06 14.69 -21.31 14.82 -21.56C14.94 -21.81 15.07 -22.05 15.19 -22.30C15.32 -22.54 15.45 -22.78 15.58 -23.02C15.70 -23.26 15.83 -23.49 15.96 -23.72C16.09 -23.95 16.22 -24.18 16.35 -24.41C16.48 -24.63 16.61 -24.86 16.74 -25.08C16.88 -25.30 17.01 -25.51 17.14 -25.73C17.28 -25.94 17.41 -26.15 17.54 -26.36C17.68 -26.56 17.81 -26.77 17.95 -26.97C18.09 -27.17 18.22 -27.36 18.36 -27.56C18.50 -27.75 18.64 -27.94 18.78 -28.13C18.92 -28.32 19.06 -28.50 19.20 -28.68C19.34 -28.86 19.48 -29.04 19.63 -29.21C19.77 -29.39 19.91 -29.56 20.06 -29.72C20.20 -29.89 20.35 -30.06 20.50 -30.21C20.64 -30.37 20.79 -30.53 20.94 -30.68C21.09 -30.84 21.24 -30.99 21.39 -31.13C21.54 -31.28 21.69 -31.42 21.85 -31.56C22.00 -31.70 22.15 -31.83 22.31 -31.96C22.46 -32.09 22.62 -32.22 22.78 -32.35C22.94 -32.47 23.10 -32.59 23.26 -32.71C23.42 -32.82 23.58 -32.94 23.74 -33.05C23.90 -33.16 24.07 -33.26 24.23 -33.37C24.40 -33.47 24.56 -33.57 24.73 -33.66C24.90 -33.76 25.07 -33.85 25.24 -33.94C25.41 -34.03 25.59 -34.11 25.76 -34.19C25.94 -34.27 26.11 -34.35 26.29 -34.42C26.47 -34.50 26.65 -34.56 26.83 -34.63C27.02 -34.70 27.20 -34.76 27.39 -34.82C27.57 -34.87 27.76 -34.93 27.95 -34.98C28.14 -35.03 28.34 -35.08 28.53 -35.12C28.73 -35.16 28.93 -35.20 29.13 -35.23C29.33 -35.27 29.53 -35.30 29.74 -35.32C29.94 -35.35 30.15 -35.37 30.36 -35.39C30.56 -35.41 30.68 -35.42 30.97 -35.43C31.26 -35.43 31.74 -35.44 32.10 -35.43C32.46 -35.42 32.80 -35.40 33.13 -35.36C33.46 -35.32 33.77 -35.28 34.08 -35.22C34.38 -35.16 34.67 -35.09 34.94 -35.02C35.21 -34.94 35.47 -34.85 35.72 -34.76C35.96 -34.66 36.19 -34.56 36.41 -34.45C36.62 -34.34 36.83 -34.23 37.01 -34.11C37.20 -33.99 37.37 -33.86 37.54 -33.73C37.70 -33.60 37.84 -33.47 37.98 -33.33C38.12 -33.19 38.24 -33.05 38.35 -32.90C38.47 -32.76 38.57 -32.61 38.66 -32.46C38.75 -32.30 38.83 -32.15 38.90 -31.98C38.98 -31.82 39.04 -31.65 39.09 -31.47C39.14 -31.30 39.18 -31.12 39.22 -30.93C39.25 -30.74 39.27 -30.54 39.28 -30.33C39.29 -30.12 39.29 -29.91 39.28 -29.69C39.26 -29.46 39.24 -29.23 39.20 -28.99C39.16 -28.74 39.06 -28.36 39.03 -28.23C39.00 -28.09 39.02 -28.20 39.01 -28.18C39.01 -28.17 39.00 -28.15 38.99 -28.14C38.98 -28.13 38.97 -28.12 38.96 -28.11C38.95 -28.10 38.95 -28.10 38.94 -28.09C38.93 -28.09 38.93 -28.08 38.93 -28.08C38.92 -28.08 38.92 -28.08 38.93 -28.08C38.93 -28.09 38.94 -28.09 38.95 -28.09C38.97 -28.09 38.98 -28.09 39.00 -28.08C39.03 -28.08 39.05 -28.07 39.08 -28.06C39.11 -28.04 39.15 -28.03 39.18 -28.00C39.22 -27.97 39.26 -27.94 39.30 -27.90C39.33 -27.86 39.37 -27.80 39.40 -27.74C39.43 -27.68 39.47 -27.55 39.48 -27.53C39.50 -27.50 40.31 -27.66 39.50 -27.59C38.69 -27.51 35.42 -27.27 34.62 -27.07C33.83 -26.87 34.64 -26.66 34.72 -26.39C34.79 -26.12 34.92 -25.75 35.07 -25.46C35.21 -25.18 35.41 -24.90 35.62 -24.66C35.83 -24.42 36.07 -24.21 36.33 -24.02C36.58 -23.84 36.86 -23.68 37.15 -23.55C37.44 -23.43 37.74 -23.34 38.05 -23.28C38.35 -23.22 38.67 -23.19 38.98 -23.19C39.29 -23.19 39.61 -23.22 39.91 -23.28C40.21 -23.35 40.51 -23.44 40.80 -23.56C41.09 -23.67 41.37 -23.82 41.63 -23.99C41.89 -24.16 42.13 -24.36 42.36 -24.58C42.58 -24.79 42.79 -25.03 42.97 -25.28C43.15 -25.53 43.31 -25.81 43.45 -26.09C43.58 -26.37 43.67 -26.62 43.77 -26.97C43.87 -27.32 43.96 -27.78 44.03 -28.18C44.10 -28.59 44.14 -28.99 44.17 -29.39C44.19 -29.79 44.19 -30.18 44.17 -30.58C44.15 -30.97 44.11 -31.36 44.05 -31.74C43.98 -32.12 43.90 -32.50 43.79 -32.87C43.68 -33.23 43.55 -33.60 43.39 -33.94C43.24 -34.29 43.06 -34.64 42.87 -34.96C42.68 -35.29 42.46 -35.61 42.23 -35.91C41.99 -36.21 41.74 -36.50 41.47 -36.77C41.20 -37.04 40.91 -37.30 40.61 -37.55C40.31 -37.79 39.99 -38.02 39.66 -38.23C39.33 -38.44 38.99 -38.64 38.63 -38.82C38.27 -39.00 37.90 -39.17 37.52 -39.32C37.14 -39.48 36.75 -39.62 36.35 -39.74C35.94 -39.87 35.53 -39.98 35.10 -40.07C34.68 -40.17 34.24 -40.25 33.80 -40.32C33.35 -40.39 32.89 -40.45 32.43 -40.49C31.97 -40.53 31.41 -40.56 31.03 -40.57C30.65 -40.59 30.44 -40.58 30.15 -40.58C29.87 -40.58 29.60 -40.57 29.32 -40.56C29.04 -40.55 28.76 -40.53 28.49 -40.51C28.22 -40.48 27.94 -40.45 27.67 -40.42C27.40 -40.39 27.13 -40.35 26.86 -40.30C26.59 -40.26 26.33 -40.21 26.06 -40.16C25.79 -40.10 25.53 -40.04 25.27 -39.98C25.01 -39.91 24.75 -39.85 24.49 -39.77C24.23 -39.70 23.97 -39.62 23.72 -39.53C23.46 -39.45 23.21 -39.36 22.96 -39.27C22.70 -39.17 22.45 -39.07 22.21 -38.97C21.96 -38.87 21.71 -38.76 21.47 -38.65C21.22 -38.53 20.98 -38.42 20.74 -38.30C20.50 -38.17 20.26 -38.05 20.02 -37.92C19.78 -37.79 19.55 -37.65 19.31 -37.52C19.08 -37.38 18.85 -37.24 18.62 -37.09C18.39 -36.94 18.16 -36.79 17.93 -36.64C17.70 -36.48 17.48 -36.33 17.26 -36.16C17.03 -36.00 16.81 -35.84 16.59 -35.67C16.37 -35.50 16.15 -35.32 15.94 -35.15C15.72 -34.97 15.50 -34.79 15.29 -34.61C15.08 -34.42 14.86 -34.24 14.65 -34.05C14.44 -33.86 14.23 -33.66 14.03 -33.47C13.82 -33.27 13.61 -33.07 13.41 -32.87C13.20 -32.66 13.00 -32.46 12.80 -32.25C12.60 -32.04 12.40 -31.83 12.20 -31.61C12.00 -31.40 11.80 -31.18 11.60 -30.96C11.41 -30.74 11.21 -30.51 11.02 -30.29C10.82 -30.06 10.63 -29.83 10.44 -29.60C10.24 -29.36 10.05 -29.13 9.86 -28.89C9.67 -28.65 9.48 -28.41 9.30 -28.17C9.11 -27.93 8.92 -27.68 8.74 -27.43C8.55 -27.19 8.37 -26.94 8.18 -26.68C8.00 -26.43 7.82 -26.17 7.64 -25.92C7.46 -25.66 7.27 -25.40 7.10 -25.14C6.92 -24.87 6.74 -24.61 6.56 -24.34C6.38 -24.07 6.20 -23.80 6.03 -23.53C5.85 -23.26 5.68 -22.99 5.50 -22.71C5.33 -22.44 5.16 -22.16 4.98 -21.88C4.81 -21.60 4.64 -21.32 4.47 -21.03C4.30 -20.75 4.13 -20.46 3.96 -20.17C3.79 -19.88 3.62 -19.59 3.46 -19.30C3.29 -19.01 3.12 -18.72 2.96 -18.42C2.79 -18.12 2.63 -17.83 2.46 -17.53C2.30 -17.23 2.13 -16.93 1.97 -16.62C1.81 -16.32 1.65 -16.02 1.49 -15.71C1.33 -15.40 1.17 -15.10 1.01 -14.79C0.85 -14.48 0.69 -14.16 0.53 -13.85C0.38 -13.54 0.22 -13.22 0.06 -12.91C-0.09 -12.59 -0.25 -12.28 -0.40 -11.96C-0.55 -11.64 -0.71 -11.32 -0.86 -11.00C-1.01 -10.67 -1.16 -10.35 -1.31 -10.03C-1.46 -9.70 -1.61 -9.38 -1.76 -9.05C-1.91 -8.72 -2.06 -8.39 -2.21 -8.06C-2.35 -7.73 -2.50 -7.40 -2.64 -7.07C-2.79 -6.74 -2.93 -6.41 -3.08 -6.07C-3.22 -5.74 -3.36 -5.40 -3.51 -5.07C-3.65 -4.73 -3.79 -4.39 -3.93 -4.05C-4.08 -3.72 -4.22 -3.38 -4.36 -3.04C-4.51 -2.70 -4.65 -2.36 -4.79 -2.02C-4.93 -1.68 -5.08 -1.34 -5.22 -1.00C-5.36 -0.67 -5.50 -0.33 -5.65 0.01C-5.79 0.34 -5.93 0.68 -6.07 1.01C-6.21 1.34 -6.35 1.67 -6.49 2.00C-6.63 2.34 -6.77 2.67 -6.91 2.99C-7.04 3.32 -7.18 3.65 -7.31 3.98C-7.45 4.30 -7.58 4.63 -7.71 4.95C-7.85 5.28 -7.98 5.60 -8.11 5.92C-8.24 6.25 -8.37 6.57 -8.50 6.89C-8.63 7.21 -8.76 7.52 -8.88 7.84C-9.01 8.16 -9.14 8.47 -9.27 8.78C-9.39 9.10 -9.52 9.41 -9.64 9.72C-9.77 10.03 -9.89 10.34 -10.02 10.64C-10.14 10.95 -10.27 11.26 -10.39 11.56C-10.51 11.86 -10.64 12.16 -10.76 12.46C-10.88 12.76 -11.00 13.06 -11.13 13.36C-11.25 13.65 -11.37 13.95 -11.49 14.24C-11.62 14.53 -11.74 14.82 -11.86 15.11C-11.98 15.39 -12.10 15.68 -12.23 15.96C-12.35 16.25 -12.47 16.53 -12.59 16.81C-12.71 17.08 -12.84 17.36 -12.96 17.64C-13.08 17.91 -13.20 18.18 -13.33 18.45C-13.45 18.72 -13.57 18.99 -13.70 19.25C-13.82 19.52 -13.94 19.78 -14.07 20.04C-14.19 20.30 -14.32 20.55 -14.44 20.81C-14.56 21.06 -14.69 21.31 -14.82 21.56C-14.94 21.81 -15.07 22.05 -15.19 22.30C-15.32 22.54 -15.45 22.78 -15.58 23.02C-15.70 23.26 -15.83 23.49 -15.96 23.72C-16.09 23.95 -16.22 24.18 -16.35 24.41C-16.48 24.63 -16.61 24.86 -16.74 25.08C-16.88 25.30 -17.01 25.51 -17.14 25.73C-17.28 25.94 -17.41 26.15 -17.54 26.36C-17.68 26.56 -17.81 26.77 -17.95 26.97C-18.09 27.17 -18.22 27.36 -18.36 27.56C-18.50 27.75 -18.64 27.94 -18.78 28.13C-18.92 28.32 -19.06 28.50 -19.20 28.68C-19.34 28.86 -19.48 29.04 -19.63 29.21C-19.77 29.39 -19.91 29.56 -20.06 29.72C-20.20 29.89 -20.35 30.06 -20.50 30.21C-20.64 30.37 -20.79 30.53 -20.94 30.68C-21.09 30.84 -21.24 30.99 -21.39 31.13C-21.54 31.28 -21.69 31.42 -21.85 31.56C-22.00 31.70 -22.15 31.83 -22.31 31.96C-22.46 32.09 -22.62 32.22 -22.78 32.35C-22.94 32.47 -23.10 32.59 -23.26 32.71C-23.42 32.82 -23.58 32.94 -23.74 33.05C-23.90 33.16 -24.07 33.26 -24.23 33.37C-24.40 33.47 -24.56 33.57 -24.73 33.66C-24.90 33.76 -25.07 33.85 -25.24 33.94C-25.41 34.03 -25.59 34.11 -25.76 34.19C-25.94 34.27 -26.11 34.35 -26.29 34.42C-26.47 34.50 -26.65 34.56 -26.83 34.63C-27.02 34.70 -27.20 34.76 -27.39 34.82C-27.57 34.87 -27.76 34.93 -27.95 34.98C-28.14 35.03 -28.34 35.08 -28.53 35.12C-28.73 35.16 -28.93 35.20 -29.13 35.23C-29.33 35.27 -29.53 35.30 -29.74 35.32C-29.94 35.35 -30.15 35.37 -30.36 35.39C-30.56 35.41 -30.68 35.42 -30.97 35.43C-31.26 35.43 -31.74 35.44 -32.10 35.43C-32.46 35.42 -32.80 35.40 -33.13 35.36C-33.46 35.32 -33.77 35.28 -34.08 35.22C-34.38 35.16 -34.67 35.09 -34.94 35.02C-35.21 34.94 -35.47 34.85 -35.72 34.76C-35.96 34.66 -36.19 34.56 -36.41 34.45C-36.62 34.34 -36.83 34.23 -37.01 34.11C-37.20 33.99 -37.37 33.86 -37.54 33.73C-37.70 33.60 -37.84 33.47 -37.98 33.33C-38.12 33.19 -38.24 33.05 -38.35 32.90C-38.47 32.76 -38.57 32.61 -38.66 32.46C-38.75 32.30 -38.83 32.15 -38.90 31.98C-38.98 31.82 -39.04 31.65 -39.09 31.47C-39.14 31.30 -39.18 31.12 -39.22 30.93C-39.25 30.74 -39.27 30.54 -39.28 30.33C-39.29 30.12 -39.29 29.91 -39.28 29.69C-39.26 29.46 -39.24 29.23 -39.20 28.99C-39.16 28.74 -39.06 28.36 -39.03 28.23C-39.00 28.09 -39.02 28.20 -39.01 28.18C-39.01 28.17 -39.00 28.15 -38.99 28.14C-38.98 28.13 -38.97 28.12 -38.96 28.11C-38.95 28.10 -38.95 28.10 -38.94 28.09C-38.93 28.09 -38.93 28.08 -38.93 28.08C-38.92 28.08 -38.92 28.08 -38.93 28.08C-38.93 28.09 -38.94 28.09 -38.95 28.09C-38.97 28.09 -38.98 28.09 -39.00 28.08C-39.03 28.08 -39.05 28.07 -39.08 28.06C-39.11 28.04 -39.15 28.03 -39.18 28.00C-39.22 27.97 -39.26 27.94 -39.30 27.90C-39.33 27.86 -39.37 27.80 -39.40 27.74C-39.43 27.68 -39.47 27.55 -39.48 27.53C-39.50 27.50 -40.31 27.66 -39.50 27.59C-38.69 27.51 -35.42 27.27 -34.62 27.07ZM31.77 -28.54a6.1 6.1 0 1 0 12.2 0a6.1 6.1 0 1 0 -12.2 0ZM-43.97 28.54a6.1 6.1 0 1 0 12.2 0a6.1 6.1 0 1 0 -12.2 0Z" transform="translate(-5.5 0) scale(0.93)"/></symbol>
  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
- <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
- <symbol id="i-plan" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol>
- <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+ <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7H20M4 12H20M4 17H20"/></symbol>
+ <symbol id="i-envia" viewBox="0 0 24 24"><path d="M14 5H19V10M19 5L11 13M10 6H6V18H18V14"/></symbol>
+ <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+ <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M3 8h4M3 12h4M3 16h4"/></symbol>
+ <symbol id="i-bookshelf" viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13 4l5 16M4 20h16"/></symbol>
+ <symbol id="i-listChecks" viewBox="0 0 24 24"><path d="m3 6 2 2 3-4M3 16l2 2 3-4M12 6h9M12 17h9"/></symbol>
+ <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.8A2.4 2.4 0 1 1 12 12.8V13.6M12 16.5H12.01"/></symbol>
+ <symbol id="i-graph" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16c3 0 4-9 7-9 2 0 3 3 6 3"/></symbol>
+ <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="i-arrowUp" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+ <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9L12 15L18 9"/></symbol>
 </svg>
 
-<header class="top">
- <a class="mark" href="#demo"><svg aria-hidden="true"><use href="#int"/></svg>Summa</a>
- <button class="btn nav-btn" id="nav-btn" aria-label="{{nav.label}}" aria-expanded="false" aria-controls="site-nav"><span class="nav-btn-text">{{nav.label}}</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
- <nav class="tabs" id="site-nav" aria-label="{{nav.label}}">
-  <a href="#demo" class="active">{{nav.demo}}</a>
-  <a href="#recursos">{{nav.features}}</a>
-  <a href="#perguntas">{{nav.faq}}</a>
-  <a href="#instalar">{{nav.install}}</a>
-  <a href="#conectar">{{nav.connect}}</a>
- </nav>
- <div class="top-actions">
-  <span class="lang">{{nav.lang}}</span>
-  <button class="btn icon-btn" id="theme-btn" aria-label="{{nav.theme}}"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
-  <a class="btn gh" href="https://github.com/FariaDev/summa">GitHub</a>
-  <a class="btn primary" href="#instalar" aria-label="{{nav.download}}"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>{{nav.download}}</a>
+<header class="w topo">
+ <a class="marca" href="#topo"><svg class="simb" aria-hidden="true"><use href="#simbolo"/></svg>Summa</a>
+ <nav id="nav" aria-label="{{nav.label}}"><a href="#recursos">{{nav.features}}</a><a href="#perguntas">{{nav.faq}}</a><a href="#instalar">{{nav.install}}</a><a href="#conectar">{{nav.connect}}</a></nav>
+ <div class="fim">
+  <a class="gh" href="https://github.com/FariaDev/summa">GitHub</a>
+  {{nav.lang}}
+  <button class="tema" id="tema" aria-label="{{nav.theme}}"><svg class="i lua" aria-hidden="true"><use href="#i-moon"/></svg><svg class="i sol" aria-hidden="true"><use href="#i-sun"/></svg></button>
+  <a class="sec" href="#instalar">{{nav.download}}</a>
+  <button class="abre-nav" id="nav-btn" aria-expanded="false" aria-controls="nav" aria-label="{{nav.label}}"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
  </div>
 </header>
 
 <main>
-<div class="hero" id="demo">
- <!-- A integral tem a altura do nome (topo acima do S, pé abaixo da base, como no LaTeX) e o lema
-      começa no S: antes o par era centrado junto e o lema, sozinho, e os dois S não batiam. -->
- <div class="lockup">
-  <span class="lock-row">
-   <button type="button" class="egg egg-int" aria-label="{{egg.intLabel}}" aria-describedby="egg-int" aria-expanded="false"><svg aria-hidden="true"><use href="#int"/></svg></button>
-   <h1 class="lock">Summa</h1>
-   <span class="lock-shine" aria-hidden="true"></span>
-  </span>
-  <p class="motto"><button type="button" class="egg egg-motto" aria-describedby="egg-motto" aria-expanded="false">Solvitur ambulando.</button></p>
-  <div class="egg-card" role="tooltip" id="egg-int">{{egg.int}}</div>
-  <div class="egg-card" role="tooltip" id="egg-motto">{{egg.motto}}</div>
+<section class="hero" id="topo" data-mat="calc">
+ <svg class="cur g" viewBox="0 0 1440 1180" preserveAspectRatio="none" aria-hidden="true"><path class="bar" d="{{curva.barras}}"/><path class="lin" d="{{curva.linha}}"/></svg>
+ <svg class="cur p" viewBox="0 0 390 940" preserveAspectRatio="none" aria-hidden="true"><path class="bar" d="{{curva.barrasP}}"/><path class="lin" d="{{curva.linhaP}}"/></svg>
+ <div class="w cham">
+  <h1>{{hero.title}}</h1>
+  <div class="acao"><a class="pri" id="baixar" href="#instalar"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span class="so-rot">{{hero.download}}</span></a><p>{{hero.note}}</p></div>
  </div>
- <p class="pitch">{{hero.pitch}}</p>
- <div class="get">
-  <a class="btn primary big" id="get-btn" href="{{dl.mac.href}}"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span class="os-label">{{hero.download}} macOS (Apple Silicon)</span></a>
-  <span class="get-os"></span>
-  <span class="get-meta"></span>
- </div>
- <script type="application/json" id="downloads">{{dl.json}}</script>
 
- <!-- Cenário puro é inert (ferramentas, abas, engrenagem, calculadora, seletor): fora do foco e da
-     árvore de acessibilidade. O roteiro segue operável: perguntar/Conferir/enviar, a conversa
-     (Marcador e Tentar de novo), a paleta, Livros, o Plano e o Quadro (#630, #632). -->
-<p class="sr-only">{{a11y.demo}}</p>
-<div class="stage-wrap"><div class="stage" id="stage" data-mini="false">
-  <div class="win xpp" role="group" aria-label="{{xpp.label}}" inert>
-   <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span id="xpp-title"></span></div>
-   <div class="xpp-tools" role="toolbar" aria-label="{{xpp.tools}}">
-    <button class="btn icon-btn" data-tool="pen" aria-label="{{xpp.pen}}" title="{{xpp.pen}}"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg></button>
-    <button class="btn icon-btn" data-tool="eraser" aria-label="{{xpp.eraser}}" title="{{xpp.eraser}}"><svg class="icon" aria-hidden="true"><use href="#i-eraser"/></svg></button>
-    <button class="btn icon-btn" id="undo-btn" aria-label="{{xpp.undo}}" title="{{xpp.undo}} (Ctrl+Z)"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
-    <span class="ink-swatches">
-     <button class="ink-swatch" data-ink="#1f3a93" aria-label="{{xpp.blue}}" aria-pressed="true" style="--ink:#1f3a93"></button>
-     <button class="ink-swatch" data-ink="#c62828" aria-label="{{xpp.red}}" aria-pressed="false" style="--ink:#c62828"></button>
-     <button class="ink-swatch" data-ink="#161616" aria-label="{{xpp.black}}" aria-pressed="false" style="--ink:#161616"></button>
-    </span>
+ <!-- A demonstração. Cada data-se diz em que estados o trecho aparece (src/assets/js/pinta.js);
+      o que está sem hidden é o que se vê antes do script e sem ele. -->
+ <p class="sr-only">{{a11y.demo}}</p>
+ <div class="palco" id="demo">
+  <div class="jan xo">
+   <div class="xb"><span class="luz" aria-hidden="true"><b></b><b></b><b></b></span><span data-se="calc">{{demo.calc.file}}</span><span data-se="fis" hidden>{{demo.fis.file}}</span><span data-se="alg" hidden>{{demo.alg.file}}</span></div>
+   <div class="xf"><button id="desfaz" aria-label="{{demo.undo}}" disabled><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button><span class="tin"><button class="c0" data-cor="0" aria-label="{{demo.blue}}" aria-pressed="true"></button><button class="c1" data-cor="1" aria-label="{{demo.red}}" aria-pressed="false"></button><button class="c2" data-cor="2" aria-label="{{demo.black}}" aria-pressed="false"></button></span></div>
+   <div class="papel mao" id="papel">
+    <div class="junto" data-se="calc">
+      <p>2)&nbsp; g(x) = e<sup>x</sup> cos x</p>
+      <p></p>
+      <p class="d"><span>u = e<sup>x</sup></span><span>u' = e<sup>x</sup></span></p>
+      {{demo.calc.ink4}}
+      <p class="fx f1"><span data-se="corr" hidden>{{demo.calc.fix1}}</span></p>
+      <p class="r">g'(x) = e<sup>x</sup> (cos x</p>
+      {{demo.calc.ink7}}
+      <p class="fx r2"><span data-se="corr" hidden>{{demo.calc.fix2}}</span></p>
+     </div>
+    <div class="junto" data-se="fis" hidden>
+      <p>3)&nbsp; L = 1 m</p>
+      {{demo.fis.ink2}}
+      <p></p>
+      <p class="r"><s>T = 2π √(g/L)</s></p>
+      <p class="fx f3"><span data-se="corr" hidden>T = 2π √(L/g)</span></p>
+      <p></p>
+      {{demo.fis.ink7}}
+      <p class="fx f3"><span data-se="corr" hidden>{{demo.fis.fix2}}</span></p>
+     </div>
+    <div class="junto" data-se="alg" hidden>
+      <p>1)&nbsp; u = (1, 2)</p>
+      <p class="r">v = (3, 1)</p>
+      <p></p>
+      <p class="r"><s>det = 1·1 + 2·3</s></p>
+      <p class="fx f3"><span data-se="corr" hidden>det = 1·1 − 2·3</span></p>
+      <p></p>
+      <p class="r"><s>det = 7</s></p>
+      <p class="fx f3"><span data-se="corr" hidden>det = −5</span></p>
+     </div>
+    <svg class="ris" id="ris" viewBox="0 0 322 384" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="M0 0H322V384H0z"/></svg>
+    <span class="scan" data-se="scan" hidden></span>
    </div>
-   <div class="xpp-desk"><div class="xpp-page" id="xpp-page"><svg id="ink" width="300" height="380" viewBox="0 0 300 380"></svg><div class="flash" id="flash"></div></div></div>
-   <div class="capture-ring" id="capture-ring"></div>
   </div>
 
-  <div class="win app" id="app" data-view="calc1" role="group" aria-label="{{app.label}}">
-   <div class="app-head">
-    <div class="course-tabs" role="tablist" inert>
-     <button role="tab" data-tab="livre" aria-selected="false">{{app.free}}</button>
-     <button role="tab" data-tab="calc1" aria-selected="true">{{app.calc1}}</button>
-     <button role="tab" data-tab="fis1" aria-selected="false">{{app.fis1}}</button>
-     <span class="tab-sep"></span>
-     <button role="tab" data-tab="caderno" aria-selected="false">{{app.notebook}} <span class="badge" id="cad-count">0</span></button>
-     <button role="tab" class="ggb" data-tab="ggb" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>GeoGebra</button>
-     <button role="tab" data-tab="livros" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-library"/></svg>{{app.books}}</button>
-     <button role="tab" data-tab="plano" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-plan"/></svg>{{app.plan}}</button>
-    </div>
-    <div class="head-actions">
-     <button class="palette-field" id="palette-btn"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>{{app.search}}</span><kbd id="palette-kbd">⌘K</kbd></button>
-     <button class="btn icon-btn" id="gear-btn" aria-label="{{app.settings}}" aria-expanded="false" inert><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></button>
-    </div>
+  <div class="jan ap">
+   <div class="rail"><span class="luz" aria-hidden="true"><b></b><b></b><b></b></span>
+    <a href="#caderno" title="{{demo.rail.notebook}}" aria-label="{{demo.rail.notebook}}"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></a><a href="#livros" title="{{demo.rail.books}}" aria-label="{{demo.rail.books}}"><svg class="i" aria-hidden="true"><use href="#i-bookshelf"/></svg></a><a href="#mesa" title="{{demo.rail.more}}" aria-label="{{demo.rail.more}}"><svg class="i" aria-hidden="true"><use href="#i-listChecks"/></svg></a><hr>
+    <button class="mt" data-mt="calc" title="{{demo.calc.name}}" aria-label="{{demo.calc.name}}" aria-pressed="true"><svg class="fig" viewBox="0 0 48 48" aria-hidden="true"><path class="vi" d="M7 29H17V42H7ZM19 14H29V42H19ZM31 25H41V42H31Z"/><path d="M5 32C14 30 15 9 23 9S33 23 43 23"/></svg></button>
+    <button class="mt" data-mt="fis" title="{{demo.fis.name}}" aria-label="{{demo.fis.name}}" aria-pressed="false"><svg class="fig" viewBox="0 0 48 48" aria-hidden="true"><circle class="am" cx="30.6" cy="37" r="9"/><path d="M16.6 7H40.6M28.600 7V26"/><circle cx="28.6" cy="35" r="9"/></svg></button>
+    <button class="mt" data-mt="alg" title="{{demo.alg.name}}" aria-label="{{demo.alg.name}}" aria-pressed="false"><svg class="fig" viewBox="0 0 48 48" aria-hidden="true"><path class="vd" d="M12 41L20 14H44L36 41Z"/><path d="M9 39L17 11M9 39H34"/></svg></button>
+    <a class="pe" href="#conectar" title="{{connect.title}}" aria-label="{{connect.title}}"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></a><a href="#perguntas" title="{{nav.faq}}" aria-label="{{nav.faq}}"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg></a>
    </div>
-
-   <div class="app-body">
-    <div class="reader">
-     <div class="bar"><span class="doc" id="r1-doc"></span><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg><span class="n"></span><svg class="icon find" aria-hidden="true"><use href="#i-search"/></svg></div>
-     <div class="pdf"><div class="paper" id="r1-paper"></div></div>
-    </div>
-    <div class="reader second">
-     <div class="bar"><span class="doc" id="r2-doc"></span><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg><span class="n"></span><svg class="icon find" aria-hidden="true"><use href="#i-search"/></svg></div>
-     <div class="pdf"><div class="paper" id="r2-paper"></div></div>
-    </div>
-    <div class="tutor">
-     <div class="tbar" inert>
-      <div class="tbar-text"><div class="tbar-title"><span id="t-title"></span><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg></div><div class="tbar-sub" id="t-sub"></div></div>
-      <button class="btn icon-btn" id="mini-btn" aria-label="{{app.mini}}" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-pip"/></svg></button>
-      <button class="btn icon-btn" id="new-btn" aria-label="{{app.new}}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+   <div class="mesa">
+    <div class="abas"><button data-vai="lista" aria-pressed="true"><span data-se="calc">{{demo.calc.list}}</span><span data-se="fis" hidden>{{demo.fis.list}}</span><span data-se="alg" hidden>{{demo.alg.list}}</span></button><button data-vai="apostila" aria-pressed="false">{{demo.notes}}</button><button data-vai="graf" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-graph"/></svg><span data-se="calc">{{demo.calc.graph}}</span><span data-se="fis" hidden>{{demo.fis.graph}}</span><span data-se="alg" hidden>{{demo.alg.graph}}</span></button></div>
+    <div class="folha">
+     <div class="ctl" data-se="folha"><span data-se="lista">p. 1 / 2</span><span data-se="apostila" hidden><span data-se="calc">p. 15 / 84</span><span data-se="fis" hidden>p. 42 / 96</span><span data-se="alg" hidden>p. 8 / 60</span></span></div>
+     <div class="junto" data-se="lista">
+      <div class="junto" data-se="calc"><h3>{{demo.calc.listTitle}}</h3>
+      <ol><li>{{demo.calc.q1}}</li><li>{{demo.calc.q2}}</li><li>{{demo.calc.q3}}</li><li>{{demo.calc.q4}}</li><li>{{demo.calc.q5}}</li><li>{{demo.calc.q6}}</li></ol></div>
+      <div class="junto" data-se="fis" hidden><h3>{{demo.fis.listTitle}}</h3>
+      <ol><li>{{demo.fis.q1}}</li><li>{{demo.fis.q2}}</li><li>{{demo.fis.q3}}</li><li>{{demo.fis.q4}}</li><li>{{demo.fis.q5}}</li></ol></div>
+      <div class="junto" data-se="alg" hidden><h3>{{demo.alg.listTitle}}</h3>
+      <ol><li>{{demo.alg.q1}}</li><li>{{demo.alg.q2}}</li><li>{{demo.alg.q3}}</li><li>{{demo.alg.q4}}</li><li>{{demo.alg.q5}}</li></ol></div>
      </div>
-     <div class="thread" id="thread" aria-live="polite"></div>
-     <div class="composer">
-      <div class="c-box">
-       <textarea id="ask" placeholder="{{app.ask}}" aria-label="{{app.askLabel}}" rows="1"></textarea>
-       <div class="c-actions">
-        <button class="btn icon-btn" id="attach-btn" aria-label="{{app.phone}}" inert><svg class="icon" aria-hidden="true"><use href="#i-clip"/></svg></button>
-        <button class="btn" id="d-check"><svg class="icon" aria-hidden="true"><use href="#i-tablet"/></svg>{{app.check}}</button>
-        <button class="btn icon-btn" id="send" aria-label="{{app.send}}"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button>
-       </div>
-      </div>
-      <div class="c-meta"><span class="vj"><span class="vj-k">{{app.askFile}}</span><span class="vj-file" id="vj-file"></span></span>
-       <button class="model" id="model-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="{{picker.label}}" inert><span class="provider-mono sm" aria-hidden="true">Z</span><span class="mi-text"><span id="model-name">DeepSeek V4.1 Flash</span><span id="model-level" class="mi-level"></span></span><svg class="icon caret" aria-hidden="true"><use href="#i-chevron"/></svg></button>
-      </div>
+     <div class="junto" data-se="apostila" hidden>
+      <div class="junto" data-se="calc"><div class="apo"><h3>{{demo.calc.notesTitle}}</h3><p>{{demo.calc.notes1}}</p><p class="eq">(<i>e</i><sup>x</sup>)′ = <i>e</i><sup>x</sup></p><p class="eq">(ln <i>x</i>)′ = 1/<i>x</i></p><p class="eq">{{demo.calc.eq3}}</p><p class="eq">{{demo.calc.eq4}}</p><p>{{demo.calc.notes2}}</p></div></div>
+      <div class="junto" data-se="fis" hidden><div class="apo"><h3>{{demo.fis.notesTitle}}</h3><p>{{demo.fis.notes1}}</p><p class="eq"><mark><i>T</i> = 2π√(<i>L</i>/<i>g</i>)</mark></p><p>{{demo.fis.notes2}}</p></div></div>
+      <div class="junto" data-se="alg" hidden><div class="apo"><h3>{{demo.alg.notesTitle}}</h3><p>{{demo.alg.notes1}}</p><p class="eq"><mark>det = <i>a</i><i>d</i> − <i>b</i><i>c</i></mark></p><p>{{demo.alg.notes2}}</p></div></div>
      </div>
-     <label class="calc" inert><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><input id="calc" value="sqrt(16) + sin(pi/2)" spellcheck="false" aria-label="{{app.calc}}"><span>=</span><output id="calc-out">5</output><span>RAD</span></label>
-    </div>
-   </div>
-
-   <div class="view view-caderno" id="caderno" inert></div>
-   <div class="view view-ggb" inert>
-    <svg id="ggb" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid meet" role="img" aria-label="{{app.ggbLabel}}"></svg>
-    <div class="ggb-read"><span><span class="m">f</span>(<span class="m">x</span>) = <span class="m">x</span>³ − 3<span class="m">x</span>² + 4</span><span>x = <b id="g-x"></b></span><span><span class="m">f′</span>(<span class="m">x</span>) = <b id="g-d"></b></span></div>
-   </div>
-
-   <div class="view view-livros" id="livros"></div>
-   <div class="view view-plano" id="plano"></div>
-
-   <div class="pop settings-pop" id="settings" hidden inert>
-    <div class="lbl">{{settings.theme}}</div>
-    <div class="seg" data-k="theme"><button data-v="light" aria-pressed="true">{{settings.light}}</button><button data-v="dark" aria-pressed="false">{{settings.dark}}</button></div>
-    <div class="lbl">{{settings.accent}}</div>
-    <div class="seg" data-k="accent"><button data-v="graphite" aria-pressed="true">{{settings.graphite}}</button><button data-v="violet" aria-pressed="false">{{settings.violet}}</button></div>
-   </div>
-   <div class="pop qr-pop" id="qr-pop" hidden inert><svg id="qr" viewBox="0 0 25 25" shape-rendering="crispEdges" aria-hidden="true"></svg><p>{{app.qr}}</p></div>
-   <div class="pop model-pop" id="model-pop" role="dialog" aria-label="{{picker.dialog}}" hidden inert>
-    <div class="model-picker">
-     <div class="model-rail" aria-hidden="true"></div>
-     <div class="model-main">
-      <label class="model-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="model-search" placeholder="{{picker.search}}" autocomplete="off" spellcheck="false" aria-label="{{picker.label}}"></label>
-      <div class="model-list" id="model-list" role="listbox" aria-label="{{picker.label}}"></div>
+     <div class="graf" data-se="graf" hidden>
+      <div class="junto" data-se="calc"><svg viewBox="0 0 420 300" role="img" aria-label="{{demo.calc.graphLabel}}"><path class="gr" d="M10 150H410M266 20V290"/><path class="tr" d="{{curva.g}}"/><path class="tan" id="tan" d=""/><circle class="pt" id="tan-p" r="6"/></svg>
+      <label>{{demo.calc.slider}} <input type="range" id="gx" min="-3" max="1.8" step="0.1" value="0.8"></label>
+      <p>{{demo.calc.graphText}}</p></div>
+      <div class="junto" data-se="fis" hidden><svg viewBox="0 0 420 300" role="img" aria-label="{{demo.fis.graphLabel}}"><path class="gr" d="M130 16H290"/><g class="pend" id="pend"><path class="tr" d="M210 16V105"/><circle class="tan bola" cx="210" cy="105" r="17"/></g></svg>
+      <label>{{demo.fis.slider}} <input type="range" id="gl" min="0.2" max="4" step="0.1" value="1"></label>
+      <p>{{demo.fis.graphText}}</p></div>
+      <div class="junto" data-se="alg" hidden><svg viewBox="0 0 420 300" role="img" aria-label="{{demo.alg.graphLabel}}"><path class="gr" d="M20 262H400M70 290V10"/><path class="tan cheia" id="g-area"/><path class="tr" d="M70 262L128 208"/><path class="tr" id="g-v"/></svg>
+      <label><span>{{demo.alg.slider}}</span><input type="range" id="gk" min="0" max="7" step="1" value="1"></label>
+      <p>{{demo.alg.graphText}} <span data-se="reta" hidden>{{demo.alg.sameLine}}</span></p></div>
      </div>
     </div>
-    <p class="model-hint">{{picker.onlyFree}}</p>
-    <div class="effort-field"><span id="effort-label">{{picker.effort}}</span><span class="effort-strip" role="radiogroup" aria-labelledby="effort-label">
-     <button role="radio" data-effort="default" aria-checked="true">{{effort.default}}</button><button role="radio" data-effort="low" aria-checked="false">{{effort.low}}</button><button role="radio" data-effort="medium" aria-checked="false">{{effort.medium}}</button><button role="radio" data-effort="high" aria-checked="false">{{effort.high}}</button>
-    </span></div>
    </div>
-   <div class="pop palette" id="palette" hidden>
-    <input id="palette-in" placeholder="{{palette.search}}" aria-label="{{palette.search}}">
-    <ul id="palette-list" role="listbox"></ul>
+   <div class="tut">
+    <div class="tc"><b><span data-se="calc">{{demo.calc.topic}}</span><span data-se="fis" hidden>{{demo.fis.topic}}</span><span data-se="alg" hidden>{{demo.alg.topic}}</span></b></div>
+    <div class="conv" id="conv" aria-live="polite">
+     <div class="junto" data-se="calc">
+      <span class="bolha">{{demo.checkAsk2}}</span><div class="cap mao so-gr">{{demo.calc.cap}}</div>
+      <div class="fala1" data-se="p0" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r0">{{demo.calc.r0}}</div>
+      <div class="chips" data-se="chips"><button data-faz="responde">{{demo.calc.chip}}</button><button data-faz="pede">{{demo.me}}</button></div>
+      <span class="bolha" data-se="f1" hidden>{{demo.calc.chip}}</span>
+      <div class="fala1" data-se="p1" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r1" hidden>{{demo.calc.r1}}</div>
+      <span class="bolha" data-se="f2" hidden>{{demo.again}}</span><div class="cap um mao" data-se="f2" hidden>{{demo.calc.cap2}}</div>
+      <div class="fala1" data-se="p2" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r2" hidden>{{demo.calc.r2}}</div>
+      <span class="bolha" data-se="f3" hidden>{{demo.me}}</span>
+      <div class="fala1" data-se="p3" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r3" hidden>{{demo.calc.r3}}</div>
+     </div>
+     <div class="junto" data-se="fis" hidden>
+      <span class="bolha">{{demo.checkAsk3}}</span><div class="cap mao so-gr">{{demo.fis.cap}}</div>
+      <div class="fala1" data-se="p0" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r0">{{demo.fis.r0}}</div>
+      <div class="chips" data-se="chips"><button data-faz="responde">{{demo.fis.chip}}</button><button data-faz="pede">{{demo.me}}</button></div>
+      <span class="bolha" data-se="f1" hidden>{{demo.fis.chip}}</span>
+      <div class="fala1" data-se="p1" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r1" hidden>{{demo.fis.r1}}</div>
+      <span class="bolha" data-se="f2" hidden>{{demo.again}}</span><div class="cap um mao" data-se="f2" hidden>{{demo.fis.cap2}}</div>
+      <div class="fala1" data-se="p2" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r2" hidden>{{demo.fis.r2}}</div>
+      <span class="bolha" data-se="f3" hidden>{{demo.me}}</span>
+      <div class="fala1" data-se="p3" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r3" hidden>{{demo.fis.r3}}</div>
+     </div>
+     <div class="junto" data-se="alg" hidden>
+      <span class="bolha">{{demo.checkAsk1}}</span><div class="cap mao so-gr"><span>u = (1, 2)</span><span>v = (3, 1)</span><span>1·1 + 2·3</span><span>= 7</span></div>
+      <div class="fala1" data-se="p0" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r0">{{demo.alg.r0}}</div>
+      <div class="chips" data-se="chips"><button data-faz="responde">{{demo.alg.chip}}</button><button data-faz="pede">{{demo.me}}</button></div>
+      <span class="bolha" data-se="f1" hidden>{{demo.alg.chip}}</span>
+      <div class="fala1" data-se="p1" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r1" hidden>{{demo.alg.r1}}</div>
+      <span class="bolha" data-se="f2" hidden>{{demo.again}}</span><div class="cap um mao" data-se="f2" hidden><span>1·1 − 2·3</span><span>= −5</span></div>
+      <div class="fala1" data-se="p2" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r2" hidden>{{demo.alg.r2}}</div>
+      <span class="bolha" data-se="f3" hidden>{{demo.me}}</span>
+      <div class="fala1" data-se="p3" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
+      <div class="fala1" data-se="r3" hidden>{{demo.alg.r3}}</div>
+     </div>
+     <p class="obs" data-se="riscou" hidden>{{demo.sawInk}}</p>
+     <div class="junto" id="livres"></div>
+     <div class="chips" data-se="fim" hidden><button data-faz="recomeca">{{demo.restart}}</button></div>
+    </div>
+    <div class="caixa"><input type="text" id="pergunta" autocomplete="off" placeholder="{{demo.ask}}" aria-label="{{demo.askLabel}}"><div><button class="conferir" id="conferir"><svg class="i" aria-hidden="true"><use href="#i-scan"/></svg>{{demo.check}}</button><button class="env" id="enviar" aria-label="{{demo.send}}"><svg class="i" aria-hidden="true"><use href="#i-arrowUp"/></svg></button></div></div>
+    <div class="vai so-gr"><span>{{demo.along}} <span data-se="calc">{{demo.calc.list}}</span><span data-se="fis" hidden>{{demo.fis.list}}</span><span data-se="alg" hidden>{{demo.alg.list}}</span>, p. 1</span><span>{{demo.model}}</span></div>
    </div>
   </div>
- </div></div>
+ </div>
+</section>
+
+<div class="w" id="recursos">
+<section class="fila">
+ <div><h2>{{features.check}}</h2><p>{{features.checkText}}</p></div>
+ <div class="pn"><div class="cart mao">{{check.ink}}</div><p class="fala">{{check.says}}</p></div>
+</section>
+
+<section class="fila inv">
+ <div><h2>{{features.ask}}</h2><p>{{features.askText}}</p></div>
+ <div class="pn"><div class="cart liv" id="trechos"><p>{{ask.text}}</p>
+  <div class="pilha">
+   <div class="resp" aria-hidden="true"><b>{{ask.q1}}</b><p>{{ask.a1}}</p></div>
+   <div class="resp on" aria-hidden="false"><b>{{ask.q2}}</b><p>{{ask.a2}}</p></div>
+   <div class="resp" aria-hidden="true"><b>{{ask.q3}}</b><p>{{ask.a3}}</p></div>
+  </div>
+  <p>{{ask.after}}</p></div></div>
+</section>
+
+<section class="fila" id="livros">
+ <div><h2>{{features.books}}</h2><p>{{features.booksText}}</p></div>
+ <div class="pn liv livro" id="livro">
+  <p class="tx lido">{{book.p1}}</p>
+  <p class="tx" aria-hidden="true">{{book.p2}}</p>
+  <p class="tx" aria-hidden="true">{{book.p3}}</p>
+  <div class="pilha vez"><div class="opc"><button data-r="dobra" disabled>{{book.double}}</button><button data-r="quad" disabled>{{book.quadruple}}</button></div><p class="fb" aria-live="polite"><b id="veredito"></b> {{book.why}}</p></div>
+  <p class="tx" aria-hidden="true">{{book.p4}}</p>
+  <p class="tx" aria-hidden="true">{{book.p5}}</p>
+  <div class="pe2"><div class="tre" aria-hidden="true"><b class="on"></b><b></b><b></b><b></b><b></b></div><button class="pri" id="revelar">{{js.reveal}}</button></div>
+ </div>
+</section>
+
+<section class="fila inv" id="caderno">
+ <div><h2>{{features.notebook}}</h2><p>{{features.notebookText}}</p></div>
+ <div class="pn cad">
+  <p class="liv enun">{{note.question}}</p>
+  <svg class="det" id="det" viewBox="0 0 476 230"><path class="gr" d="M26 4V222M60 4V222M94 4V222M128 4V222M162 4V222M196 4V222M230 4V222M264 4V222M298 4V222M332 4V222M366 4V222M400 4V222M434 4V222M468 4V222M10 215H476M10 181H476M10 147H476M10 113H476M10 79H476M10 45H476M10 11H476"/><path class="vd" id="det-area"/>
+   <path class="tr" data-reta="u" d="M60 215L94 147"/>
+   <path class="tr" data-reta="v" d="M60 215L162 181"/>
+   <g class="alca" data-alca="u" tabindex="0" role="slider" aria-label="{{demo.vec.u}}" aria-valuemin="0" aria-valuemax="6" aria-valuenow="1"><circle class="halo" cx="94" cy="147" r="19"/><circle class="pt" cx="94" cy="147" r="7"/></g>
+   <g class="alca" data-alca="v" tabindex="0" role="slider" aria-label="{{demo.vec.v}}" aria-valuemin="0" aria-valuemax="6" aria-valuenow="3"><circle class="halo" cx="162" cy="181" r="19"/><circle class="pt" cx="162" cy="181" r="7"/></g>
+  </svg>
+  <div class="pilha rodada" id="rodada">
+   <div class="antes"><button class="pri" id="mostrar">{{note.show}}</button><span class="aviso">{{note.drag}}</span></div>
+   <div class="depois" aria-hidden="true"><p class="conta"><span class="m" id="conta"></span> <span id="legenda"></span></p>
+    <div class="notas"><button class="n1" data-dias="1" aria-pressed="false" disabled><b>{{note.wrong}}</b><span></span></button><button class="n2" data-dias="6" aria-pressed="false" disabled><b>{{note.hard}}</b><span></span></button><button class="n3" data-dias="12" aria-pressed="false" disabled><b>{{note.good}}</b><span></span></button><button class="n4" data-dias="17" aria-pressed="false" disabled><b>{{note.easy}}</b><span></span></button></div>
+    <p class="volta" aria-live="polite"><span id="volta" hidden><span id="volta-dia"></span> <button class="cit" id="refazer">{{note.redo}}</button></span></p></div>
+  </div>
+ </div>
+</section>
+
+<section class="tb" id="mesa">
+ <h2>{{features.title}}</h2>
+ <div>
+  <article><h3>{{features.readers}}</h3><p>{{features.readersText}}</p></article>
+  <article><h3>{{features.pdfs}}</h3><p>{{features.pdfsText}}</p></article>
+  <article><h3>{{features.exam}}</h3><p>{{features.examText}}</p></article>
+  <article><h3>{{features.plan}}</h3><p>{{features.planText}}</p></article>
+  <article><h3>{{features.figures}}</h3><p>{{features.figuresText}}</p></article>
+  <article><h3>{{features.mini}}</h3><p>{{features.miniText}}</p></article>
+ </div>
+</section>
 </div>
 
-<section id="recursos">
- <div class="wrap">
-  <h2>{{features.title}}</h2>
-  <div class="feats">
-   <button class="feat" data-go="ref"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><h3>{{features.readers}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.readersText}}</p></button>
-   <button class="feat" data-go="check"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><h3>{{features.check}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.checkText}}</p></button>
-   <button class="feat" data-go="livros"><svg class="icon" aria-hidden="true"><use href="#i-library"/></svg><h3>{{features.books}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.booksText}}</p></button>
-   <div class="feat"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><h3>{{features.pdfs}}</h3><p>{{features.pdfsText}}</p></div>
-   <button class="feat" data-go="caderno"><svg class="icon" aria-hidden="true"><use href="#i-notebook"/></svg><h3>{{features.notebook}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.notebookText}}</p></button>
-   <button class="feat" data-go="plano"><svg class="icon" aria-hidden="true"><use href="#i-plan"/></svg><h3>{{features.plan}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.planText}}</p></button>
-   <button class="feat" data-go="ggb"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><h3>{{features.figures}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.figuresText}}</p></button>
-   <button class="feat" data-go="mini"><svg class="icon" aria-hidden="true"><use href="#i-pip"/></svg><h3>{{features.mini}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.miniText}}</p></button>
-  </div>
+<section class="priv" aria-label="{{out.label}}">
+ <div class="w">
+  <article><h3>{{out.local}}</h3><p>{{out.localText}}</p></article>
+  <article><h3>{{out.telemetry}}</h3><p>{{out.telemetryText}}</p></article>
+  <article><h3>{{out.models}}</h3><p>{{out.modelsText}}</p></article>
  </div>
 </section>
 
-<section aria-label="{{out.label}}">
- <div class="wrap out">
-  <div><h3>{{out.local}}</h3><p>{{out.localText}}</p></div>
-  <div><h3>{{out.telemetry}}</h3><p>{{out.telemetryText}}</p></div>
-  <div><h3>{{out.models}}</h3><p>{{out.modelsText}}</p></div>
+<div class="w">
+<section class="dupla" id="perguntas">
+ <h2>{{faq.title}}</h2>
+ <div>
+  <details open><summary>{{faq.answer}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.answerText}}</p></details>
+  <details><summary>{{faq.cost}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.costText}}</p></details>
+  <details><summary>{{faq.xournal}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.xournalText}}</p></details>
+  <details><summary>{{faq.cloud}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.cloudText}}</p></details>
+  <details><summary>{{faq.plan}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.planText}}</p></details>
+  <details><summary>{{faq.os}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.osText}}</p></details>
+  <details><summary>{{faq.offline}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.offlineText}}</p></details>
+  <details><summary>{{faq.models}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.modelsText}}</p></details>
+  <details><summary>{{faq.lang}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.langText}}</p></details>
  </div>
 </section>
 
-<section id="perguntas">
- <div class="wrap">
-  <h2>{{faq.title}}</h2>
-  <div class="faq">
-   <div>
-    <details open><summary>{{faq.cost}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.costText}}</p></details>
-    <details><summary>{{faq.answer}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.answerText}}</p></details>
-    <details><summary>{{faq.xournal}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.xournalText}}</p></details>
-    <details><summary>{{faq.cloud}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.cloudText}}</p></details>
-    <details><summary>{{faq.plan}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.planText}}</p></details>
-   </div>
-   <div>
-    <details><summary>{{faq.os}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.osText}}</p></details>
-    <details><summary>{{faq.offline}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.offlineText}}</p></details>
-    <details><summary>{{faq.warning}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.warningText}}</p></details>
-    <details><summary>{{faq.models}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.modelsText}}</p></details>
-    <details><summary>{{faq.lang}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.langText}}</p></details>
-   </div>
-  </div>
+<section class="dupla" id="instalar">
+ <h2>{{install.title}}</h2>
+ <div>
+     <div class="seg" role="tablist" aria-label="{{install.tabs}}"><button role="tab" data-tab="mac" aria-selected="true">macOS</button><button role="tab" data-tab="win" aria-selected="false">Windows</button><button role="tab" data-tab="linux" aria-selected="false">Linux</button></div>
+     <div class="painel" role="tabpanel" data-tab="mac">
+      <ol><li><span>{{install.mac1}}</span></li><li><span>{{install.mac2}}</span></li><li><span>{{install.mac3}}</span></li></ol>
+      <p class="nota">{{install.macNote}}</p>
+     </div>
+     <div class="painel" role="tabpanel" data-tab="win" hidden>
+      <ol><li><span>{{install.win1}}</span></li><li><span>{{install.win2}}</span></li></ol>
+      <p class="nota">{{install.winNote}}</p>
+     </div>
+     <div class="painel" role="tabpanel" data-tab="linux" hidden>
+      <ol><li><span>{{install.linux1}}</span></li><li><span>{{install.linux2}}</span></li><li><span>{{install.linux3}}</span></li></ol>
+      <div class="cod"><pre>chmod +x ~/Applications/Summa-*.AppImage
+~/Applications/Summa-*.AppImage</pre><button class="copia" data-copiado="{{install.copied}}">{{install.copy}}</button></div>
+     </div>
+     <p class="notas-versao" id="versao" hidden></p>
  </div>
 </section>
 
-<section id="instalar">
- <div class="wrap">
-  <h2>{{install.title}}</h2>
-  <div class="os-tabs" role="tablist">
-   <button role="tab" data-tab="mac" aria-selected="true">macOS (Apple Silicon)</button>
-   <button role="tab" data-tab="win" aria-selected="false">Windows</button>
-   <button role="tab" data-tab="linux" aria-selected="false">Linux</button>
-  </div>
-  <div class="os-panel" data-tab="mac" role="tabpanel">
-   <ol class="steps">
-    <li><span>{{install.get}} <a href="{{dl.mac.href}}">{{dl.mac.file}}</a>.</span></li>
-    <li><span>{{install.mac2}}</span></li>
-    <li><span>{{install.mac3}}</span></li>
-   </ol>
-   <div class="note">{{install.macNote}}</div>
-  </div>
-  <div class="os-panel" data-tab="win" role="tabpanel" hidden>
-   <ol class="steps">
-    <li><span>{{install.get}} <a href="{{dl.win.href}}">{{dl.win.file}}</a>.</span></li>
-    <li><span>{{install.win2}}</span></li>
-   </ol>
-   <div class="note">{{install.winNote}}</div>
-  </div>
-  <div class="os-panel" data-tab="linux" role="tabpanel" hidden>
-   <ol class="steps">
-    <li><span>{{install.get}} <a href="{{dl.linux.href}}">{{dl.linux.file}}</a> {{install.linux1}}</span></li>
-    <li><span>{{install.linux2}}</span></li>
-    <li><span>{{install.linux3}}</span></li>
-   </ol>
-   <div class="code"><button class="btn icon-btn" aria-label="{{install.copy}}" data-copied="{{install.copied}}"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>chmod +x ~/Applications/Summa-*.AppImage
-~/Applications/Summa-*.AppImage</div>
-  </div>
+<section class="dupla" id="conectar">
+ <div><h2>{{connect.title}}</h2><p>{{connect.lead}}</p></div>
+ <div>
+     <div class="seg" role="tablist" aria-label="{{connect.tabs}}"><button role="tab" data-tab="free" aria-selected="true">{{connect.free}}</button><button role="tab" data-tab="chatgpt" aria-selected="false">ChatGPT</button><button role="tab" data-tab="grok" aria-selected="false">Grok</button><button role="tab" data-tab="go" aria-selected="false">OpenCode Go</button></div>
+     <!-- Os passos repetem os rótulos do app (setup.tutor.* e opencodeProviders.*): mudou lá, muda aqui. -->
+     <div class="painel" role="tabpanel" data-tab="free">
+      <ol><li><span>{{connect.open}}</span></li><li><span>{{connect.free1}}</span></li><li><span>{{connect.free2}}</span></li></ol>
+     </div>
+     <div class="painel" role="tabpanel" data-tab="chatgpt" hidden>
+      <ol><li><span>{{connect.open}}</span></li><li><span>{{connect.gpt1}}</span></li><li><span>{{connect.gpt2}}</span></li></ol>
+     </div>
+     <div class="painel" role="tabpanel" data-tab="grok" hidden>
+      <ol><li><span>{{connect.open}}</span></li><li><span>{{connect.grok1}}</span></li><li><span>{{connect.grok2}}</span></li></ol>
+     </div>
+     <div class="painel" role="tabpanel" data-tab="go" hidden>
+      <ol><li><span>{{connect.go1}}</span></li><li><span>{{connect.openOther}}</span></li><li><span>{{connect.go2}}</span></li></ol>
+     </div>
  </div>
 </section>
-
-<section id="conectar">
- <div class="wrap">
-  <h2>{{connect.title}}</h2>
-  <p class="connect-lead">{{connect.lead}}</p>
-  <div class="os-tabs" role="tablist">
-   <button role="tab" data-tab="go" aria-selected="true">OpenCode Go <span class="tab-badge">{{connect.recommended}}</span></button>
-   <button role="tab" data-tab="chatgpt" aria-selected="false">ChatGPT</button>
-   <button role="tab" data-tab="grok" aria-selected="false">Grok</button>
-   <button role="tab" data-tab="free" aria-selected="false">{{connect.free}}</button>
-   <button role="tab" data-tab="other" aria-selected="false">{{connect.other}}</button>
-  </div>
-  <!-- Os passos e o cartão repetem o app (releaseNotes.login e opencodeProviders no pt-BR.json do desk/): mudou lá, muda aqui. -->
-  <div class="os-panel" data-tab="go" role="tabpanel">
-   <ol class="steps"><li><span>{{connect.go1}}</span></li><li><span>{{connect.go2}}</span></li><li><span>{{connect.go3}}</span></li></ol>
-   <div class="acct" aria-hidden="true">
-    <div class="acct-head"><b>{{connect.cardTitle}}</b><span>{{connect.cardLead}}</span></div>
-    <div class="acct-row"><i>G</i><span>ChatGPT<small>OpenAI</small></span><em>{{connect.off}}</em></div>
-    <div class="acct-row"><i>X</i><span>Grok<small>xAI</small></span><em>{{connect.off}}</em></div>
-    <div class="acct-row on"><i>⋯</i><span>{{connect.otherShort}}<small>OpenCode Go</small></span></div>
-    <div class="acct-key"><span>sk-••••••••••••••••3f9a</span><b>{{connect.useKey}}</b></div>
-   </div>
-  </div>
-  <div class="os-panel" data-tab="chatgpt" role="tabpanel" hidden>
-   <ol class="steps"><li><span>{{connect.openSettings}}</span></li><li><span>{{connect.gpt2}}</span></li><li><span>{{connect.gpt3}}</span></li></ol>
-   <div class="acct" aria-hidden="true">
-    <div class="acct-head"><b>{{connect.cardTitle}}</b><span>{{connect.cardLead}}</span></div>
-    <div class="acct-row on"><i>G</i><span>ChatGPT<small>OpenAI</small></span><b>{{connect.signIn}}</b></div>
-    <div class="acct-row"><i>X</i><span>Grok<small>xAI</small></span><u>{{connect.signIn}}</u></div>
-    <div class="acct-row"><i>⋯</i><span>{{connect.otherLong}}</span></div>
-   </div>
-  </div>
-  <div class="os-panel" data-tab="grok" role="tabpanel" hidden>
-   <ol class="steps"><li><span>{{connect.openSettings}}</span></li><li><span>{{connect.grok2}}</span></li><li><span>{{connect.grok3}}</span></li></ol>
-   <div class="acct" aria-hidden="true">
-    <div class="acct-head"><b>{{connect.cardTitle}}</b><span>{{connect.cardLead}}</span></div>
-    <div class="acct-row"><i>G</i><span>ChatGPT<small>OpenAI</small></span><em class="ok">{{connect.connected}}</em></div>
-    <div class="acct-row on"><i>X</i><span>Grok<small>xAI</small></span><b>{{connect.signIn}}</b></div>
-    <div class="acct-row"><i>⋯</i><span>{{connect.otherLong}}</span></div>
-   </div>
-  </div>
-  <div class="os-panel" data-tab="free" role="tabpanel" hidden>
-   <ol class="steps"><li><span>{{connect.free1}}</span></li><li><span>{{connect.free2}}</span></li><li><span>{{connect.free3}}</span></li></ol>
-   <div class="acct" aria-hidden="true">
-    <div class="acct-head"><b>{{connect.zenTitle}}</b><span>{{connect.zenLead}}</span></div>
-    <div class="acct-key"><span>••••••••••••••••••••</span><u>{{connect.test}}</u><u>{{connect.createKey}}</u></div>
-   </div>
-  </div>
-  <div class="os-panel" data-tab="other" role="tabpanel" hidden>
-   <ol class="steps"><li><span>{{connect.other1}}</span></li><li><span>{{connect.other2}}</span></li><li><span>{{connect.other3}}</span></li></ol>
-   <div class="code"><button class="btn icon-btn" aria-label="{{install.copy}}" data-copied="{{install.copied}}"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>opencode auth login</div>
-  </div>
- </div>
-</section>
+</div>
 </main>
 
 <footer>
- <div class="wrap">
-  <span class="mark"><svg aria-hidden="true"><use href="#int"/></svg>Summa</span>
-  <p class="motto">Solvitur ambulando.</p>
-  <nav aria-label="{{footer.label}}"><a href="https://github.com/FariaDev/summa">GitHub</a><a href="https://github.com/FariaDev/ambitus">Ambitus</a><a href="https://github.com/FariaDev/summa/blob/main/LICENSE">{{footer.license}}</a></nav>
- </div>
+ <div class="w"><span class="marca"><svg class="simb" aria-hidden="true"><use href="#simbolo"/></svg>Summa</span><p>{{footer.story}}</p>
+  <nav aria-label="{{footer.label}}"><a href="https://github.com/FariaDev/summa">{{footer.code}}</a><a href="https://github.com/FariaDev/summa/blob/main/LICENSE">{{footer.license}}</a><a href="https://github.com/FariaDev/ambitus">Ambitus</a></nav></div>
+ <svg class="soma" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><path class="bar" d="{{curva.pe}}"/><path class="lin" d="{{curva.peLinha}}"/></svg>
 </footer>
 </body>
 </html>

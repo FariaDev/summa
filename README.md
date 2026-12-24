@@ -9,7 +9,7 @@
 
 # Summa
 
-Estude com seus PDFs e um tutor que não dá a resposta antes de você. A Summa é um app local (Electron) para macOS, Windows e Linux: a lista e o formulário ficam abertos lado a lado, o tutor cita a página do seu material, e a resolução continua à mão no [Xournal++](https://xournalpp.github.io/), no Ambitus (a versão dele feita para a Summa), noutro programa de escrita ou no papel. A Summa não tem canvas de tinta e nunca altera os seus PDFs.
+Estude com seus PDFs e um tutor que lê o que você escreve. A Summa é um app local (Electron) para macOS, Windows e Linux: a lista e o formulário ficam abertos lado a lado, o tutor cita a página do seu material, e a resolução continua à mão no [Xournal++](https://xournalpp.github.io/), no Ambitus (a versão dele feita para a Summa), noutro programa de escrita ou no papel. A Summa não tem canvas de tinta e nunca altera os seus PDFs.
 
 ```
 Summa                                   Xournal++, Ambitus ou papel
@@ -71,7 +71,7 @@ No Ubuntu 22.04+, instale `libfuse2` (ou `libfuse2t64` nas versões recentes). S
 **Na mesa**
 
 - **Dois leitores de PDF** independentes, com busca, sumário e favoritos. O tutor cita “Arquivo.pdf, p. N” e o clique abre a página.
-- **Tutor** que aponta onde está o erro, cita o seu material e devolve a pergunta; a resposta certa só aparece depois da sua tentativa.
+- **Tutor** que aponta onde está o erro e cita o seu material. Peça uma dica, o próximo passo ou a resolução inteira; ele só guarda a resposta no simulado, no quiz e nos exercícios de livro.
 - **Conferir:** captura a janela do programa de escrita e manda ao tutor; com o Ambitus, vai a página aberta. **Foto do celular:** um QR code abre uma página na mesma rede, e as fotos entram na ordem de envio. Imagens anexadas podem ser giradas, recortadas e realçadas antes de enviar.
 - **Vai junto:** a linha embaixo da caixa mostra o que segue com a mensagem (a página aberta de cada leitor, anexos), com o modelo do tutor ao lado. Mensagens escritas enquanto o tutor responde entram numa fila.
 - **Sessões** por matéria, numa lista com busca; **chat lateral** para uma pergunta à parte, **tela inteira** e **modo mini** (o tutor numa janela pequena, sempre por cima do Xournal++).

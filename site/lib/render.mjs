@@ -22,6 +22,27 @@ export function fill(template, strings) {
 }
 
 /**
+ * Preenche as chaves que um texto traz dentro dele, como o nome do instalador no passo 1.
+ *
+ * @param {Record<string, string>} strings
+ * @param {Record<string, string>} values
+ * @returns {Record<string, string>}
+ * @example
+ * fillStrings({'install.mac1': 'Baixe o {{dl.mac.file}}.'}, {'dl.mac.file': 'Summa.dmg'}) // → {'install.mac1': 'Baixe o Summa.dmg.'}
+ */
+export const fillStrings = (strings, values) => Object.fromEntries(Object.entries(strings).map(([key, text]) => [key, fill(text, values)]));
+
+/**
+ * Os textos `js.*`, que o script da página usa, como JSON embutido.
+ *
+ * @param {Record<string, string>} strings
+ * @returns {{'js.json': string}}
+ * @example
+ * scriptStrings({'js.reveal': 'Revelar', 'nav.faq': 'Perguntas'}) // → {'js.json': '{"reveal":"Revelar"}'}
+ */
+export const scriptStrings = (strings) => ({'js.json': escapeJson(Object.fromEntries(Object.entries(strings).filter(([key]) => key.startsWith('js.')).map(([key, text]) => [key.slice(3), text])))});
+
+/**
  * Os textos que dependem dos instaladores: link e nome de cada um, ou o texto
  * de "sem instalador ainda" do idioma, e a versão mostrada no topo.
  *

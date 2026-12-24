@@ -1,232 +1,162 @@
-// A demo da Mesa: matérias com conversa e folha próprias, o Conferir com a
-// resposta roteirizada, abas, Caderno e modo mini. Nada aqui chama modelo: as
-// respostas vêm de content-*.js, e a folha muda qual delas aparece.
-import {$, $$, reduced, wait, escapeHtml, isMac} from './dom.js';
-import {drawGgb} from './tools.js';
-import {createBooks} from './books.js';
+// @ts-check
+// A demonstração do topo: trocar de matéria, riscar a folha, conferir a conta e conversar.
+import {$, $$, anima, calmo, levaFoco, numero, texto} from './dom.js';
+import {ESTREITA, LARGA, curva, g, inclinacao, naTela} from './curva.js';
+import {pinta} from './pinta.js';
+import {visivel} from './estados.js';
 
-/**
- * Liga a demo. Devolve as ações que a paleta e os recursos da página disparam.
- * @param {typeof import('./content-pt.js').default} content
- * @param {ReturnType<typeof import('./ink.js').createInk>} ink
- * @param {{current: () => string}} picker
- * @example
- * const demo = createDemo(content, ink, picker); demo.setTab('ggb');
- */
-export function createDemo(content, ink, picker) {
-  const {docs: DOCS, courses: COURSES, text: T, sheet: S, cards: CARDS} = content;
-  const app = $('#app'), stage = $('#stage'), thread = $('#thread');
-  const state = {};
-  let course = 'calc1', busy = false;
-  const saved = [];
-  // Telas que ocupam o lugar dos leitores e do tutor.
-  const OWN_VIEWS = ['caderno', 'ggb', 'livros', 'plano'];
-  const books = createBooks(content, {ask: (text) => { const field = $('#ask'); field.value = text; field.focus({preventScroll: true}); }});
+/** @typedef {import('./curva.js').Materia} Materia */
+/** @typedef {import('./estados.js').Momento} Momento */
 
-  function openDoc(slot, key) {
-    const d = DOCS[key], paper = $(`#r${slot}-paper`);
-    $(`#r${slot}-doc`).textContent = d.name;
-    paper.closest('.reader').querySelector('.n').textContent = d.n;
-    paper.classList.toggle('blank', !!d.blank);
-    paper.classList.toggle('piece', !!d.piece);
-    paper.innerHTML = d.piece ? books.quadroHtml() : d.blank || d.html;
-    if (d.piece) books.paintQuadro();
-  }
-  function add(html, cls = '') {
-    const el = document.createElement('div');
-    el.className = cls + ' enter';
-    el.innerHTML = html;
-    thread.appendChild(el);
-    thread.scrollTop = thread.scrollHeight;
-    return el;
-  }
-  const now = () => new Date().toTimeString().slice(0, 5);
-  function setBusy(on) {
-    busy = on;
-    for (const b of $$('.course-tabs button')) b.disabled = on;
-    $('#d-check').disabled = on;
-  }
-  const coach = (on) => $('#d-check').classList.toggle('coach', on);
-  const showHeader = (st) => { $('#t-title').textContent = st.title; $('#t-sub').textContent = st.sub; };
+const PENSA_MS = 850, LEITURA_MS = 650;
 
-  function freshCourse(c) {
-    state[c] = {step: 0, thread: `<p class="empty">${COURSES[c].empty}</p>`, ink: '', title: T.newChat, sub: COURSES[c].sub, coach: false, fresh: true};
-  }
-  function saveCourse() {
-    const st = state[course];
-    if (!st) return;
-    st.thread = thread.innerHTML.replace(/ enter/g, '');
-    st.ink = ink.stillInk();
-    st.coach = $('#d-check').classList.contains('coach');
-  }
-  // Abre a conversa e a folha da matéria; na primeira vez, a tentativa se escreve sozinha.
-  function loadCourse(c) {
-    if (!state[c]) freshCourse(c);
-    course = c;
-    const st = state[c], C = COURSES[c];
-    openDoc(1, C.docs[0]);
-    openDoc(2, C.docs[1]);
-    $('#vj-file').textContent = DOCS[C.docs[0] === 'none' ? C.docs[1] : C.docs[0]].name;
-    $('#xpp-title').textContent = C.xopp;
-    thread.innerHTML = st.thread;
-    $('#ink').innerHTML = st.ink;
-    ink.resetUndo();
-    showHeader(st);
-    coach(st.coach);
-    thread.scrollTop = thread.scrollHeight;
-    if (!st.fresh) return;
-    st.fresh = false;
-    ink.write('1)', 14, 8, {scale: .7});
-    if (!C.first) { coach(true); st.coach = true; return; }
-    const t = ink.write(C.first, 30, 40, {start: 400, attempt: true});
-    setTimeout(() => { if (course === c) { coach(true); st.coach = true; } }, reduced ? 0 : t + 600);
-  }
+/** Liga a demonstração. */
+export function ligaDemo() {
+  const hero = $('#topo'), palco = $('#demo'), conversa = $('#conv'), livres = $('#livres');
+  const papel = $('#papel'), folha = $('#ris'), campo = $('#pergunta'), confere = $('#conferir');
+  const inicio = () => ({fase: 0, pensa: false, scan: false, leu: false, livres: 0});
+  /** @type {Momento & {reta: boolean}} */
+  let s = {mat: 'calc', aba: 'lista', reta: false, ...inicio()};
+  /** @type {number[]} */
+  let esperas = [];
+  let paraCurva = () => {}, marca = '';
 
-  // O que a folha mostra muda a resposta: tentativa apagada, ou rabisco no Livre.
-  function sheetReply(c) {
-    const last = [...$('#ink').querySelectorAll('g[data-n]')].pop();
-    const erased = isMac ? S.erased.replace('<kbd>Ctrl</kbd>', '<kbd>⌘</kbd>') : S.erased;
-    if (last && last.childElementCount < last.dataset.n * .6) {
-      return {title: state[c].title, sub: state[c].sub, user: S.user, reads: S.reads, repeat: true, blocks: [erased]};
-    }
-    if (c === 'livre' && $('#ink').querySelector('.user')) {
-      return {title: S.scribbleTitle, sub: S.scribbleSub, user: S.user, reads: S.reads, repeat: true, blocks: [S.scribble]};
-    }
-    return null;
-  }
-  function restartFx(id) { const el = $(id); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
-
-  async function conferir() {
-    if (busy) return;
-    if (OWN_VIEWS.includes(app.dataset.view)) setTab(course);
-    const c = course, C = COURSES[c], st = state[c];
-    if (st.step >= C.replies.length) {
-      if (!st.ended) { st.ended = true; add(`<p class="msg-foot">${T.demoEnd}</p>`); }
-      return;
-    }
-    setBusy(true);
-    coach(false);
-    restartFx('#flash');
-    restartFx('#capture-ring');
-    const r = sheetReply(c) || C.replies[st.step];
-    st.title = r.title; st.sub = r.sub;
-    showHeader(st);
-    thread.querySelector('.empty')?.remove();
-    await wait(260);
-    add(`<div class="thumb"><svg viewBox="0 0 300 380" preserveAspectRatio="xMinYMin meet">${ink.stillInk()}</svg></div><span class="thumb-cap">${C.xopp}, ${T.page}</span><span>${r.user}</span>`, 'msg-user');
-    const work = add(`<div class="work-head"><span class="work-shine"><svg viewBox="155 150 940 940"><use href="#int"/></svg><span>${r.reads}</span></span></div>`, 'work');
-    await wait(1500);
-    work.innerHTML = `<div class="work-head"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>${T.worked}</div>`;
-    const reply = add('', 'reply');
-    for (const block of r.blocks) {
-      reply.insertAdjacentHTML('beforeend', block);
-      reply.lastElementChild.classList.add('enter');
-      thread.scrollTop = thread.scrollHeight;
-      await wait(380);
-    }
-    add(`<span>${now()} · ${picker.current()}</span><span class="sp"></span><button class="btn icon-btn save-btn" aria-label="${T.save}" aria-pressed="false" data-save="${c}:${st.step}"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg></button><button class="btn icon-btn retry-btn" aria-label="${T.retry}"><svg class="icon" aria-hidden="true"><use href="#i-retry"/></svg></button>`, 'msg-foot');
-    if (!r.repeat) st.step++;
-    setBusy(false);
-    // O aluno corrige na folha e confere de novo; trocar de aba no meio não perde a escrita.
-    if (st.step === 1 && C.fix && !r.repeat) {
-      const t = ink.write(C.fix, 30, 108, {start: 900, attempt: true});
-      setTimeout(() => { st.coach = true; if (course === c) coach(true); }, reduced ? 0 : t + 1100);
-      return;
-    }
-    coach(st.step < C.replies.length);
-  }
-  function freeAsk(text) {
-    if (!text.trim() || busy) return;
-    thread.querySelector('.empty')?.remove();
-    add(`<span>${escapeHtml(text)}</span>`, 'msg-user');
-    setTimeout(() => add(T.freeAsk, 'reply'), 500);
-  }
-  function resetChat() { if (busy) return; freshCourse(course); loadCourse(course); }
-
-  function highlight(id, doc) {
-    if (stage.dataset.mini === 'true') setMini(false);
-    // Sem a coluna do formulário (janela estreita), o primeiro leitor troca de documento.
-    if (doc && getComputedStyle($('.reader.second')).display === 'none') openDoc(1, doc);
-    const el = $('#' + id);
-    if (!el) return;
-    el.classList.add('on');
-    setTimeout(() => el.classList.remove('on'), 2200);
-  }
-  function bumpCaderno() {
-    const b = $('#cad-count');
-    b.textContent = String(saved.length);
-    b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
-  }
-  function renderCaderno() {
-    const box = $('#caderno');
-    if (!saved.length) { box.innerHTML = `<h3>${T.cadernoTitle}</h3><p class="empty">${T.cadernoEmpty}</p>`; return; }
-    box.innerHTML = `<h3>${T.review}</h3>` + saved.map((k) => `<div class="card"><div class="q">${CARDS[k][0]}</div><div class="meta"><span class="pill">${T.today}</span>${CARDS[k][1]}</div></div>`).join('');
-  }
-  // Tentar de novo: a resposta troca de uma vez, sem a entrada bloco a bloco nem trava.
-  function retry(button) {
-    const reply = button.closest('.msg-foot')?.previousElementSibling;
-    if (!reply?.classList.contains('reply')) return;
-    reply.replaceChildren(...[...reply.children].map((b) => { const copy = b.cloneNode(true); copy.classList.remove('enter'); return copy; }));
-  }
-  thread.addEventListener('click', (e) => {
-    const ref = e.target.closest('.pdf-ref');
-    if (ref?.dataset.ref) return highlight(ref.dataset.ref, ref.dataset.doc);
-    if (ref?.dataset.go) return setTab(ref.dataset.go);
-    const save = e.target.closest('.save-btn');
-    if (save && save.getAttribute('aria-pressed') !== 'true') { save.setAttribute('aria-pressed', 'true'); saved.push(save.dataset.save); bumpCaderno(); }
-    const again = e.target.closest('.retry-btn');
-    if (again && !busy) retry(again);
-  });
-
-  function setTab(tab) {
-    if (busy) return;
-    for (const b of $$('.course-tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
-    app.dataset.view = tab;
-    if (OWN_VIEWS.includes(tab)) {
-      if (stage.dataset.mini === 'true') setMini(false);
-      if (tab === 'caderno') renderCaderno();
-      if (tab === 'ggb') drawGgb(content.decimal);
-      if (tab === 'livros') books.renderBooks();
-      if (tab === 'plano') books.renderPlan();
-      return;
-    }
-    if (tab !== course) { saveCourse(); loadCourse(tab); }
-  }
-  // O modo mini é do tutor: a partir do Caderno ou do GeoGebra, volta para a conversa da matéria.
-  function setMini(on) {
-    if (on && OWN_VIEWS.includes(app.dataset.view)) {
-      for (const b of $$('.course-tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === course));
-      app.dataset.view = course;
-    }
-    stage.dataset.mini = String(on);
-    $('#mini-btn').setAttribute('aria-pressed', String(on));
-    $('#mini-btn').setAttribute('aria-label', on ? T.miniOff : T.miniOn);
-  }
-
-  $('.course-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setTab(b.dataset.tab); });
-  $('#mini-btn').addEventListener('click', () => setMini(stage.dataset.mini !== 'true'));
-  $('#new-btn').addEventListener('click', resetChat);
-  $('#d-check').addEventListener('click', conferir);
-  $('#send').addEventListener('click', () => { freeAsk($('#ask').value); $('#ask').value = ''; });
-  $('#ask').addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || e.shiftKey) return;
-    e.preventDefault();
-    freeAsk(e.target.value);
-    e.target.value = '';
-  });
-  renderCaderno();
-  // A tentativa começa a se escrever assim que o palco entra na tela: esperar um quarto
-  // dele visível deixava a primeira vista como imagem parada (rodada 3, achado 10);
-  // fora da tela, as animações param.
-  let started = false;
-  new IntersectionObserver(([entry]) => {
-    stage.dataset.offscreen = String(!entry.isIntersecting);
-    if (entry.isIntersecting && !started) { started = true; loadCourse('calc1'); }
-  }, {threshold: 0}).observe(stage);
-
-  return {
-    conferir, setTab, setMini, resetChat, highlight,
-    course: () => course, busy: () => busy, view: () => app.dataset.view,
-    firstMark: () => (COURSES[course].docs[0] === 'lista' ? 'q1' : 'c1'),
+  const muda = (/** @type {Partial<typeof s>} */ novo) => {
+    s = {...s, ...novo};
+    const v = {...visivel(s), reta: s.reta};
+    pinta(palco, v);
+    papel.classList.toggle('ok', v.corr);
+    confere.classList.toggle('on', s.fase === 1 && !s.pensa);
+    for (const b of $$('.abas button', palco)) b.setAttribute('aria-pressed', String(b.dataset.vai === s.aba));
+    acompanha();
   };
+  // A conversa segue a última mensagem; sem isto, a resposta final ficava atrás da caixa de texto.
+  const acompanha = () => {
+    const agora = [s.mat, s.fase, s.pensa, s.leu, s.livres].join();
+    if (agora === marca) return;
+    const primeira = !marca;
+    marca = agora;
+    if (primeira) return;
+    const topo = s.fase || s.livres || s.leu ? conversa.scrollHeight : 0;
+    conversa.scrollTo({top: topo, behavior: calmo() ? 'auto' : 'smooth'});
+  };
+  const depois = (/** @type {number} */ ms, /** @type {() => void} */ f) => { esperas.push(window.setTimeout(f, ms)); };
+  const recomeca = (/** @type {Partial<typeof s>} */ novo = {}) => {
+    esperas.forEach(clearTimeout);
+    esperas = [];
+    riscos.forEach((r) => r.remove());
+    riscos = [];
+    livres.replaceChildren();
+    campo.value = '';
+    desfaz.disabled = true;
+    muda({...inicio(), ...novo});
+  };
+  const vaiPara = (/** @type {number} */ fase) => { muda({fase, pensa: true}); depois(PENSA_MS, () => muda({pensa: false})); };
+
+  // Matérias: a cor, a curva do topo e todo o conteúdo mudam juntos.
+  const trocaMateria = (/** @type {Materia} */ mat) => {
+    if (mat === s.mat) return;
+    const de = s.mat;
+    hero.dataset.mat = mat;
+    for (const b of $$('.mt', palco)) b.setAttribute('aria-pressed', String(b.dataset.mt === mat));
+    recomeca({mat, aba: 'lista'});
+    paraCurva();
+    paraCurva = anima(520, (k) => {
+      for (const [sel, medidas] of /** @type {const} */ ([['.cur.g', LARGA], ['.cur.p', ESTREITA]])) {
+        const {barras, linha} = curva(medidas, mat, de, k);
+        $(`${sel} .bar`).setAttribute('d', barras);
+        $(`${sel} .lin`).setAttribute('d', linha);
+      }
+    });
+  };
+
+  // Folha: a tinta da pessoa fica por cima da conta.
+  /** @type {SVGPathElement[]} */
+  let riscos = [];
+  let cor = 0, riscando = false;
+  const desfaz = $('#desfaz');
+  const ponto = (/** @type {PointerEvent} */ e) => {
+    const r = folha.getBoundingClientRect();
+    return `${(((e.clientX - r.left) / r.width) * 322).toFixed(1)} ${(((e.clientY - r.top) / r.height) * 384).toFixed(1)}`;
+  };
+  folha.addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
+    if (e.pointerType === 'touch' || e.button) return; // o dedo rola a página
+    e.preventDefault();
+    folha.setPointerCapture(e.pointerId);
+    const traco = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    traco.setAttribute('class', `c${cor}`);
+    traco.setAttribute('d', `M${ponto(e)}l.1 0`);
+    folha.append(traco);
+    riscos.push(traco);
+    riscando = true;
+    desfaz.disabled = false;
+  });
+  folha.addEventListener('pointermove', (/** @type {PointerEvent} */ e) => {
+    const traco = riscos.at(-1);
+    if (riscando && traco) traco.setAttribute('d', `${traco.getAttribute('d')}L${ponto(e)}`);
+  });
+  for (const fim of ['pointerup', 'pointercancel']) folha.addEventListener(fim, () => { riscando = false; });
+  desfaz.addEventListener('click', () => { riscos.pop()?.remove(); desfaz.disabled = !riscos.length; });
+  for (const b of $$('[data-cor]', palco)) b.addEventListener('click', () => {
+    cor = Number(b.dataset.cor);
+    for (const x of $$('[data-cor]', palco)) x.setAttribute('aria-pressed', String(x === b));
+  });
+
+  // Conversa.
+  const FAZ = /** @type {Record<string, () => void>} */ ({responde: () => vaiPara(1), pede: () => vaiPara(3), recomeca: () => recomeca()});
+  palco.addEventListener('click', (/** @type {MouseEvent} */ e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest('button');
+    if (!b) return;
+    if (b.dataset.mt) trocaMateria(/** @type {Materia} */ (b.dataset.mt));
+    if (b.dataset.vai) muda({aba: b.dataset.vai});
+    if (b.dataset.faz) { FAZ[b.dataset.faz](); levaFoco(e, confere); }
+  });
+  confere.addEventListener('click', () => {
+    if (s.scan || s.pensa) return;
+    muda({scan: true});
+    depois(LEITURA_MS, () => { muda({scan: false, leu: riscos.length > 0}); vaiPara(s.fase === 1 || s.fase === 2 ? 2 : 0); });
+  });
+  const manda = () => {
+    const t = campo.value.trim();
+    if (!t || s.pensa) return;
+    const bolha = document.createElement('span'), resposta = document.createElement('p');
+    bolha.className = 'bolha';
+    bolha.textContent = t;
+    resposta.textContent = texto('free');
+    livres.append(bolha, resposta);
+    campo.value = '';
+    muda({livres: s.livres + 1});
+  };
+  campo.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); manda(); } });
+  $('#enviar').addEventListener('click', manda);
+
+  // Os três gráficos que se mexe.
+  const poe = (/** @type {string} */ chave, /** @type {string} */ valor) => { for (const el of $$(`[data-t="${chave}"]`, palco)) el.textContent = valor; };
+  const tangente = () => {
+    const x = Number($('#gx').value), m = inclinacao(x), meia = 1.1 / Math.hypot(1, m * 0.69);
+    const [px, py] = naTela(x, g(x));
+    const [a, b] = [-meia, meia].map((d) => naTela(x + d, g(x) + d * m).map((v) => v.toFixed(1)).join(' '));
+    $('#tan').setAttribute('d', `M${a}L${b}`);
+    $('#tan-p').setAttribute('cx', String(px));
+    $('#tan-p').setAttribute('cy', String(py));
+    poe('gx', numero(x));
+    poe('gi', numero(m));
+  };
+  const pendulo = () => {
+    const L = Number($('#gl').value), T = 2 * Math.PI * Math.sqrt(L / 9.8), y = 60 + 45 * L;
+    $('#pend').style.animationDuration = `${T.toFixed(2)}s`;
+    $('#pend .tr').setAttribute('d', `M210 16V${y}`);
+    $('#pend .bola').setAttribute('cy', String(y));
+    poe('gl', numero(L));
+    poe('gT', numero(T));
+  };
+  const vetores = () => {
+    const k = Number($('#gk').value), em = (/** @type {number} */ x, /** @type {number} */ y) => `${70 + 58 * x} ${262 - 27 * y}`;
+    $('#g-area').setAttribute('d', `M${em(0, 0)}L${em(1, 2)}L${em(4, 2 + k)}L${em(3, k)}Z`);
+    $('#g-v').setAttribute('d', `M${em(0, 0)}L${em(3, k)}`);
+    poe('gk', numero(k, 0));
+    poe('gdet', numero(k - 6, 0));
+    muda({reta: k === 6});
+  };
+  for (const [sel, f] of /** @type {const} */ ([['#gx', tangente], ['#gl', pendulo], ['#gk', vetores]])) { $(sel).addEventListener('input', f); f(); }
 }

@@ -10,8 +10,9 @@ import {cp, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {pickDownloads, RELEASES_PAGE} from './lib/downloads.mjs';
-import {fill, downloadStrings} from './lib/render.mjs';
+import {fill, fillStrings, downloadStrings, scriptStrings} from './lib/render.mjs';
 import {llmsTxt} from './lib/llms.mjs';
+import {ESTREITA, LARGA, curva, curvaDoRodape, graficoDeG} from './src/assets/js/curva.js';
 
 const SITE_URL = 'https://fariadev.github.io/summa/';
 const API = 'https://api.github.com/repos/FariaDev/summa/releases?per_page=30';
@@ -65,6 +66,15 @@ function sitemapXml() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
+/** Os desenhos do topo e do rodapé, já no HTML: a página aparece inteira antes do script e sem ele. */
+function desenhos() {
+  const larga = curva(LARGA), estreita = curva(ESTREITA), rodape = curvaDoRodape();
+  return {
+    'curva.barras': larga.barras, 'curva.linha': larga.linha, 'curva.barrasP': estreita.barras, 'curva.linhaP': estreita.linha,
+    'curva.pe': rodape.barras, 'curva.peLinha': rodape.linha, 'curva.g': graficoDeG(),
+  };
+}
+
 /**
  * Monta as duas páginas e copia os arquivos. Devolve o que escolheu, para o log e os testes.
  * @param {{out: string, releases: string|null, offline: boolean}} args
@@ -77,11 +87,15 @@ export async function build(args) {
   await mkdir(args.out, {recursive: true});
   await cp(join(here, 'src/assets'), join(args.out, 'assets'), {recursive: true});
   for (const lang of LANGS) {
-    const strings = JSON.parse(await readFile(join(here, `src/strings/${lang.code}.json`), 'utf8'));
+    const textos = JSON.parse(await readFile(join(here, `src/strings/${lang.code}.json`), 'utf8'));
+    const instaladores = downloadStrings(downloads, textos, RELEASES_PAGE);
+    const strings = fillStrings(textos, instaladores);
     const pageUrl = SITE_URL + (lang.dir ? lang.dir + '/' : '');
     const page = fill(template, {
       ...strings,
-      ...downloadStrings(downloads, strings, RELEASES_PAGE),
+      ...instaladores,
+      ...scriptStrings(strings),
+      ...desenhos(),
       base: lang.base,
       lang: lang.code,
       'meta.url': pageUrl,

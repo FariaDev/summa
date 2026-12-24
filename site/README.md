@@ -9,25 +9,33 @@ na `main`. Endereço: https://fariadev.github.io/summa/
 ```sh
 node site/build.mjs --offline        # sem rede; downloads vão à página de Releases
 node site/build.mjs                  # com as Releases da API (GITHUB_TOKEN opcional)
-node --test site/test/*.test.mjs     # build, downloads e calculadora
-node site/test/demo-ui.mjs           # demo no Chromium, PT e EN (Playwright do desk/)
+node --test site/test/*.test.mjs     # build, textos, downloads e roteiro da demonstração
+node site/test/demo-ui.mjs [pt|en]   # a página no Chromium (Playwright do desk/)
+node site/test/a11y-ui.mjs           # contraste, alvos de toque, nomes e títulos
 ```
 
-Para olhar no navegador, sirva `site/dist` (módulos ES não carregam de `file://`),
-por exemplo `npx serve site/dist`.
+Sem o Chromium do Playwright, aponte `CHROMIUM_PATH` para um Chrome instalado. Para
+olhar no navegador, sirva `site/dist` (módulos ES não carregam de `file://`), por
+exemplo `npx serve site/dist`.
 
 ## Onde mexer
 
-- Textos da página: `src/strings/pt.json` e `en.json` (mesmas chaves; chave que falta quebra o build).
-- Textos e roteiro da demo: `src/assets/js/content-pt.js` e `content-en.js`.
-- Estrutura: `src/page.html`. Estilo: `src/assets/style.css`, com os tokens do `desk/style.css`.
+- Textos, inclusive os da demonstração: `src/strings/pt.json` e `en.json` (mesmas chaves, na
+  mesma ordem; chave que falta quebra o build). As `js.*` são as que o script usa.
+- Estrutura: `src/page.html`. Todo o conteúdo já vem no HTML, e a página funciona sem script.
+- Demonstração: cada trecho com `data-se="calc r1"` aparece quando todos os estados valem.
+  Os estados saem de `src/assets/js/estados.js`; `demo.js` só muda de um para outro.
+- Exemplos de Recursos (dúvida, livro, Caderno): `src/assets/js/recursos.js`.
+- Curva do topo: `src/assets/js/curva.js`, usada pelo build e pelo navegador.
+- Estilo: `src/assets/style.css`. As fontes são servidas daqui; a página não chama outro servidor.
+- Imagens de compartilhamento (`social-preview*.png`): refaça quando o título mudar.
 - Downloads: `lib/downloads.mjs` procura `Summa-X.Y.Z.dmg`, `Summa-Setup-X.Y.Z.exe` e
   `Summa-X.Y.Z-x86_64.AppImage` na Release mais nova que tiver cada um
   (nomes do `docs/agents/release.md`). Sem nenhum, o botão leva à página de Releases.
 - `llms.txt` (PT na raiz, EN em `en/`), `robots.txt` e `sitemap.xml`: o build gera os três
   das mesmas fontes (`lib/llms.mjs` usa as strings e os downloads escolhidos); o Pages não gera nenhum.
-- Conectar (`connect.*` nos strings) repete o login do app: `releaseNotes.login.*` e
-  `opencodeProviders.*` em `desk/src/locales/`. Mudou o fluxo lá, mude aqui.
+- Conectar (`connect.*` nos strings) repete o login do app: `setup.tutor.*` e
+  `opencodeProviders.*` nos `locales` do app. Mudou o fluxo lá, mude aqui.
 - Celular e tablet não recebem instalador: `src/assets/js/os.js` dá `mobile` e
-  `handoff.js` troca os botões de baixar por "Mandar para o computador".
-- O protótipo que deu origem fica em `docs/design/site/r4.html` (histórico).
+  `pagina.js` troca o botão de baixar por "Mandar para o computador".
+- O desenho que deu origem fica em `docs/design/redesign/prototipo/Site.dc.html`.

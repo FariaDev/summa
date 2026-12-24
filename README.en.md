@@ -9,7 +9,7 @@
 
 # Summa
 
-Study with your PDFs and a tutor that won’t give you the answer before you do. Summa is a local Electron app for macOS, Windows and Linux: the problem set and the formula sheet stay open side by side, the tutor cites the page of your material, and you keep working by hand in [Xournal++](https://xournalpp.github.io/), in Ambitus (its version made for Summa), in another writing app or on paper. Summa has no ink canvas and never changes your PDFs.
+Study with your PDFs and a tutor that reads what you write. Summa is a local Electron app for macOS, Windows and Linux: the problem set and the formula sheet stay open side by side, the tutor cites the page of your material, and you keep working by hand in [Xournal++](https://xournalpp.github.io/), in Ambitus (its version made for Summa), in another writing app or on paper. Summa has no ink canvas and never changes your PDFs.
 
 ```
 Summa                                   Xournal++, Ambitus or paper
@@ -71,7 +71,7 @@ On Ubuntu 22.04+, install `libfuse2` (or `libfuse2t64` on recent releases). With
 **At the desk**
 
 - **Two independent PDF readers** with search, outline and bookmarks. The tutor cites “File.pdf, p. N”, and a click opens the page.
-- **A tutor** that points at the mistake, cites your material and hands the question back; the right answer only shows up after your attempt.
+- **A tutor** that points to the mistake and cites your material. Ask for a hint, the next step or the full solution; it only holds the answer back in practice exams, quizzes and book exercises.
 - **Check** captures the window of your writing app and sends it to the tutor; with Ambitus, the open page goes. **Phone photo** shows a QR code that opens a page on the same network, and photos arrive in the order you sent them. Attached images can be rotated, cropped and enhanced before sending.
 - **Goes along:** the line under the message box shows what goes with your message (the open page of each reader, attachments), with the tutor’s model next to it. Messages written while the tutor answers wait in a queue.
 - **Sessions** per course, in a searchable list; a **side chat** for a separate question, **full screen** and **mini mode** (the tutor in a small window, always on top of Xournal++).
