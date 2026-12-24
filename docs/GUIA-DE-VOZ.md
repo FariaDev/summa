@@ -46,3 +46,5 @@ git diff copy-revisado..HEAD -- site/src/strings/ README.md README.en.md
 ```
 
 Revise só as chaves novas ou alteradas (pulando `prompt`, `instruction`, `roteiro`, `studyctx.*`, `sidechatctx.*`, `chatpdf.*`, `livros.mcp.*`, `handoff.*`, `export.*`, `*.search` e erros voltados ao modelo) e avance a tag ao terminar: `git tag -f copy-revisado`.
+
+Antes de marcar uma chave como sem uso, procure também chaves montadas em partes (como ``t(`setup.${key}`)``): apagar só do JSON faz o nome da chave aparecer na tela.
