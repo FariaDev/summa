@@ -51,7 +51,7 @@ Até o macOS 14, também funciona clicar com o botão direito em **Summa** e esc
 
 **Windows** (tela azul “O Windows protegeu o computador”, do SmartScreen): clique em **Mais informações** e em **Executar assim mesmo**.
 
-Na primeira abertura, a Summa abre em tela cheia, um passo por vez: **Boas-vindas** (idioma, tema Sistema/Claro/Escuro e cor de acento), **Como funciona**, **Nome**, **PDFs** (a pasta ou PDFs arrastados para a tela; subpastas contam), **Tutor** (opcional), **Abas** (quais recursos aparecem) e **Pronto**, que mostra a pasta das notas sugerida e deixa trocá-la; um cofre do Obsidian com `Courses/` aparece como opção, nunca como padrão. A matéria só é criada em **Criar a matéria**, no último passo. Você também pode tocar em **Estudar sem matéria** no topo para abrir a aba Livre sem criá-la. A conta do serviço (ChatGPT, Grok ou outro) fica no OpenCode, não na Summa.
+Na primeira abertura, a Summa abre em tela cheia e guia cinco passos, um por vez: **Matéria** (nome, figura e cor), **PDFs** (a pasta ou PDFs soltos na janela; subpastas contam), **Tutor** (modelos grátis do OpenCode, ChatGPT, Grok, outro serviço ou **Seguir sem tutor**), **Escrita** (Xournal++, outro programa, papel ou **Decidir depois**) e **Pronto**, que reúne o resumo e a pasta das notas (um cofre do Obsidian aparece como opção, nunca como padrão). A matéria só é criada em **Criar a matéria**, no último passo. Você também pode clicar em **Estudar sem matéria** para abrir a aba Livre sem criá-la. A conta do serviço fica no OpenCode, não na Summa.
 
 ### Linux (AppImage)
 

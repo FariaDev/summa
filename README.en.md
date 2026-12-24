@@ -51,7 +51,7 @@ Up to macOS 14, right-clicking **Summa** and choosing **Open** also works.
 
 **Windows** (blue “Windows protected your PC” screen, from SmartScreen): click **More info**, then **Run anyway**.
 
-On first launch, Summa opens full-screen, one step at a time: **Welcome** (language, System/Light/Dark theme and accent color), **How it works**, **Name**, **PDFs** (the folder, or PDFs dragged onto the screen; subfolders count), **Tutor** (optional), **Tabs** (which features appear) and **Ready**. The course is only created at **Create the course**, the last step. You can also tap **Study without a course** at the top to open the Explore tab without creating one. Your account (ChatGPT, Grok, or another service) stays in OpenCode, not in Summa.
+On first launch, Summa opens full-screen and walks through five steps, one at a time: **Course** (name, shape, and color), **PDFs** (a folder or PDFs dropped onto the window; subfolders count), **Tutor** (OpenCode’s free models, ChatGPT, Grok, another service, or **Continue without a tutor**), **Writing** (Xournal++, another program, paper, or **Decide later**), and **Ready**, which shows the summary and notes folder (an Obsidian vault appears as an option, never the default). The course is only created when you click **Create the course** at the last step. You can also choose **Study without a course** to open the Explore tab without creating one. Your account stays in OpenCode, not in Summa.
 
 ### Linux (AppImage)
 
