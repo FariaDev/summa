@@ -18,6 +18,7 @@ const signature=require('../updater-signature.cjs');
 const {signNative}=require('../scripts/sign-native.mts');
 const {checkForUpdates}=require('../updater-check.cjs');
 const {registerUpdateHost}=require('../update-host.cjs');
+const {readInstalledApp}=require('../installed-app-redirect.cjs');
 
 test('só a partir da 2 é o app nativo',()=>{
  for(const [version,expected] of [['1.5.3',false],['1.6.0',false],['2.0.0',true],['v2.1.0',true],['10.0.0',true],['',false]])assert.equal(isNativeVersion(version),expected,version);
@@ -51,8 +52,11 @@ test('Windows: Setup com erro, versão errada ou exe ausente recusa',async()=>{
 
 test('Windows: o app novo abre só depois de o antigo sair, com o caminho fora da linha de comando',async()=>{
  const {calls,spawnFn}=setup(0);
- await openAfterExit({exe:'C:\\x y\\summa.exe',pid:42,env:{},spawnFn});
- assert.match(calls[0].args.at(-1),/^Wait-Process -Id 42 .*Start-Process -FilePath \$env:SUMMA_NATIVE_EXE$/);
+ await openAfterExit({exe:'C:\\x y\\summa.exe',reopen:{cmd:'C:\\velha\\electron.exe',args:[]},pid:42,env:{},data:'C:\\dados',spawnFn});
+ const script=calls[0].args.at(-1);
+ assert.ok(script.indexOf('Wait-Process -Id $env:SUMMA_OLD_PID')<script.indexOf('Start-Process -FilePath $env:SUMMA_NATIVE_EXE'));
+ assert.ok(!/["\n]/.test(script),'aspa dupla ou quebra de linha se perderia na linha de comando');
+ assert.equal(calls[0].options.env.SUMMA_OLD_PID,'42');
  assert.equal(calls[0].options.env.SUMMA_NATIVE_EXE,'C:\\x y\\summa.exe');
  assert.equal(calls[0].options.detached,true);
 });
@@ -79,7 +83,9 @@ test('zip para instalador no Windows: falha do Setup novo mantém o zip aberto',
   const run=switchToInstaller({...input,target:'exe',native});
   if(fail){await assert.rejects(run);assert.ok(!calls.includes('quit'));}
   else{await run;assert.equal(calls.at(-1),'quit');assert.ok(calls.includes('after'));}
-  assert.equal(updater.readCache(path.join(input.runtime,'update.json')).installerPending,undefined);
+  /* Depois do sucesso a marca fica: se a Summa 2 não abrir, a cópia que volta explica. */
+  assert.equal(updater.readCache(path.join(input.runtime,'update.json')).installerPending?.version,fail?undefined:'2.0.0');
+  assert.equal(readInstalledApp(input.runtime)?.path,fail?undefined:'C:\\summa.exe');
  }
 });
 

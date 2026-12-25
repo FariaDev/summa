@@ -94,14 +94,25 @@ function swapAppImage({file,appImage,linkFn=fs.linkSync}){
 }
 
 /**
+ * Ambiente para abrir outro AppImage: sem a montagem atual nem o modo Node.
+ * @param {{env?:NodeJS.ProcessEnv,argv?:string[]}} [input]
+ * @returns {NodeJS.ProcessEnv}
+ * @example appImageEnv({env:{APPIMAGE:'/apps/Summa.AppImage',HOME:'/home/ana'},argv:[]}) // {HOME:'/home/ana'}
+ */
+function appImageEnv({env=process.env,argv=process.argv}={}){
+ const cleanEnv=Object.fromEntries(Object.entries(env).filter(([key])=>!key.startsWith('APPIMAGE')&&!key.startsWith('OWD')&&!['ELECTRON_RUN_AS_NODE','APPDIR','ARGV0','LD_LIBRARY_PATH','LD_PRELOAD','GIO_EXTRA_MODULES','GSETTINGS_SCHEMA_DIR','UNION_PRELOAD'].includes(key)));
+ if(env.APPIMAGE_EXTRACT_AND_RUN||argv.includes('--appimage-extract-and-run'))cleanEnv.APPIMAGE_EXTRACT_AND_RUN='1';
+ return cleanEnv;
+}
+
+/**
  * Reabre o arquivo novo sem variáveis da montagem antiga nem modo Node.
  * @param {{appImage:string,env?:NodeJS.ProcessEnv,argv?:string[],spawnFn?:typeof spawn,killFn?:typeof process.kill,timeoutMs?:number,pollMs?:number}} input
  * @returns {Promise<void>}
  * @example await relaunchAppImage({appImage:'/apps/Summa.AppImage'})
  */
 function relaunchAppImage({appImage,env=process.env,argv=process.argv,spawnFn=spawn,killFn=process.kill,timeoutMs=60000,pollMs=100}){
- const cleanEnv=Object.fromEntries(Object.entries(env).filter(([key])=>!key.startsWith('APPIMAGE')&&!key.startsWith('OWD')&&!['ELECTRON_RUN_AS_NODE','APPDIR','ARGV0','LD_LIBRARY_PATH','LD_PRELOAD','GIO_EXTRA_MODULES','GSETTINGS_SCHEMA_DIR','UNION_PRELOAD'].includes(key)));
- if(env.APPIMAGE_EXTRACT_AND_RUN||argv.includes('--appimage-extract-and-run'))cleanEnv.APPIMAGE_EXTRACT_AND_RUN='1';
+ const cleanEnv=appImageEnv({env,argv});
  const readyFile=path.join(path.dirname(appImage),`.summa-${randomUUID()}.ready`);
  cleanEnv.SUMMA_APPIMAGE_READY_FILE=readyFile;
  return new Promise((resolve,reject)=>{
@@ -143,4 +154,4 @@ function signalAppImageReady({app,env=process.env}){
  delete env.SUMMA_APPIMAGE_READY_FILE;
 }
 
-module.exports={isLinuxAppImage,cleanupAppImagePartials,prepareAppImageUpdate,swapAppImage,relaunchAppImage,signalAppImageReady};
+module.exports={isLinuxAppImage,appImageEnv,cleanupAppImagePartials,prepareAppImageUpdate,swapAppImage,relaunchAppImage,signalAppImageReady};

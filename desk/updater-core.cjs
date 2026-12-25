@@ -52,6 +52,16 @@ function semverCompare(a,b){
 function isNewer(latest,current){
  return !!semverParse(latest)&&!!semverParse(current)&&semverCompare(latest,current)>0;
 }
+/**
+ * A versão já é a Summa 2, o app nativo? Mora aqui para o worker, que roda de
+ * uma cópia sem `src/native-next.mts`, também recusar.
+ * @param {string} version com ou sem `v`
+ * @returns {boolean}
+ * @example isNativeVersion('2.0.0') // true
+ */
+function isNativeVersion(version){
+ return Number(/^v?(\d+)\./.exec(String(version))?.[1])>=2;
+}
 function readCache(file){
  try{
   const data=JSON.parse(fs.readFileSync(file,'utf8'));
@@ -94,4 +104,4 @@ function markToasted(file,version){
  return done.then(()=>primeira);
 }
 
-module.exports={RELEASES_URL,LATEST_RELEASE_URL,TAGS_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,CHECK_TTL,CODE_DIRS,CODE_ROOT_DIRS,CODE_ROOT_FILES,SKIP_TREE,appendLog,semverParse,semverCompare,isNewer,readCache,cacheWrite,writeCache,fresh,markToasted};
+module.exports={RELEASES_URL,LATEST_RELEASE_URL,TAGS_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,CHECK_TTL,CODE_DIRS,CODE_ROOT_DIRS,CODE_ROOT_FILES,SKIP_TREE,appendLog,semverParse,semverCompare,isNewer,isNativeVersion,readCache,cacheWrite,writeCache,fresh,markToasted};

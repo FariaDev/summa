@@ -4,21 +4,16 @@
    `Contents/Resources/app`, e no Windows o Setup novo instala em outra pasta,
    não grava o sinal `Summa.ready` e não reabre o app sozinho. */
 import {execFile, spawn} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {isNativeVersion} from '../updater-core.cjs';
+import {defaultUserDataDirectory} from '../user-data.cjs';
+
+export {isNativeVersion};
 
 const UNINSTALL_KEY = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Summa';
 const SETUP_TIMEOUT_MS = 20 * 60 * 1000;
-
-/**
- * A versão anunciada já é o app nativo?
- * @param {string} version com ou sem `v`
- * @returns {boolean}
- * @example isNativeVersion('2.0.0') // true
- */
-export function isNativeVersion(version: string): boolean {
-  return Number(/^v?(\d+)\./.exec(String(version))?.[1]) >= 2;
-}
 
 /**
  * Onde o Setup novo registrou o app. Lido pelo PowerShell em UTF-8: o `reg.exe`
@@ -49,7 +44,8 @@ export async function installNativeWindows({file, version, env = process.env, sp
   {file: string, version: string, env?: NodeJS.ProcessEnv, spawnFn?: typeof spawn, readEntry?: () => Promise<Record<string, string>>, exists?: (file: string) => boolean, timeoutMs?: number}): Promise<string> {
   const {ELECTRON_RUN_AS_NODE: _ignored, ...cleanEnv} = env;
   await new Promise<void>((resolve, reject) => {
-    const child = spawnFn(file, ['/S'], {stdio: 'ignore', windowsHide: true, env: cleanEnv});
+    /* Solto: preso a este processo, o Windows mataria o Setup no meio se a Summa caísse. */
+    const child = spawnFn(file, ['/S'], {detached: true, stdio: 'ignore', windowsHide: true, env: cleanEnv});
     const timer = setTimeout(() => { child.kill(); reject(Error(`Setup: ${timeoutMs} ms`)); }, timeoutMs);
     child.once('error', error => { clearTimeout(timer); reject(error); });
     child.once('exit', code => { clearTimeout(timer); if (code === 0) resolve(); else reject(Error(`Setup: exit ${code}`)); });
@@ -64,20 +60,145 @@ export async function installNativeWindows({file, version, env = process.env, sp
 }
 
 /**
- * Abre o app nativo só depois de este processo sair: os dois leem os mesmos
- * estudos, e o novo os copia na primeira abertura.
- * @param {{exe:string,pid?:number,env?:NodeJS.ProcessEnv,spawnFn?:typeof spawn}} input
- * @returns {Promise<void>}
- * @example await openAfterExit({exe})
+ * Pasta de dados da Summa 2, ao lado da `Mesa de Estudos`. Ela só nasce quando a
+ * cópia da primeira abertura termina.
+ * @param {{platform?:NodeJS.Platform,home?:string,env?:NodeJS.ProcessEnv}} [input]
+ * @returns {string}
+ * @example nativeDataDir({platform:'linux',home:'/home/ana',env:{}}) // '/home/ana/.config/Summa Nativo'
  */
-export function openAfterExit({exe, pid = process.pid, env = process.env, spawnFn = spawn}:
-  {exe: string, pid?: number, env?: NodeJS.ProcessEnv, spawnFn?: typeof spawn}): Promise<void> {
+export function nativeDataDir(input: {platform?: NodeJS.Platform, home?: string, env?: NodeJS.ProcessEnv} = {}): string {
+  return path.join(path.dirname(defaultUserDataDirectory(input)), 'Summa Nativo');
+}
+
+export type Command = {cmd: string, args: string[]};
+
+/**
+ * Como abrir de novo esta mesma cópia, se a Summa 2 falhar.
+ * @param {{deskDir:string,platform?:string,env?:NodeJS.ProcessEnv,execPath?:string,defaultApp?:boolean}} input
+ * @returns {Command}
+ * @example reopenCommand({deskDir:'/home/ana/summa/desk',platform:'linux',env:{},execPath:'/e/electron',defaultApp:true}) // {cmd:'/e/electron',args:['/home/ana/summa/desk']}
+ */
+export function reopenCommand({deskDir, platform = process.platform, execPath = process.execPath, defaultApp = !!process.defaultApp}:
+  {deskDir: string, platform?: string, execPath?: string, defaultApp?: boolean}): Command {
+  if (defaultApp) return {cmd: execPath, args: [deskDir]};
+  const bundle = path.resolve(deskDir, '..', '..', '..');
+  if (platform === 'darwin' && path.extname(bundle) === '.app') return {cmd: '/usr/bin/open', args: [bundle]};
+  return {cmd: execPath, args: []};
+}
+
+/* Só o processo que saiu com erro logo na abertura, ou sem ter criado a pasta de
+   dados (a cópia recusou), conta como falha: depois disso a pessoa já usa a 2 e
+   voltar sozinho à antiga dividiria os estudos em dois lugares. */
+const WINDOWS_HANDOFF = [
+  `Wait-Process -Id $env:SUMMA_OLD_PID -ErrorAction SilentlyContinue`,
+  `$data = $env:SUMMA_NATIVE_DATA`,
+  `$had = Test-Path -LiteralPath $data`,
+  `$start = Get-Date`,
+  `$code = 1`,
+  /* Sem ler o Handle, o PowerShell 5.1 perde o ExitCode. */
+  `try { $app = Start-Process -FilePath $env:SUMMA_NATIVE_EXE -PassThru -ErrorAction Stop; $null = $app.Handle; while (-not $app.WaitForExit(1000)) { if ((Test-Path -LiteralPath $data) -and ((Get-Date) - $start).TotalSeconds -ge 30) { exit 0 } }; $code = $app.ExitCode } catch { }`,
+  `$has = Test-Path -LiteralPath $data`,
+  `if ($code -eq 0 -or ($has -and ((Get-Date) - $start).TotalSeconds -ge 30)) { exit 0 }`,
+  `if ($has -and -not $had) { Rename-Item -LiteralPath $data -NewName ((Split-Path -Leaf $data) + ' (tentativa ' + (Get-Date -Format 'yyyyMMdd-HHmmss') + ')') -ErrorAction SilentlyContinue }`,
+  `if ($env:SUMMA_NATIVE_RECORD) { Remove-Item -LiteralPath $env:SUMMA_NATIVE_RECORD -Force -ErrorAction SilentlyContinue }`,
+  /* [char]34 é a aspa dupla: na linha de comando ela precisaria de escape. */
+  `if ($env:SUMMA_OLD_ARG) { Start-Process -FilePath $env:SUMMA_OLD_EXE -ArgumentList ([char]34 + $env:SUMMA_OLD_ARG + [char]34) } else { Start-Process -FilePath $env:SUMMA_OLD_EXE }`,
+].join('; ');
+
+/**
+ * Abre o app nativo só depois de este processo sair: os dois leem os mesmos
+ * estudos, e o novo os copia na primeira abertura. Se ele falhar ao abrir, apaga
+ * o registro que leva a antiga até ele e reabre a antiga.
+ * @param {{exe:string,reopen:Command,record?:string,data?:string,pid?:number,env?:NodeJS.ProcessEnv,spawnFn?:typeof spawn}} input
+ * @returns {Promise<void>}
+ * @example await openAfterExit({exe,reopen:reopenCommand({deskDir}),record:nativeAppFile(runtime)})
+ */
+export function openAfterExit({exe, reopen, record = '', pid = process.pid, env = process.env, data = nativeDataDir({platform: 'win32', env}), spawnFn = spawn}:
+  {exe: string, reopen: Command, record?: string, data?: string, pid?: number, env?: NodeJS.ProcessEnv, spawnFn?: typeof spawn}): Promise<void> {
   const {ELECTRON_RUN_AS_NODE: _ignored, ...cleanEnv} = env;
-  const script = `Wait-Process -Id ${Number(pid)} -ErrorAction SilentlyContinue; Start-Process -FilePath $env:SUMMA_NATIVE_EXE`;
+  return spawnHelper(spawnFn, 'powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', WINDOWS_HANDOFF],
+    /* Caminhos pelo ambiente: na linha de comando, acento e `'` do nome do usuário quebrariam. */
+    {...cleanEnv, SUMMA_OLD_PID: String(pid), SUMMA_NATIVE_EXE: exe, SUMMA_NATIVE_DATA: data, SUMMA_NATIVE_RECORD: record, SUMMA_OLD_EXE: reopen.cmd, SUMMA_OLD_ARG: reopen.args[0] || ''});
+}
+
+function spawnHelper(spawnFn: typeof spawn, cmd: string, args: string[], env: NodeJS.ProcessEnv): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawnFn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script],
-      {detached: true, stdio: 'ignore', windowsHide: true, env: {...cleanEnv, SUMMA_NATIVE_EXE: exe}});
+    const child = spawnFn(cmd, args, {detached: true, stdio: 'ignore', windowsHide: true, env});
     child.once('error', reject);
     child.once('spawn', () => { child.unref(); resolve(); });
   });
+}
+
+const KEPT_NAME = /^Summa \d+\.\d+\.\d+ \(anterior(?: \d+)?\)\.(?:AppImage|app)$/;
+
+/**
+ * Esta cópia é a que a passagem para a Summa 2 guardou ao lado?
+ * @param {string} file AppImage ou `.app` em execução
+ * @returns {boolean}
+ * @example isKeptPrevious('/home/ana/Applications/Summa 1.6.0 (anterior).AppImage') // true
+ */
+export function isKeptPrevious(file: string): boolean {
+  return KEPT_NAME.test(path.basename(file));
+}
+
+/**
+ * Guarda o AppImage atual ao lado, com um nome que a pessoa reconhece, para ela
+ * ter como voltar. Nunca escreve por cima de outro arquivo.
+ * @param {{appImage:string,version:string,linkFn?:typeof fs.linkSync}} input
+ * @returns {string}
+ * @example keepPrevious({appImage:'/apps/Summa.AppImage',version:'1.6.0'}) // '/apps/Summa 1.6.0 (anterior).AppImage'
+ */
+export function keepPrevious({appImage, version, linkFn = fs.linkSync}: {appImage: string, version: string, linkFn?: typeof fs.linkSync}): string {
+  for (let n = 1; ; n++) {
+    const kept = path.join(path.dirname(appImage), `Summa ${version} (anterior${n > 1 ? ` ${n}` : ''}).AppImage`);
+    if (fs.lstatSync(kept, {throwIfNoEntry: false})) continue;
+    try { linkFn(appImage, kept); }
+    catch {
+      /* Sistema de arquivos sem link: cópia inteira, sem deixar metade para trás. */
+      try { fs.copyFileSync(appImage, kept, fs.constants.COPYFILE_EXCL); }
+      catch (error: any) { if (error.code !== 'EEXIST') fs.rmSync(kept, {force: true}); throw error; }
+    }
+    return kept;
+  }
+}
+
+/* O `sh` do sistema, e não o Electron: a montagem do AppImage some quando o app
+   sai. Zumbi conta como morto, senão um lançador que não recolhe o filho
+   seguraria a troca. A primeira abertura não tem prazo: a cópia dos estudos pode
+   demorar. Só conta como falha sair com erro sem ter avisado que abriu; fim de
+   sessão (HUP, INT, TERM) não é falha. */
+const LINUX_HANDOFF = `
+pid=$1 image=$2 next=$3 kept=$4 ready=$5 data=$6
+shift 6
+alive() { kill -0 "$pid" 2>/dev/null && ! grep -q '^State:[[:space:]]*Z' "/proc/$pid/status" 2>/dev/null; }
+undo() { if [ -n "$kept" ]; then rm -f -- "$kept" "$next"; else rm -f -- "$image"; fi; }
+tries=0
+while alive; do
+ tries=$((tries+1))
+ if [ "$tries" -gt "\${SUMMA_WAIT_SECONDS:-120}" ]; then undo; exit 1; fi
+ sleep 1
+done
+if [ -n "$next" ] && ! mv -f -- "$next" "$image"; then undo; exec "$@"; fi
+had=; [ -e "$data" ] && had=1
+SUMMA_APPIMAGE_READY_FILE=$ready "$image"
+code=$?
+if [ -e "$ready" ]; then rm -f -- "$ready"; exit 0; fi
+case $code in 0|129|130|143) exit 0;; esac
+if [ -n "$kept" ]; then mv -f -- "$kept" "$image"; else rm -f -- "$image"; fi
+if [ -z "$had" ] && [ -e "$data" ]; then mv -- "$data" "$data (tentativa $(date +%Y%m%d-%H%M%S))"; fi
+exec "$@"
+`;
+
+/**
+ * Troca o AppImage e abre a Summa 2 só depois de este processo sair. Se ela
+ * falhar ao abrir, devolve o anterior ao lugar e o reabre.
+ * @param {{image:string,next?:string,kept?:string,reopen:Command,data?:string,pid?:number,env?:NodeJS.ProcessEnv,spawnFn?:typeof spawn}} input
+ * `next` e `kept` vazios: `image` já é o arquivo novo, e desfazer é apagá-lo (zip e clone). `env` já sem a montagem atual.
+ * @returns {Promise<void>}
+ * @example await openAppImageAfterExit({image,next:file,kept,reopen:{cmd:image,args:[]},env:appImageEnv()})
+ */
+export function openAppImageAfterExit({image, next = '', kept = '', reopen, pid = process.pid, env = process.env, data = nativeDataDir({platform: 'linux', env}), spawnFn = spawn}:
+  {image: string, next?: string, kept?: string, reopen: Command, data?: string, pid?: number, env?: NodeJS.ProcessEnv, spawnFn?: typeof spawn}): Promise<void> {
+  const ready = path.join(path.dirname(image), `.summa-${randomUUID()}.ready`);
+  return spawnHelper(spawnFn, '/bin/sh', ['-c', LINUX_HANDOFF, 'summa-passagem', String(pid), image, next, kept, ready, data, reopen.cmd, ...reopen.args], env);
 }

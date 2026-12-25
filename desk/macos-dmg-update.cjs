@@ -56,17 +56,17 @@ function assertWritableBundle(app){
 
 /**
  * Inicia uma cópia independente do helper com o Node do próprio Electron.
- * @param {{file:string,app:string,dir:string,version:string,lockFile:string,pid?:number,executable?:string,env?:NodeJS.ProcessEnv,spawnFn?:typeof spawn}} input
+ * @param {{file:string,app:string,dir:string,version:string,lockFile:string,from?:string,fresh?:boolean,reopen?:{cmd:string,args:string[]}|null,pid?:number,executable?:string,env?:NodeJS.ProcessEnv,spawnFn?:typeof spawn}} input
  * @returns {Promise<import('node:child_process').ChildProcess>}
  * @example await launchDmgUpdate({file,app,dir,version,lockFile})
  */
-function launchDmgUpdate({file,app,dir,version,lockFile,pid=process.pid,executable=process.execPath,env=process.env,spawnFn=spawn}){
+function launchDmgUpdate({file,app,dir,version,lockFile,from='',fresh=false,reopen=null,pid=process.pid,executable=process.execPath,env=process.env,spawnFn=spawn}){
  const worker=path.join(dir,'macos-dmg-worker.cjs'),input=path.join(dir,'input.json');
  for(const rel of WORKER_FILES){
   fs.mkdirSync(path.dirname(path.join(dir,rel)),{recursive:true});
   fs.copyFileSync(path.join(__dirname,rel),path.join(dir,rel));
  }
- fs.writeFileSync(input,JSON.stringify({file,app,dir,version,lockFile,pid}));
+ fs.writeFileSync(input,JSON.stringify({file,app,dir,version,lockFile,from,fresh,reopen,pid}));
  return new Promise((resolve,reject)=>{
   const child=spawnFn(executable,[worker,input],{detached:true,stdio:'ignore',env:{...env,ELECTRON_RUN_AS_NODE:'1'}});
   child.once('error',reject);

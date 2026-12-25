@@ -24,6 +24,15 @@ function installedAppFile(runtime){
  return path.join(runtime,'installed-app.json');
 }
 
+/* No Windows a Summa 2 mora noutra pasta e a 1.6.0 continua no disco. Quem abre
+   a antiga por um atalho fixado voltaria a gravar nos dados velhos, e ela ainda
+   retomaria o atalho do menu Iniciar. O registro é outro arquivo: o da troca
+   acima pode já apontar o clone para esta instalação, e os dois valem juntos. */
+/** @param {string} runtime @returns {string} */
+function nativeAppFile(runtime){
+ return path.join(runtime,'native-app.json');
+}
+
 /**
  * Onde a troca deixou o app nativo, no mesmo lugar que `installer-switch.cjs` usa.
  * @param {{target:string,home:string,applications:string,env:NodeJS.ProcessEnv}} input
@@ -40,27 +49,28 @@ function installedAppPath({target,home,applications,env}){
 
 /**
  * Grava qual cópia a troca substituiu. Chamado só depois de o app nativo abrir.
- * @param {{runtime:string,deskDir:string,target:'dmg'|'exe'|'appimage',appPath:string,version:string,now?:number}} input
+ * @param {{runtime:string,deskDir:string,target:'dmg'|'exe'|'appimage',appPath:string,version:string,now?:number,file?:string}} input
  * @returns {boolean} se o registro foi gravado
  * @example recordInstalledApp({runtime,deskDir,target:'dmg',appPath:'/Applications/Summa.app',version:'1.4.0'})
  */
-function recordInstalledApp({runtime,deskDir,target,appPath,version,now=Date.now()}){
+function recordInstalledApp({runtime,deskDir,target,appPath,version,now=Date.now(),file=installedAppFile(runtime)}){
  if(!appPath)return false;
  /** @type {InstalledAppRecord} */
  const record={from:installRoot(deskDir),target,path:appPath,version,at:now,noticed:false};
- fs.writeFileSync(installedAppFile(runtime),JSON.stringify(record,null,2)+'\n');
+ fs.writeFileSync(file,JSON.stringify(record,null,2)+'\n');
  return true;
 }
 
 /**
  * Lê o registro; formato estranho conta como ausente (a cópia abre normal).
  * @param {string} runtime
+ * @param {string} [file]
  * @returns {InstalledAppRecord|null}
  * @example readInstalledApp('/home/ana/summa/desk/.runtime')?.target // 'appimage'
  */
-function readInstalledApp(runtime){
+function readInstalledApp(runtime,file=installedAppFile(runtime)){
  let record;
- try{record=JSON.parse(fs.readFileSync(installedAppFile(runtime),'utf8'));}catch{return null;}
+ try{record=JSON.parse(fs.readFileSync(file,'utf8'));}catch{return null;}
  if(!record||typeof record.from!=='string'||typeof record.path!=='string'||!TARGETS.has(record.target))return null;
  if(!path.isAbsolute(record.from)||!(path.isAbsolute(record.path)||path.win32.isAbsolute(record.path)))return null;
  return record;
@@ -86,7 +96,7 @@ function samePlace(a,b,platform){
 
 /**
  * O registro que manda esta cópia abrir o app instalado, ou null para abrir normal.
- * Nunca redireciona o próprio app instalado, outro checkout que divide o runtime,
+ * O próprio app instalado só é redirecionado para a Summa 2; nunca redireciona outro checkout que divide o runtime,
  * os testes (sem `SUMMA_REDIRECT_IN_TEST=1`), o `npm start` nem quem pediu `SUMMA_NO_REDIRECT=1`.
  * @param {{runtime:string,deskDir:string,testMode:boolean,platform?:string,env?:NodeJS.ProcessEnv}} input
  * @returns {InstalledAppRecord|null}
@@ -98,19 +108,30 @@ function redirectRecord({runtime,deskDir,testMode,platform=process.platform,env=
     Os atalhos (Summa.app, .lnk, .desktop) abrem o Electron direto, sem o npm. */
  if(env.npm_lifecycle_event==='start')return null;
  if(testMode&&env.SUMMA_REDIRECT_IN_TEST!=='1')return null;
- if(isReleaseInstall({deskDir,platform,env}))return null;
+ if(isReleaseInstall({deskDir,platform,env}))return replacedByNative({runtime,deskDir,platform});
  return replacedCopyRecord({runtime,root:installRoot(deskDir),platform});
+}
+
+/**
+ * O registro da Summa 2 que substituiu esta instalação, se ela ainda existe.
+ * Desinstalada a 2, a antiga volta a abrir normal.
+ * @param {{runtime:string,deskDir:string,platform?:string}} input
+ * @returns {InstalledAppRecord|null}
+ * @example replacedByNative({runtime,deskDir:__dirname})?.path // 'C:\\Users\\ana\\AppData\\Local\\Summa\\summa.exe'
+ */
+function replacedByNative({runtime,deskDir,platform=process.platform}){
+ return replacedCopyRecord({runtime,root:installRoot(deskDir),platform,file:nativeAppFile(runtime)});
 }
 
 /**
  * O registro da troca, se ela substituiu a cópia em `root` e o app instalado
  * ainda existe. O `npm run install-app` usa para não recriar o alias (#196).
- * @param {{runtime:string,root:string,platform?:string}} input
+ * @param {{runtime:string,root:string,platform?:string,file?:string}} input
  * @returns {InstalledAppRecord|null}
  * @example replacedCopyRecord({runtime,root:'/Users/ana/summa'})?.path // '/Applications/Summa.app'
  */
-function replacedCopyRecord({runtime,root,platform=process.platform}){
- const record=readInstalledApp(runtime);
+function replacedCopyRecord({runtime,root,platform=process.platform,file=installedAppFile(runtime)}){
+ const record=readInstalledApp(runtime,file);
  if(!record||!fs.existsSync(record.path))return null;
  return samePlace(record.from,root,platform)?record:null;
 }
@@ -161,4 +182,4 @@ function takeSwitchNote({runtime,deskDir,platform=process.platform,env=process.e
  return true;
 }
 
-module.exports={installedAppFile,installedAppPath,recordInstalledApp,readInstalledApp,isReleaseInstall,redirectRecord,replacedCopyRecord,launchInstalledApp,redirectToInstalledApp,takeSwitchNote};
+module.exports={installedAppFile,nativeAppFile,replacedByNative,installedAppPath,recordInstalledApp,readInstalledApp,isReleaseInstall,redirectRecord,replacedCopyRecord,launchInstalledApp,redirectToInstalledApp,takeSwitchNote};

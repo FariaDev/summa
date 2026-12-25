@@ -198,8 +198,13 @@ function uninstallScript({env}){
   `  [System.IO.Directory]::Delete($full, $true)`,
   ` }`,
   `}`,
-  `Remove-Item -LiteralPath ${psQuote(targets.shortcut)} -Force -ErrorAction SilentlyContinue`,
-  `Remove-Item -LiteralPath ${psQuote(targets.key)} -Recurse -Force -ErrorAction SilentlyContinue`,
+  /* A Summa 2 usa a mesma chave e o mesmo atalho: apagá-los aqui a deixaria
+     instalada sem entrada no menu Iniciar nem em Aplicativos instalados. */
+  `$owner = (Get-ItemProperty -LiteralPath ${psQuote(targets.key)} -ErrorAction SilentlyContinue).InstallLocation`,
+  `if (-not $owner -or $owner.Trim('"') -eq $full) {`,
+  ` Remove-Item -LiteralPath ${psQuote(targets.shortcut)} -Force -ErrorAction SilentlyContinue`,
+  ` Remove-Item -LiteralPath ${psQuote(targets.key)} -Recurse -Force -ErrorAction SilentlyContinue`,
+  `}`,
  ].join('\n');
 }
 

@@ -267,6 +267,13 @@ Section "Uninstall"
   ${EndIf}
   Call un.MoveCurrentAside
   RMDir /r "$INSTDIR.removing"
-  Delete "$SMPROGRAMS\${APP_NAME}.lnk"
-  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  ; A Summa 2 mora noutra pasta e usa a mesma chave e o mesmo atalho: tirar a
+  ; versão antiga não pode apagar os dela.
+  ReadRegStr $R0 HKCU "${UNINSTALL_KEY}" "InstallLocation"
+  ${If} $R0 == ""
+  ${OrIf} $R0 == "$INSTDIR"
+  ${OrIf} $R0 == '"$INSTDIR"'
+    Delete "$SMPROGRAMS\${APP_NAME}.lnk"
+    DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  ${EndIf}
 SectionEnd

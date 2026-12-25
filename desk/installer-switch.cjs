@@ -17,7 +17,7 @@ const {reopenArgs}=require('./macos-dmg-worker.cjs');
 const {message,parseMessage}=require('./src/i18n.mjs');
 const {causeArg}=require('./src/error-detail.mjs');
 const {lockedUpdateError}=require('./update-lock-refusal.cjs');
-const {installedAppPath,recordInstalledApp}=require('./installed-app-redirect.cjs');
+const {installedAppFile,installedAppPath,recordInstalledApp}=require('./installed-app-redirect.cjs');
 const runFile=promisify(execFile);
 
 /**
@@ -52,8 +52,9 @@ async function switchWindows(ctx){
  await windowsUpdate.markInstallerPending(ctx.pending);
  if(nativeNext.isNativeVersion(version)){
   ctx.appPath=await ctx.native.installNativeWindows({file,version,env});
-  await ctx.native.openAfterExit({exe:ctx.appPath,env});
-  await windowsUpdate.clearInstallerPending({cacheFile:ctx.pending.cacheFile});
+  fs.rmSync(path.dirname(file),{recursive:true,force:true});
+  ctx.record();
+  await ctx.native.openAfterExit({exe:ctx.appPath,reopen:ctx.reopen,record:installedAppFile(runtime),env});
   return;
  }
  const readyFile=windowsUpdate.installerReadyFile({env});
@@ -83,6 +84,8 @@ async function switchLinux(ctx){
   ctx.created=destination;
  }finally{fs.rmSync(file,{force:true});}
  await ctx.windowsUpdate.markInstallerPending(ctx.pending);
+ /* A Summa 2 copia os estudos ao abrir: só depois de esta cópia sair. */
+ if(nativeNext.isNativeVersion(version))return ctx.native.openAppImageAfterExit({image:destination,reopen:ctx.reopen,env:linux.appImageEnv({env})});
  app.releaseSingleInstanceLock();
  ctx.released=true;
  await linuxUpdate.relaunchAppImage({appImage:destination,env});
@@ -96,6 +99,15 @@ async function switchMacos(ctx){
  catch{throw Error(message('err.update.switchNotWritable',{path:applications}));}
  const dir=path.join(runtime,'update-dmg');
  const {file}=await macosUpdate.prepareDmgUpdate({version,publicKey,dir});
+ if(nativeNext.isNativeVersion(version)){
+  /* O mesmo helper do DMG: confere assinatura e versão, espera esta cópia sair
+     e só então põe a Summa 2 no lugar e a abre. */
+  ctx.keepPaths();
+  await ctx.windowsUpdate.markInstallerPending(ctx.pending);
+  const child=await macosUpdate.launchDmgUpdate({file,app:destination,dir,version,lockFile:'',fresh:true,reopen:ctx.reopen,env});
+  await macosUpdate.waitForDmgReady({child,dir});
+  return;
+ }
  const mount=fs.mkdtempSync(path.join(dir,'mount-'));
  let mounted=false;
  try{
@@ -129,8 +141,10 @@ async function switchToInstaller({target,installed,runtime,deskDir,configFile,co
  const cacheFile=path.join(runtime,'update.json');
  const announced=readCache(cacheFile)?.release?.version;
  const version=isNewer(announced,installed)?announced:installed;
- const ctx={version,publicKey:'',runtime,env,app,home,applications,windowsUpdate,linuxUpdate,macosUpdate,run,native,appPath:'',
-  pending:{cacheFile,version,from:installed},released:false,created:'',keepPaths:()=>keepStudyPaths({configFile,config,runtime,env})};
+ const ctx={version,publicKey:'',runtime,env,app,home,applications,windowsUpdate,linuxUpdate,macosUpdate,run,native,appPath:'',reopen:nativeNext.reopenCommand({deskDir}),
+  pending:{cacheFile,version,from:installed},released:false,created:'',keepPaths:()=>keepStudyPaths({configFile,config,runtime,env}),
+  /* A cópia de código passa a abrir o app nativo no lugar dela. */
+  record:()=>recordInstalledApp({runtime,deskDir,target,appPath:ctx.appPath||installedAppPath({target,home,applications,env}),version})};
  try{
   ctx.publicKey=signature.readUpdatePublicKey(path.join(deskDir,'update-signing-key.pub'));
   if(target==='exe')await switchWindows(ctx);
@@ -140,13 +154,14 @@ async function switchToInstaller({target,installed,runtime,deskDir,configFile,co
  }catch(error){
   if(ctx.released)app.requestSingleInstanceLock();
   if(ctx.created)fs.rmSync(ctx.created,{recursive:true,force:true});
+  if(ctx.appPath)fs.rmSync(installedAppFile(runtime),{force:true});
   await windowsUpdate.clearInstallerPending({cacheFile});
   if(parseMessage(error?.message))throw error;
   throw Error(message('err.update.switchFailed',{error:causeArg(error)}));
  }finally{worker.releaseLock(lock.file);}
- /* Só depois de o app nativo abrir: a cópia de código passa a abri-lo no lugar
-    dela. Falhar aqui não desfaz a troca que já aconteceu. */
- try{recordInstalledApp({runtime,deskDir,target,appPath:ctx.appPath||installedAppPath({target,home,applications,env}),version});}
+ /* Só depois de o app nativo abrir (na Summa 2, com o helper já à espera).
+    Falhar aqui não desfaz a troca que já aconteceu. */
+ try{if(!ctx.appPath)ctx.record();}
  catch{/* sem registro, a cópia antiga só continua abrindo como antes */}
  app.quit();
  return {ok:true,version};

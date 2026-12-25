@@ -61,7 +61,7 @@ const ptCatalog=require('./src/locales/pt-BR.json');
 /* Motivo em texto puro, como os demais `reason` do updater: o worker só leva
    o catálogo pt-BR (`WORKER_FILES`), então os dois idiomas apontam para ele. */
 const REFUSED=createI18n({catalogs:{'pt-BR':ptCatalog,en:ptCatalog},language:'pt-BR'}).t;
-const {CHECK_TTL,LATEST_RELEASE_URL,RELEASES_URL,TAGS_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,appendLog,cacheWrite,fresh,isNewer,markToasted,readCache,semverCompare,semverParse,writeCache}=require('./updater-core.cjs');
+const {CHECK_TTL,LATEST_RELEASE_URL,RELEASES_URL,TAGS_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,appendLog,cacheWrite,fresh,isNativeVersion,isNewer,markToasted,readCache,semverCompare,semverParse,writeCache}=require('./updater-core.cjs');
 const {LOCK_STALE_MS,acquireLock,defaultRun,doReopen,lockFileOf,needsShell,pidAlive,releaseLock,resolveNode,spawnReopen,spawnWorker,stageWorkerFiles,WORKER_FILES,waitForHandshake,waitForPid,workerEnv,writeHandshake}=require('./updater-worker.cjs');
 const {applyZip,assertRealTarget,assertSafeEntries,isProtected,isReplaceable,manifestFile,normalizeRel,readManifest,readZip,removeOrphans,restoreTree,snapshotTree,stripCommonRoot,writeManifest}=require('./updater-files.cjs');
 const {checkForUpdates,defaultFetchBuffer,defaultFetchJson,defaultFetchPage,latestReleaseFromPage,releaseFromGithub,releaseFromRedirect,releaseFromTags,sharedFetchJson,timedFetch,xournalLatest}=require('./updater-check.cjs');
@@ -241,6 +241,14 @@ async function applyUpdate(opts={}){
  const snapshotRoot=mode==='bundle'&&sourceMode==='git'?deskDir:zipTarget||sourceDir;
  const npmCiDir=mode==='bundle'?path.join(sourceDir,'desk'):deskDir;
  if(!rootDir||!deskDir)throw Error(`applyUpdate: caminhos incompletos: recebido rootDir ${describeReceived(rootDir)}, deskDir ${describeReceived(deskDir)}; esperados os dois`);
+ /* O zip e a tag da Summa 2 não são este código: aplicados no lugar, apagariam
+    o app. Vale para o Sobre e para `npm run update`, com ou sem `--versao`. */
+ if(isNativeVersion(announcedVersion)){
+  const reason=REFUSED('err.update.nativeNeedsInstaller',{version:announcedVersion});
+  log(`update: FALHOU (${reason})`);
+  releaseLock(lockFile);
+  return {ok:false,mode,version:announcedVersion,reason,refused:true,code:'NATIVE_ONLY'};
+ }
  log(`update: começando (${mode} → v${announcedVersion||'?'} em ${rootDir})`);
  /* #23: bundle antigo sem `install-source.json` ou origem registrada que sumiu
     (ou não tem `desk/`) recusa ANTES de baixar e de tocar no payload — o modo

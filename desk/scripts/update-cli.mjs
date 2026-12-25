@@ -109,6 +109,10 @@ async function main() {
 
  const publicKey = updater.readUpdatePublicKey(path.join(desk, 'update-signing-key.pub'));
  const result = await updater.applyUpdate({mode, rootDir: root, deskDir: desk, runtime, announcedVersion: target, sourceInfo: source, reopen, cacheFile, publicKey, allowOlder: Boolean(versionArg)});
+ if (!result.ok && result.code === 'NATIVE_ONLY') {
+  console.error(`Nada foi alterado. ${result.reason}`);
+  return 1;
+ }
  if (!result.ok) {
   console.error(`Atualização falhou (${result.reason}) — rollback aplicado; motivo em ${path.join(runtime, 'desk.log')}`);
   if (result.incomplete) console.error(`Atenção: recuperação incompleta — backup preservado em ${result.backup}`);
