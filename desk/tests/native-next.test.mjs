@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import {EventEmitter} from 'node:events';
 import {createRequire} from 'node:module';
 import {fakeDmgCommands} from './fake-macos-dmg-update.mjs';
@@ -13,6 +14,9 @@ const {isNativeVersion,installNativeWindows,openAfterExit}=require('../src/nativ
 const {applyMacosDmg}=require('../macos-dmg-worker.cjs');
 const {switchToInstaller}=require('../installer-switch.cjs');
 const updater=require('../updater.cjs');
+const signature=require('../updater-signature.cjs');
+const {signNative}=require('../scripts/sign-native.mts');
+const {checkForUpdates}=require('../updater-check.cjs');
 const {registerUpdateHost}=require('../update-host.cjs');
 
 test('só a partir da 2 é o app nativo',()=>{
@@ -88,4 +92,30 @@ test('zip e clone recusam a 2.0.0 antes do lock e do worker',async()=>{
   toolHost:{state:()=>({}),persist(){},isBusy:()=>false,hasBridge:()=>false,relink(){}}});
  await assert.rejects(ipcMain.invoke('update-apply'),/err\.update\.nativeNeedsInstaller/);
  assert.equal(fs.existsSync(path.join(runtime,'update.lock')),false);
+});
+
+test('a 2 é achada pelo feed fixo, mesmo com a latest parada na 1.6.0',async()=>{
+ const latest=async()=>({status:302,headers:new Headers({location:'https://github.com/FariaDev/summa/releases/tag/v1.6.0'})});
+ for(const [feed,expected] of [[{version:'2.0.0',notes:'n'},'2.0.0'],[{version:'1.9.0'},'1.6.0'],[null,'1.6.0']]){
+  const fetchJson=async url=>{
+   if(!url.endsWith('/atualizador/latest.json'))return {tag_name:'v1.6.0'};
+   if(!feed)throw Error('HTTP 404');
+   return feed;
+  };
+  const result=await checkForUpdates({current:'1.6.0',manual:true,fetchPage:latest,fetchJson});
+  assert.equal(result.version,expected);
+  assert.equal(result.status,expected==='1.6.0'?'current':'update');
+ }
+});
+
+test('manifesto da 2.0.0: o updater aceita o que o script assina; chave errada não grava',()=>{
+ const dir=tempDir(),version='2.0.0';
+ for(const name of ['mesa-estudos-2.0.0.zip','Summa-Setup-2.0.0.exe','Summa-2.0.0-x86_64.AppImage','Summa-2.0.0.dmg'])fs.writeFileSync(path.join(dir,name),name);
+ const keys=()=>crypto.generateKeyPairSync('ed25519',{publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});
+ const mine=keys(),commit='a'.repeat(40);
+ assert.throws(()=>signNative({version,dir,commit,privateKey:keys().privateKey,publicKey:mine.publicKey}));
+ assert.equal(fs.existsSync(path.join(dir,'mesa-manifest-v2.0.0.json')),false);
+ const {manifestFile,signatureFile}=signNative({version,dir,commit,...mine});
+ const manifest=signature.verifySignedManifest({manifestBytes:fs.readFileSync(manifestFile),signatureBytes:fs.readFileSync(signatureFile),publicKey:mine.publicKey,announcedVersion:version});
+ assert.equal(manifest.dmgBytes,'Summa-2.0.0.dmg'.length);
 });

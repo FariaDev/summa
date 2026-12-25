@@ -1,5 +1,12 @@
 # Novidades da Summa
 
+## 1.6.0
+
+A última Summa neste formato. Ela existe para levar você à **Summa 2**, o app novo, pelo botão **Atualizar**.
+
+- **Passagem para a Summa 2:** quando a 2 sair, a 1.6.0 a encontra, baixa o instalador, confere a assinatura e só troca se tudo der certo. Se algo falhar, a 1.6.0 continua como estava. Seus estudos são copiados na primeira abertura da 2, e a pasta antiga fica.
+- **Instalação por zip ou clone:** a 2 é um app instalado. Use a troca para o instalador no **Sobre**.
+
 ## 1.5.3
 
 Correções e acabamento da 1.5.2: o PDF abre mais rápido, as gravações não se perdem numa falha de disco e a interface passou por cinco rodadas de revisão visual. Quem tem a 1.5.x recebe pelo **Atualizar**.

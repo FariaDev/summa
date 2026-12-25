@@ -10,6 +10,20 @@ const {causeText,invalidValue}=require('./src/error-detail.mjs');
    Saiu de updater.cjs na #43 fase 2; o worker copia este arquivo junto
    (`WORKER_FILES`). */
 
+/* A Summa 2 (app nativo) é publicada sem o selo "latest": quem está na 1.5.x
+   só enxerga `releases/latest`, que continua na última Electron, e assim passa
+   sempre por ela. Esta acha a 2 pelo `latest.json` de uma tag fixa. O arquivo
+   só anuncia o número: o download continua preso ao manifesto assinado. */
+const NATIVE_FEED_URL='https://github.com/FariaDev/summa/releases/download/atualizador/latest.json';
+async function fetchNativeRelease(feedUrl,fetchJson){
+ try{
+  const json=await sharedFetchJson(feedUrl,fetchJson);
+  const version=String(json&&json.version||'');
+  if(!/^\d+\.\d+\.\d+$/.test(version)||Number(version.split('.')[0])<2)return null;
+  return {version,notes:String(json.notes||''),url:`https://github.com/FariaDev/summa/releases/tag/v${version}`};
+ }catch{return null;}
+}
+
 /* Prazo nos fetches: rede presa não segura o Sobre (o sinal aborta o request). */
 /** @param {any} url @param {{timeout?: number, headers?: any, redirect?: any, signal?:AbortSignal}} [options] */
 function timedFetch(url,{timeout=15000,headers,redirect,signal}={}){
@@ -228,16 +242,17 @@ function noReleaseResult(errors,{now,current}){
    #598: a versão vem do redirecionamento de `releases/latest` (sem o limite de
    60 pedidos/hora da API); a API é consultada em paralelo só para as notas e
    os tamanhos dos assets, e falhar nela não impede ver/aplicar a versão. */
-/** @param {{current?: string, manual?: boolean, cacheFile?: string, fetchJson?: any, fetchPage?: any, latestUrl?: string, apiUrl?: string, tagsUrl?: string, now?: any}} [options] */
-async function checkForUpdates({current='',manual=false,cacheFile='',fetchJson=defaultFetchJson,fetchPage=defaultFetchPage,latestUrl=LATEST_RELEASE_URL,apiUrl=RELEASES_URL,tagsUrl=TAGS_URL,now=Date.now()}={}){
+/** @param {{current?: string, manual?: boolean, cacheFile?: string, fetchJson?: any, fetchPage?: any, latestUrl?: string, apiUrl?: string, tagsUrl?: string, feedUrl?: string, now?: any}} [options] */
+async function checkForUpdates({current='',manual=false,cacheFile='',fetchJson=defaultFetchJson,fetchPage=defaultFetchPage,latestUrl=LATEST_RELEASE_URL,apiUrl=RELEASES_URL,tagsUrl=TAGS_URL,feedUrl=NATIVE_FEED_URL,now=Date.now()}={}){
  const cache=cacheFile?readCache(cacheFile):{};
  const cached=cache.release;
  if(!manual&&fresh(cached,now)){
   return {status:isNewer(cached.version,current)?'update':'current',version:cached.version||'',notes:cached.notes||'',url:cached.url||'',current,cached:true,checkedAt:Number(cached.at)||0,...(cached.assetSizes?{assetSizes:cached.assetSizes}:{})};
  }
- const [page,api]=await Promise.all([
+ const [page,api,native]=await Promise.all([
   fetchPageRelease(latestUrl,fetchPage),
   fetchGithubRelease(apiUrl,fetchJson),
+  fetchNativeRelease(feedUrl,fetchJson),
  ]);
  let release=mergeReleaseSources(page.release||null,api.release||null);
  let tagsError=null;
@@ -246,6 +261,7 @@ async function checkForUpdates({current='',manual=false,cacheFile='',fetchJson=d
   release=tags.release||null;
   tagsError=tags.error||null;
  }
+ if(native&&(!release||isNewer(native.version,release.version)))release=native;
  if(!release)return noReleaseResult([page.error,api.error,tagsError],{now,current});
  if(cacheFile)await cacheWrite(cacheFile,prev=>({...prev,release:{...release,at:now}}));
  return {status:isNewer(release.version,current)?'update':'current',...release,current,cached:false,checkedAt:now};
