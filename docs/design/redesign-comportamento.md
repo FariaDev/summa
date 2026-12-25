@@ -13,7 +13,7 @@ O desenho está no canvas (rodadas 1 a 10) e em [`redesign/`](redesign/README.md
 | 3 | Menu Estudar junta Caderno, Plano, Estatísticas, Anotações, Backup e Compartilhar | O menu sai. Caderno e Plano ficam na lateral; Estatísticas é uma parte do Plano; Anotações, do Caderno; Compartilhar fica na matéria; Backup, nas Configurações | `desk/src/nav-menus.mjs`, `desk/src/study/` | autonomia |
 | 4 | Paleta de comandos, Buscar estudos e busca nos PDFs são três telas | Uma busca só, ⌘K. "Procurar dentro dos PDFs" é a última linha dela | `desk/src/command-palette.mjs`, `desk/src/study/study-search.mjs` | autonomia |
 | 5 | Peças do Quadro têm abas próprias dentro do painel | Cada peça é uma aba comum | `desk/src/study/quadro/` | autonomia |
-| 6 | Opção "1 ou 2 leitores" | O botão "Lado a lado" põe duas abas juntas. Nas Configurações, "Abrir os dois lado a lado" diz como a matéria abre | `desk/src/settings/layout-readers-count.mjs` | autonomia |
+| 6 | Opção "1 ou 2 leitores" | O botão "Lado a lado" põe duas abas juntas. Cada folha mostra o nome do PDF e o nome troca o arquivo daquele lado; só a aba da folha em foco leva a cor (aprovado em 23/12). Nas Configurações, "Abrir os dois lado a lado" diz como a matéria abre | `desk/src/settings/layout-readers-count.mjs` | autonomia |
 | 7 | Janela mínima de 900 × 650 | Funciona a 720 px de largura, com o tutor embaixo da folha | `desk/main.cjs` (`minWidth`) | autonomia |
 | 8 | O app abre na tela de sempre | Abre na mesma lista e página, com uma linha do tutor sobre onde parou: Continuar ou Sessão nova | `desk/src/resume.mjs` | aprovado (R7) |
 | 9 | Soltar um PDF só é percebido depois | Enquanto arrasta, a folha mostra onde ele vai cair | `desk/src/pdf/pdf-drop.mjs` | autonomia |
@@ -27,7 +27,7 @@ O desenho está no canvas (rodadas 1 a 10) e em [`redesign/`](redesign/README.md
 | 12 | Medidor de contexto fica à vista | Fica dentro de "Vai junto", com o Resumir. Só aparece fora dali quando estiver perto do limite | `desk/src/context-meter.mjs` | autonomia |
 | 13 | Calculadora é uma barra no rodapé | Abre por cima do campo de mensagem e some ao fechar | `desk/src/calc-float.mjs` | autonomia |
 | 14 | Escolher outra janela para o Conferir fica num seletor próprio | Fica no menu do clipe | `desk/src/conferir.mjs` | autonomia |
-| 15 | Dá para fixar ações na caixa de mensagem | Sai: o clipe já junta todas | `desk/src/composer/composer-pins.mjs` | **confirmar** (tira uma função) |
+| 15 | Dá para fixar ações na caixa de mensagem | Sai: o clipe já junta todas | `desk/src/composer/composer-pins.mjs` | aprovado em 2026-12-22 (tira uma função) |
 | 16 | No modo Livre, a tela abre com leitores vazios | Sem nada aberto, o tutor ocupa a tela | `desk/src/study/free-study-chrome.mjs` | autonomia |
 
 ## Estudo
@@ -52,7 +52,7 @@ O desenho está no canvas (rodadas 1 a 10) e em [`redesign/`](redesign/README.md
 | 27 | A primeira abertura tem sete passos | Cinco: matéria, PDFs, tutor, escrita e pronto. Ferramentas e tour saem; o Guia cobre os dois. Ver "Configuração inicial", abaixo | `desk/src/setup/` e `core/firstrun.bend` | autonomia |
 | 28 | Aviso de atualização é um balão | É uma linha na lateral, acima de Configurações, que abre o diálogo | `desk/src/about-update.mjs` | autonomia |
 | 29 | O Guia é uma tela cheia | É uma aba | `desk/src/guide.mjs` | autonomia |
-| 30 | O mascote ∫ Σ ∇ aparece na busca vazia do Guia e na página do celular | Sai do Guia; a busca vazia fica só com a frase | `desk/src/guide.mjs`, `desk/phone-cast.cjs` | **confirmar** (tira um desenho) |
+| 30 | O mascote ∫ Σ ∇ aparece na busca vazia do Guia e na página do celular | Sai do Guia; a busca vazia fica só com a frase | `desk/src/guide.mjs`, `desk/phone-cast.cjs` | aprovado em 2026-12-22 (tira um desenho) |
 
 ## Existe hoje e não tem quadro próprio
 
@@ -80,10 +80,10 @@ Desenho em `redesign/prototipo/Abertura12.dc.html`. Ele troca o `Abertura10`, qu
 
 | Hoje | No desenho novo | Decisão |
 | --- | --- | --- |
-| Instala o OpenCode, chama o tutor e só depois mostra as contas | A pessoa escolhe a conta primeiro; a instalação começa por causa da escolha e segue para o login daquela conta | **confirmar** |
-| O programa do Conferir é um detalhe no Pronto | Vira o passo "Onde você escreve?", com Xournal++, outro programa ou papel | **confirmar** |
-| A permissão de Gravação de Tela só aparece como erro no primeiro Conferir | É pedida nesse passo, com a explicação. Pode ficar para depois | **confirmar** |
-| Fechar no meio recomeça a primeira abertura | Precisa guardar o passo e as escolhas, porque o macOS só libera a captura depois de reabrir o app | **confirmar** |
+| Instala o OpenCode, chama o tutor e só depois mostra as contas | A pessoa escolhe a conta primeiro; a instalação começa por causa da escolha e segue para o login daquela conta | aprovado em 2026-12-22 |
+| O programa do Conferir é um detalhe no Pronto | Vira o passo "Onde você escreve?", com Xournal++, outro programa ou papel | aprovado em 2026-12-22 |
+| A permissão de Gravação de Tela só aparece como erro no primeiro Conferir | É pedida nesse passo, com a explicação. Pode ficar para depois | aprovado em 2026-12-22 |
+| Fechar no meio recomeça a primeira abertura | Precisa guardar o passo e as escolhas, porque o macOS só libera a captura depois de reabrir o app | aprovado em 2026-12-22 |
 | Tema e acento em Boas-vindas; som, avisos, atalho global e tamanho do texto no Pronto | Saem daqui. O tema segue o sistema e tudo continua nas Configurações | autonomia |
 | Sete passos com cena ilustrada | O símbolo da marca, grande: as barras refinam a cada passo e viram a barra de progresso da instalação | aprovado, junto com a marca |
 

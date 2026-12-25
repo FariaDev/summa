@@ -52,7 +52,7 @@ O símbolo é a integral larga que é a própria curva, com quatro barras da som
 
 ## As regras do desenho
 
-1. **A interface é neutra e a matéria dá a cor.** A cor marca só quatro coisas: aba ativa, Conferir, citação e progresso. Nunca é cor de texto; texto sobre ela é `#161616`.
+1. **A interface é neutra e a matéria dá a cor.** A cor marca só quatro coisas: aba ativa, Conferir, citação e progresso. No Conferir, ela fica no ícone e só preenche o botão com o mouse, o foco ou a conferência em curso (aprovado em 23/12). Nunca é cor de texto; texto sobre ela é `#161616`.
 2. **O único desenho do app é a figura da matéria.** Ela se mexe ao passar o mouse e quando o tutor está pensando, e fica parada no resto do tempo.
 3. **Poucas coisas à vista.** O que é raro vai para o menu ⋯ do lugar a que pertence. Só esconda até o mouse passar quando isso liberar espaço, e sempre com caminho pelo teclado.
 4. **Um lugar para cada coisa.** ⋯ da folha é do PDF; ⋯ do tutor é da conversa; o clipe é o que entra na mensagem; "Vai junto" é o que o tutor enxerga; + abre arquivos.
@@ -101,7 +101,7 @@ Portões que o desenho muda de propósito, e que precisam ser atualizados com a 
 
 ### Cor livre no `config.json`
 
-Já existe matéria com `color` em hexadecimal (#166). Se a cor for uma das sete, use a do tema. Se for outra, ajuste só a luminosidade em OKLCH até `#161616` passar 4,5:1 sobre ela e ela passar 3:1 sobre o fundo. Guarde o valor original no arquivo.
+Já existe matéria com `color` em hexadecimal (#166). Se a cor for uma das sete, use a do tema. Se for outra, ajuste só a luminosidade em OKLCH até `#161616` passar 5:1 sobre ela e ela passar 3:1 sobre o fundo. Guarde o valor original no arquivo.
 
 ## Desempenho
 

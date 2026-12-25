@@ -17,12 +17,12 @@
  /* cor da matéria: entra em `--subject` por atributo na raiz.
     Texto sobre ela é sempre #161616. Ela nunca é cor de texto. */
  --sub-calc:light-dark(#8f7ddb,#a596e6);
- --sub-fis:light-dark(#b98518,#d9ab45);
- --sub-alg:light-dark(#3f9573,#62ac8d);
+ --sub-fis:light-dark(#b88518,#d9ab45);
+ --sub-alg:light-dark(#409674,#62ac8d);
  --sub-comp:light-dark(#3a93a8,#5bacbf);
- --sub-geo:light-dark(#3f84c2,#6fa8dc);
- --sub-est:light-dark(#b365a1,#cf8bc0);
- --sub-qui:light-dark(#79871e,#a9b84f);
+ --sub-geo:light-dark(#468bca,#6fa8dc);
+ --sub-est:light-dark(#bb6ca8,#cf8bc0);
+ --sub-qui:light-dark(#808e27,#a9b84f);
  --sub-none:light-dark(#8c8c8c,#c4c4c4);       /* Livre e quem escolhe Grafite */
  --subject:var(--sub-none);
  --subject-fg:#161616;
