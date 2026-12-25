@@ -5,7 +5,7 @@ name: Ensaio da passagem para a Summa 2
 # Summa 2; depois derruba a 2 na primeira abertura e espera a antiga voltar.
 # Os casos estão em desk/scripts/native-passage-rehearsal.mts.
 #
-# A 1.6.0 é construída deste commit; a 2 vem de uma execução do workflow
+# A 1.5.4 é construída deste commit; a 2 vem de uma execução do workflow
 # `summa-nativo-tauri-instaladores` do repositório Experimentos. Nenhuma release,
 # tag ou segredo: a chave de assinatura nasce e morre em cada caso, e as
 # "releases" saem de um servidor local.
@@ -78,11 +78,12 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libfuse2t64 xvfb x11-utils imagemagick libgtk-3-0t64 libnss3 libasound2t64
+          # O servidor não traz libEGL; todo Linux com tela traz.
+          sudo apt-get install -y libegl1 libgl1 libgles2 fonts-dejavu-core libfuse2t64 xvfb x11-utils imagemagick libgtk-3-0t64 libnss3 libasound2t64
           curl -fL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/appimagetool"
           chmod +x "$RUNNER_TEMP/appimagetool"
 
-      - name: Construir a 1.6.0
+      - name: Construir a 1.5.4
         run: |
           case "$RUNNER_OS" in
             Windows)
@@ -105,10 +106,10 @@ jobs:
             echo "ENSAIO=node" >> "$GITHUB_ENV"
           fi
 
-      - name: 1.5.3 → 1.6.0 → Summa 2
+      - name: 1.5.3 → 1.5.4 → Summa 2
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts passa --from 1.5.3 --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
-      - name: A Summa 2 cai na primeira abertura e a 1.6.0 volta
+      - name: A Summa 2 cai na primeira abertura e a 1.5.4 volta
         if: ${{ !cancelled() }}
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts volta --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 

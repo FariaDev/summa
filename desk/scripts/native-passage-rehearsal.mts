@@ -1,4 +1,4 @@
-/* Ensaio da passagem da 1.6.0 para a Summa 2 com os instaladores de verdade, na
+/* Ensaio da passagem da 1.5.4 para a Summa 2 com os instaladores de verdade, na
    máquina descartável do `ensaio-summa2.yml`. Os botões são os do Sobre; as
    releases vêm de um servidor local, assinadas com uma chave criada na hora.
    Dentro do app antigo só três coisas mudam, pelo Playwright: o endereço das
@@ -31,7 +31,7 @@ const [scenario, ...args] = process.argv.slice(2);
 const flag = (name: string, fallback = '') => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
 const ASSETS = path.resolve(flag('--assets'));
 const SOURCE = path.resolve(flag('--source', '.'));
-const FROM = flag('--from', '1.6.0');
+const FROM = flag('--from', '1.5.4');
 const NEW = '2.0.0';
 const OLD_DATA = defaultUserDataDirectory();
 const NEW_DATA = nativeDataDir();
@@ -63,8 +63,8 @@ async function publish(files: Record<string, string>): Promise<{base: string, pu
   if (files[NEW]) served.set(`${root}/download/atualizador/latest.json`, Buffer.from(JSON.stringify({version: NEW, notes: ''})));
   const server = http.createServer((request, response) => {
     const found = served.get(request.url || '');
-    if (request.url === `${root}/latest`) return void response.writeHead(302, {location: `https://github.com${root}/tag/v1.6.0`}).end();
-    if (request.url?.startsWith('/repos/')) return void response.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify({tag_name: 'v1.6.0', body: '', html_url: `https://github.com${root}/tag/v1.6.0`, assets: []}));
+    if (request.url === `${root}/latest`) return void response.writeHead(302, {location: `https://github.com${root}/tag/v1.5.4`}).end();
+    if (request.url?.startsWith('/repos/')) return void response.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify({tag_name: 'v1.5.4', body: '', html_url: `https://github.com${root}/tag/v1.5.4`, assets: []}));
     if (!found) return void response.writeHead(404).end();
     if (typeof found !== 'string') return void response.writeHead(200, {'content-length': found.length}).end(found);
     response.writeHead(200, {'content-length': fs.statSync(found).size});
@@ -239,17 +239,17 @@ async function closeWindow(app: ElectronApplication): Promise<void> {
 const sourceProgram = (): Program => ({cmd: require(path.join(SOURCE, 'node_modules', 'electron')), args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), SOURCE]});
 
 async function installed(fail: boolean): Promise<void> {
-  const oldFile = path.join(ASSETS, nativeAsset(FROM)), lastOld = path.join(ASSETS, nativeAsset('1.6.0'));
+  const oldFile = path.join(ASSETS, nativeAsset(FROM)), lastOld = path.join(ASSETS, nativeAsset('1.5.4'));
   let newFile = path.join(ASSETS, nativeAsset(NEW));
   if (fail && process.platform === 'darwin') newFile = brokenDmg(newFile, path.join(WORK, 'quebrada.dmg'));
   const books = seedStudies(), program = install(oldFile);
-  if (FROM !== '1.6.0') {
+  if (FROM !== '1.5.4') {
     const first = await open(program);
-    await pointToLocal(first.app, await publish({'1.6.0': lastOld}));
-    await clickUpdate(first.app, first.page, '1.6.0');
-    await waitForEnsaio(() => readJson(path.join(OLD_DATA, 'runtime', 'update.json'))?.lastResult?.status === 'applied', 240000, 'a 1.6.0 abrir e registrar a troca');
+    await pointToLocal(first.app, await publish({'1.5.4': lastOld}));
+    await clickUpdate(first.app, first.page, '1.5.4');
+    await waitForEnsaio(() => readJson(path.join(OLD_DATA, 'runtime', 'update.json'))?.lastResult?.status === 'applied', 240000, 'a 1.5.4 abrir e registrar a troca');
     assert.equal(draftIn(path.join(OLD_DATA, 'runtime')), DRAFT);
-    say(`${FROM} → 1.6.0 aplicada`);
+    say(`${FROM} → 1.5.4 aplicada`);
     kill(oldRunning());
     await sleep(3000);
   }

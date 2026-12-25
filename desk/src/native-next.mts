@@ -131,9 +131,23 @@ const WINDOWS_HANDOFF = [
 export function openAfterExit({exe, reopen, record = '', pid = process.pid, env = process.env, data = nativeDataDir({platform: 'win32', env}), spawnFn = spawn}:
   {exe: string, reopen: Command, record?: string, data?: string, pid?: number, env?: NodeJS.ProcessEnv, spawnFn?: typeof spawn}): Promise<void> {
   const {ELECTRON_RUN_AS_NODE: _ignored, ...cleanEnv} = env;
-  return spawnHelper(spawnFn, 'powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', WINDOWS_HANDOFF],
+  /* `detached` abre o PowerShell sem console, e aí ele sai sem rodar nada (visto
+     no Windows de verdade). Preso a este processo, o Windows o mataria junto.
+     Então um primeiro PowerShell abre o que espera, já solto e escondido. */
+  return launchHidden(spawnFn, {...cleanEnv, SUMMA_HANDOFF: WINDOWS_HANDOFF,
     /* Caminhos pelo ambiente: na linha de comando, acento e `'` do nome do usuário quebrariam. */
-    {...cleanEnv, SUMMA_READY_FILE: path.join(os.tmpdir(), `summa-${randomUUID()}.ready`), SUMMA_OLD_PID: String(pid), SUMMA_NATIVE_EXE: exe, SUMMA_NATIVE_DATA: data, SUMMA_NATIVE_RECORD: record, SUMMA_OLD_EXE: reopen.cmd, SUMMA_OLD_ARG: reopen.args[0] || ''});
+    SUMMA_READY_FILE: path.join(os.tmpdir(), `summa-${randomUUID()}.ready`), SUMMA_OLD_PID: String(pid), SUMMA_NATIVE_EXE: exe, SUMMA_NATIVE_DATA: data, SUMMA_NATIVE_RECORD: record, SUMMA_OLD_EXE: reopen.cmd, SUMMA_OLD_ARG: reopen.args[0] || ''});
+}
+
+const WINDOWS_LAUNCH = `Start-Process -FilePath powershell.exe -WindowStyle Hidden -ErrorAction Stop -ArgumentList '-NoProfile -NonInteractive -Command Invoke-Expression $env:SUMMA_HANDOFF'`;
+
+/* Só resolve depois de o segundo PowerShell existir: antes disso a Summa não pode sair. */
+function launchHidden(spawnFn: typeof spawn, env: NodeJS.ProcessEnv): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawnFn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_LAUNCH], {stdio: 'ignore', windowsHide: true, env});
+    child.once('error', reject);
+    child.once('exit', code => code === 0 ? resolve() : reject(Error(`PowerShell: exit ${code}`)));
+  });
 }
 
 function spawnHelper(spawnFn: typeof spawn, cmd: string, args: string[], env: NodeJS.ProcessEnv): Promise<void> {
@@ -150,7 +164,7 @@ const KEPT_NAME = /^Summa \d+\.\d+\.\d+ \(anterior(?: \d+)?\)\.(?:AppImage|app)$
  * Esta cópia é a que a passagem para a Summa 2 guardou ao lado?
  * @param {string} file AppImage ou `.app` em execução
  * @returns {boolean}
- * @example isKeptPrevious('/home/ana/Applications/Summa 1.6.0 (anterior).AppImage') // true
+ * @example isKeptPrevious('/home/ana/Applications/Summa 1.5.4 (anterior).AppImage') // true
  */
 export function isKeptPrevious(file: string): boolean {
   return KEPT_NAME.test(path.basename(file));
@@ -161,7 +175,7 @@ export function isKeptPrevious(file: string): boolean {
  * ter como voltar. Nunca escreve por cima de outro arquivo.
  * @param {{appImage:string,version:string,linkFn?:typeof fs.linkSync}} input
  * @returns {string}
- * @example keepPrevious({appImage:'/apps/Summa.AppImage',version:'1.6.0'}) // '/apps/Summa 1.6.0 (anterior).AppImage'
+ * @example keepPrevious({appImage:'/apps/Summa.AppImage',version:'1.5.4'}) // '/apps/Summa 1.5.4 (anterior).AppImage'
  */
 export function keepPrevious({appImage, version, linkFn = fs.linkSync}: {appImage: string, version: string, linkFn?: typeof fs.linkSync}): string {
   for (let n = 1; ; n++) {

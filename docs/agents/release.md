@@ -201,14 +201,14 @@ o bundle no macOS e reabre. Comportamento real, por modo:
   de prontidão já tiver sido apagado pelo instalador. Falha mantém o app de
   origem aberto. Ensaie separadamente oferta/cancelamento, asset ausente,
   primeira instalação e abertura com o runtime antigo em cada OS.
-- **1.6.0 → Summa 2 (app nativo)**: a 2 copia os estudos na primeira abertura, então
+- **1.5.4 → Summa 2 (app nativo)**: a 2 copia os estudos na primeira abertura, então
   só abre depois de a antiga sair. Quem espera é um processo à parte
   (`src/native-next.mts`: `sh` no Linux, PowerShell no Windows; no macOS, o
   `macos-dmg-worker.cjs`), sem prazo para a cópia. Se a 2 sair com erro antes de
   avisar que abriu, ele devolve a antiga e a reabre; se nessa tentativa a 2 criou a
   pasta `Summa Nativo`, ela vira `Summa Nativo (tentativa …)`, porque a 2 nunca copia
   de novo por cima. No macOS isso só vale para o `open` que falha: um app que abre e
-  fecha não é percebido. Linux e macOS guardam `Summa 1.6.0 (anterior)` ao lado; no
+  fecha não é percebido. Linux e macOS guardam `Summa 1.5.4 (anterior)` ao lado; no
   Windows a antiga fica no disco e `native-app.json`, no runtime, a faz abrir a 2
   (`SUMMA_NO_REDIRECT=1` desliga). `applyUpdate` recusa qualquer 2.x em zip e clone.
 - **Windows por clone (#181, só para quem desenvolve)**: `npm run install-app` copia o Electron e o

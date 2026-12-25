@@ -21,7 +21,7 @@ const {registerUpdateHost}=require('../update-host.cjs');
 const {readInstalledApp}=require('../installed-app-redirect.cjs');
 
 test('só a partir da 2 é o app nativo',()=>{
- for(const [version,expected] of [['1.5.3',false],['1.6.0',false],['2.0.0',true],['v2.1.0',true],['10.0.0',true],['',false]])assert.equal(isNativeVersion(version),expected,version);
+ for(const [version,expected] of [['1.5.3',false],['1.5.4',false],['2.0.0',true],['v2.1.0',true],['10.0.0',true],['',false]])assert.equal(isNativeVersion(version),expected,version);
 });
 
 function setup(code){
@@ -53,12 +53,14 @@ test('Windows: Setup com erro, versão errada ou exe ausente recusa',async()=>{
 test('Windows: o app novo abre só depois de o antigo sair, com o caminho fora da linha de comando',async()=>{
  const {calls,spawnFn}=setup(0);
  await openAfterExit({exe:'C:\\x y\\summa.exe',reopen:{cmd:'C:\\velha\\electron.exe',args:[]},pid:42,env:{},data:'C:\\dados',spawnFn});
- const script=calls[0].args.at(-1);
+ const {options:{env,detached},args}=calls[0],script=env.SUMMA_HANDOFF;
+ assert.match(args.at(-1),/^Start-Process .*Invoke-Expression \$env:SUMMA_HANDOFF'$/);
+ assert.ok(!args.at(-1).includes('"'),'aspa dupla se perderia na linha de comando');
+ assert.ok(!detached,'solto e sem console, o PowerShell sai sem rodar nada');
  assert.ok(script.indexOf('Wait-Process -Id $env:SUMMA_OLD_PID')<script.indexOf('Start-Process -FilePath $env:SUMMA_NATIVE_EXE'));
- assert.ok(!/["\n]/.test(script),'aspa dupla ou quebra de linha se perderia na linha de comando');
- assert.equal(calls[0].options.env.SUMMA_OLD_PID,'42');
- assert.equal(calls[0].options.env.SUMMA_NATIVE_EXE,'C:\\x y\\summa.exe');
- assert.equal(calls[0].options.detached,true);
+ assert.equal(env.SUMMA_OLD_PID,'42');
+ assert.equal(env.SUMMA_NATIVE_EXE,'C:\\x y\\summa.exe');
+ await assert.rejects(openAfterExit({exe:'x',reopen:{cmd:'y',args:[]},pid:42,env:{},data:'z',spawnFn:setup(1).spawnFn}),/PowerShell: exit 1/,'sem quem abra a nova, a antiga não pode sair');
 });
 
 test('Mac: DMG da 2.0.0 troca conferindo o Info.plist; versão errada preserva o antigo',async()=>{
@@ -94,23 +96,23 @@ test('zip e clone recusam a 2.0.0 antes do lock e do worker',async()=>{
  updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:'2.0.0',notes:'',url:''}});
  const ipcMain=fakeIpcMain();
  registerUpdateHost({dialog:fakeDialogConfirming(),registrar:ipcMain,shell:fakeShell(),runtime,deskDir:runtime,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env:{},
-  app:{isPackaged:true,hasSingleInstanceLock:()=>true,getVersion:()=>'1.6.0'},config:()=>({}),win:()=>null,appendLog(){},
+  app:{isPackaged:true,hasSingleInstanceLock:()=>true,getVersion:()=>'1.5.4'},config:()=>({}),win:()=>null,appendLog(){},
   toolHost:{state:()=>({}),persist(){},isBusy:()=>false,hasBridge:()=>false,relink(){}}});
  await assert.rejects(ipcMain.invoke('update-apply'),/err\.update\.nativeNeedsInstaller/);
  assert.equal(fs.existsSync(path.join(runtime,'update.lock')),false);
 });
 
-test('a 2 é achada pelo feed fixo, mesmo com a latest parada na 1.6.0',async()=>{
- const latest=async()=>({status:302,headers:new Headers({location:'https://github.com/FariaDev/summa/releases/tag/v1.6.0'})});
- for(const [feed,expected] of [[{version:'2.0.0',notes:'n'},'2.0.0'],[{version:'1.9.0'},'1.6.0'],[null,'1.6.0']]){
+test('a 2 é achada pelo feed fixo, mesmo com a latest parada na 1.5.4',async()=>{
+ const latest=async()=>({status:302,headers:new Headers({location:'https://github.com/FariaDev/summa/releases/tag/v1.5.4'})});
+ for(const [feed,expected] of [[{version:'2.0.0',notes:'n'},'2.0.0'],[{version:'1.9.0'},'1.5.4'],[null,'1.5.4']]){
   const fetchJson=async url=>{
-   if(!url.endsWith('/atualizador/latest.json'))return {tag_name:'v1.6.0'};
+   if(!url.endsWith('/atualizador/latest.json'))return {tag_name:'v1.5.4'};
    if(!feed)throw Error('HTTP 404');
    return feed;
   };
-  const result=await checkForUpdates({current:'1.6.0',manual:true,fetchPage:latest,fetchJson});
+  const result=await checkForUpdates({current:'1.5.4',manual:true,fetchPage:latest,fetchJson});
   assert.equal(result.version,expected);
-  assert.equal(result.status,expected==='1.6.0'?'current':'update');
+  assert.equal(result.status,expected==='1.5.4'?'current':'update');
  }
 });
 

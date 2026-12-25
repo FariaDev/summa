@@ -134,7 +134,7 @@ export function photo(name: string, dir: string): void {
   } catch (error) { console.log(`foto ${name} não tirada: ${(error as Error).message}`); }
 }
 
-export const keptApp = () => path.join(APPS, platform === 'darwin' ? 'Summa 1.6.0 (anterior).app' : 'Summa 1.6.0 (anterior).AppImage');
+export const keptApp = () => path.join(APPS, platform === 'darwin' ? 'Summa 1.5.4 (anterior).app' : 'Summa 1.5.4 (anterior).AppImage');
 export const desktopEntry = () => fs.readFileSync(path.join(HOME, '.local', 'share', 'applications', 'summa.desktop'), 'utf8');
 
 /** Atalho do menu Iniciar e chave de Aplicativos instalados. */

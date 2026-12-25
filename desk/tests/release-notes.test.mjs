@@ -22,9 +22,9 @@ test('1.4.3 não tem novidades próprias: quem vem da 1.3.3 vê as da 1.4.0, e q
   assert.deepEqual(pendingReleaseNotes({current, firstRun: true}), {notes: [], seen: current});
 });
 
-test('1.6.0 (a passagem para a Summa 2) não abre janela própria', () => {
+test('1.5.4 (a passagem para a Summa 2) não abre janela própria', () => {
   const current = require('../package.json').version;
-  assert.equal(current, '1.6.0');
+  assert.equal(current, '1.5.4');
   assert.deepEqual(pendingReleaseNotes({seen: '1.5.3', current}), {notes: [], seen: current});
   assert.deepEqual(pendingReleaseNotes({current, firstRun: true}), {notes: [], seen: current});
 });

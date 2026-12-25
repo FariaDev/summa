@@ -3,6 +3,7 @@
    verdade, com executáveis falsos no lugar dos AppImages. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
@@ -26,7 +27,7 @@ async function until(check,what){
  assert.fail(`não aconteceu em 10 s: ${what}`);
 }
 
-/** Pasta com a 1.6.0 "aberta" (um sleep) e a Summa 2 pronta para entrar. */
+/** Pasta com a 1.5.4 "aberta" (um sleep) e a Summa 2 pronta para entrar. */
 function linuxScene({next,shell='/bin/sh'}){
  const dir=tempDir(),log=path.join(dir,'log'),image=path.join(dir,"Summa d'Ana.AppImage"),file=path.join(dir,'.nova.part'),data=path.join(dir,'Summa Nativo');
  const script=(target,body)=>fs.writeFileSync(target,`#!/bin/sh\n${body}\n`,{mode:0o755});
@@ -42,7 +43,7 @@ const READY='[ -n "$SUMMA_APPIMAGE_READY_FILE" ] && echo ready >"$SUMMA_APPIMAGE
 
 for(const shell of ['/bin/sh','/bin/bash'])test(`Linux (${shell}): a Summa 2 entra e abre só depois de a antiga sair, e o anterior fica guardado`,{skip:LINUX||(!fs.existsSync(shell)&&'sem shell')},async()=>{
  const s=linuxScene({next:READY,shell});
- const kept=keepPrevious({appImage:s.image,version:'1.6.0'});
+ const kept=keepPrevious({appImage:s.image,version:'1.5.4'});
  await openAppImageAfterExit({image:s.image,next:s.file,kept,reopen:{cmd:s.image,args:[]},pid:s.old.pid,env:s.env,data:s.data,spawnFn:s.spawnFn});
  await new Promise(resolve=>setTimeout(resolve,1300));
  assert.equal(read(s.log),null,'nada abre com a antiga ainda gravando');
@@ -51,14 +52,14 @@ for(const shell of ['/bin/sh','/bin/bash'])test(`Linux (${shell}): a Summa 2 ent
  assert.equal(read(s.log),'nova\n');
  assert.match(read(s.image),/nova/);
  assert.match(read(kept),/echo antiga/);
- assert.deepEqual(fs.readdirSync(s.dir).sort(),['Summa 1.6.0 (anterior).AppImage',"Summa d'Ana.AppImage",'log']);
+ assert.deepEqual(fs.readdirSync(s.dir).sort(),['Summa 1.5.4 (anterior).AppImage',"Summa d'Ana.AppImage",'log']);
 });
 
 test('Linux: a Summa 2 que falha ao abrir devolve a antiga e separa a cópia que ela criou',{skip:LINUX},async()=>{
  for(const [next,had] of [['mkdir "$DATA"; exit 1',false],['exit 127',false],['kill -9 $$',false],['exit 1',true]]){
   const s=linuxScene({next});
   if(had){fs.mkdirSync(s.data);fs.writeFileSync(path.join(s.data,'meu'),'estudo');}
-  const kept=keepPrevious({appImage:s.image,version:'1.6.0'});
+  const kept=keepPrevious({appImage:s.image,version:'1.5.4'});
   await openAppImageAfterExit({image:s.image,next:s.file,kept,reopen:{cmd:s.image,args:[]},pid:s.old.pid,env:s.env,data:s.data,spawnFn:s.spawnFn});
   s.old.kill();await s.done();
   assert.equal(read(s.log),'nova\nantiga\n',next);
@@ -72,7 +73,7 @@ test('Linux: a Summa 2 que falha ao abrir devolve a antiga e separa a cópia que
 test('Linux: fechada sem erro ou no fim da sessão antes de avisar, a Summa 2 fica no lugar',{skip:LINUX},async()=>{
  for(const next of ['exit 0','kill -TERM $$']){
   const s=linuxScene({next});
-  await openAppImageAfterExit({image:s.image,next:s.file,kept:keepPrevious({appImage:s.image,version:'1.6.0'}),reopen:{cmd:s.image,args:[]},pid:s.old.pid,env:s.env,data:s.data,spawnFn:s.spawnFn});
+  await openAppImageAfterExit({image:s.image,next:s.file,kept:keepPrevious({appImage:s.image,version:'1.5.4'}),reopen:{cmd:s.image,args:[]},pid:s.old.pid,env:s.env,data:s.data,spawnFn:s.spawnFn});
   s.old.kill();await s.done();
   assert.equal(read(s.log),'nova\n');
   assert.match(read(s.image),/echo nova/);
@@ -81,7 +82,7 @@ test('Linux: fechada sem erro ou no fim da sessão antes de avisar, a Summa 2 fi
 
 test('Linux: se a antiga não sai no prazo, nada muda',{skip:LINUX},async()=>{
  const s=linuxScene({next:READY});
- const kept=keepPrevious({appImage:s.image,version:'1.6.0'});
+ const kept=keepPrevious({appImage:s.image,version:'1.5.4'});
  await openAppImageAfterExit({image:s.image,next:s.file,kept,reopen:{cmd:s.image,args:[]},pid:s.old.pid,env:{...s.env,SUMMA_WAIT_SECONDS:'1'},data:s.data,spawnFn:s.spawnFn});
  await s.done();
  s.old.kill();
@@ -104,11 +105,11 @@ test('o anterior nunca é guardado por cima de outro arquivo, com ou sem link no
  for(const linkFn of [fs.linkSync,()=>{throw Error('ENOTSUP');}]){
   const dir=tempDir(),appImage=path.join(dir,'Summa.AppImage');
   fs.writeFileSync(appImage,'atual');
-  fs.writeFileSync(path.join(dir,'Summa 1.6.0 (anterior).AppImage'),'outra');
-  const kept=keepPrevious({appImage,version:'1.6.0',linkFn});
-  assert.equal(path.basename(kept),'Summa 1.6.0 (anterior 2).AppImage');
+  fs.writeFileSync(path.join(dir,'Summa 1.5.4 (anterior).AppImage'),'outra');
+  const kept=keepPrevious({appImage,version:'1.5.4',linkFn});
+  assert.equal(path.basename(kept),'Summa 1.5.4 (anterior 2).AppImage');
   assert.equal(read(kept),'atual');
-  assert.equal(read(path.join(dir,'Summa 1.6.0 (anterior).AppImage')),'outra');
+  assert.equal(read(path.join(dir,'Summa 1.5.4 (anterior).AppImage')),'outra');
   assert.ok(isKeptPrevious(kept));assert.ok(!isKeptPrevious(appImage));
  }
 });
@@ -126,7 +127,7 @@ test('pasta de dados da Summa 2 e o comando que reabre cada cópia',()=>{
 function host({platform,runtime=tempDir(),deskDir=runtime,env={},nativeFakes={},configFile='',calls=[],...extra}){
  updater.writeCache(path.join(runtime,'update.json'),{...updater.readCache(path.join(runtime,'update.json')),release:{at:Date.now(),version:'2.0.0',notes:'',url:''}});
  const ipcMain=fakeIpcMain(),events={};
- const app={isPackaged:true,hasSingleInstanceLock:()=>true,getVersion:()=>'1.6.0',quit:()=>calls.push('quit'),on:(name,fn)=>{events[name]=fn;},
+ const app={isPackaged:true,hasSingleInstanceLock:()=>true,getVersion:()=>'1.5.4',quit:()=>calls.push('quit'),on:(name,fn)=>{events[name]=fn;},
   releaseSingleInstanceLock:()=>calls.push('unlock'),requestSingleInstanceLock:()=>calls.push('lock')};
  registerUpdateHost({dialog:fakeDialogConfirming(),registrar:ipcMain,shell:fakeShell(),runtime,deskDir,configFile,logFile:path.join(runtime,'desk.log'),testMode:false,platform,env,
   app,config:()=>({vaultPath:'/notas',runtimePath:'',courses:[]}),win:()=>null,appendLog(){},
@@ -239,7 +240,7 @@ test('Linux sem FUSE: a passagem e o atalho mantêm o modo extraído; a cópia g
  assert.deepEqual(appImageEnv({env,argv:[]}),{APPIMAGE_EXTRACT_AND_RUN:'1'});
  assert.deepEqual(appImageEnv({env:{...env,APPDIR:'/tmp/.mount_Summa1'},argv:[]}),{});
  const entry=path.join(home,'.local/share/applications/summa.desktop');
- assert.equal(ensureLinuxDesktopEntry({...input,env:{...env,APPIMAGE:'/apps/Summa 1.6.0 (anterior).AppImage'}}),false);
+ assert.equal(ensureLinuxDesktopEntry({...input,env:{...env,APPIMAGE:'/apps/Summa 1.5.4 (anterior).AppImage'}}),false);
  assert.equal(fs.existsSync(entry),false);
  ensureLinuxDesktopEntry({...input,env});
  assert.match(read(entry),/Exec=env APPIMAGE_EXTRACT_AND_RUN=1 "\/apps\/Summa\.AppImage"/);
@@ -260,7 +261,7 @@ test('Windows: o atalho fica com a Summa 2, e a cópia instalada segue levando a
  fs.mkdirSync(path.join(clone,'desk'),{recursive:true});
  fs.writeFileSync(path.join(s.deskDir,'install-source.json'),JSON.stringify({path:clone}));
  const record=version=>redirect.recordInstalledApp({runtime:s.runtime,deskDir:s.deskDir,target:'exe',appPath:s.exe,version});
- record('1.6.0');
+ record('1.5.4');
  assert.equal(redirect.nativeOwnsShortcut(s.runtime),false);
  record('2.0.0');
  assert.equal(redirect.nativeOwnsShortcut(s.runtime),true);
@@ -272,9 +273,9 @@ test('Windows: o atalho fica com a Summa 2, e a cópia instalada segue levando a
 
 test('voltar à cópia guardada não diz que a Summa 2 falhou; voltar porque ela falhou diz',async()=>{
  const image=require('../linux-appimage-update.cjs');
- for(const [name,status] of [['Summa 1.6.0 (anterior).AppImage',undefined],['Summa.AppImage','recovered']]){
+ for(const [name,status] of [['Summa 1.5.4 (anterior).AppImage',undefined],['Summa.AppImage','recovered']]){
   const runtime=tempDir(),cacheFile=path.join(runtime,'update.json');
-  updater.writeCache(cacheFile,{installerPending:{version:'2.0.0',from:'1.6.0',at:1}});
+  updater.writeCache(cacheFile,{installerPending:{version:'2.0.0',from:'1.5.4',at:1}});
   const h=host({platform:'linux',runtime,env:{APPIMAGE:path.join(tempDir(),name),APPDIR:'/tmp/mount'},deskDir:'/tmp/mount/resources/app',appImageUpdate:image});
   await until(()=>!updater.readCache(cacheFile).installerPending,'a marca sair');
   assert.equal(updater.readCache(cacheFile).lastResult?.status,status);
@@ -304,13 +305,13 @@ function macScene({fresh=false}={}){
 test('Mac: o app anterior fica ao lado; se a Summa 2 não abrir, ele volta ao lugar',async()=>{
  for(const openFails of [false,true]){
   const s=macScene();
-  const applied=applyMacosDmg({file:s.file,app:s.app,dir:s.dir,version:'2.0.0',from:'1.6.0',pid:1},{...s.fake,run:s.run({openFails})});
+  const applied=applyMacosDmg({file:s.file,app:s.app,dir:s.dir,version:'2.0.0',from:'1.5.4',pid:1},{...s.fake,run:s.run({openFails})});
   if(openFails)await assert.rejects(applied,/não abriu/);else await applied;
-  assert.deepEqual(fs.readdirSync(s.apps).sort(),openFails?['Summa.app']:['Summa 1.6.0 (anterior).app','Summa.app']);
+  assert.deepEqual(fs.readdirSync(s.apps).sort(),openFails?['Summa.app']:['Summa 1.5.4 (anterior).app','Summa.app']);
   assert.equal(fs.existsSync(path.join(s.app,'old')),openFails);
   assert.deepEqual(s.opens,openFails?['nova','antiga']:['nova']);
   if(openFails)assert.match(read(path.join(s.dir,'error')),/não abriu/);
-  else{assert.equal(read(path.join(s.apps,'Summa 1.6.0 (anterior).app','old')),'old');assert.equal(fs.existsSync(s.dir),false,'o DMG não vai para a pasta nova');}
+  else{assert.equal(read(path.join(s.apps,'Summa 1.5.4 (anterior).app','old')),'old');assert.equal(fs.existsSync(s.dir),false,'o DMG não vai para a pasta nova');}
  }
 });
 
@@ -346,7 +347,7 @@ test('zip ou clone para a Summa 2 no Mac e no Linux: só o helper abre a nova, d
 
 test('zip, clone e `npm run update`: applyUpdate recusa a Summa 2 antes de tocar em qualquer coisa',async()=>{
  const root=tempDir(),desk=path.join(root,'desk'),runtime=path.join(desk,'.runtime');
- fs.mkdirSync(runtime,{recursive:true});fs.writeFileSync(path.join(desk,'package.json'),'{"version":"1.6.0"}');
+ fs.mkdirSync(runtime,{recursive:true});fs.writeFileSync(path.join(desk,'package.json'),'{"version":"1.5.4"}');
  const lock=updater.acquireLock(runtime);
  for(const mode of ['zip','git','bundle'])for(const allowOlder of [false,true]){
   const result=await updater.applyUpdate({mode,rootDir:root,deskDir:desk,runtime,announcedVersion:'2.0.0',lockFile:lock.file,allowOlder,sourceInfo:{path:root},
@@ -354,7 +355,7 @@ test('zip, clone e `npm run update`: applyUpdate recusa a Summa 2 antes de tocar
   assert.equal(result.code,'NATIVE_ONLY');assert.equal(result.ok,false);assert.match(result.reason,/2\.0\.0 é a Summa nova/);
  }
  assert.equal(fs.existsSync(lock.file),false);
- assert.equal(read(path.join(desk,'package.json')),'{"version":"1.6.0"}');
+ assert.equal(read(path.join(desk,'package.json')),'{"version":"1.5.4"}');
 });
 
 /* O PowerShell existe no CI do Windows; noutro sistema, só com `pwsh` no PATH. */
@@ -370,7 +371,11 @@ test('Windows: o PowerShell da passagem abre a nova e, se ela falha, apaga o reg
   const running=spawn('sleep',['60'],{stdio:'ignore'});
   let helper;
   await openAfterExit({exe,reopen:{cmd:old,args:['/a b/desk']},record,data,pid:running.pid,env:process.env,
-   spawnFn:(_cmd,args,options)=>helper=spawn(PS,args.filter((arg,i)=>arg!=='-WindowStyle'&&args[i-1]!=='-WindowStyle'),options)});
+   /* O `Start-Process -WindowStyle` só existe no Windows; aqui o segundo PowerShell abre direto. */
+   spawnFn:(_cmd,_args,options)=>{
+    helper=spawn(PS,['-NoProfile','-NonInteractive','-Command','Invoke-Expression $env:SUMMA_HANDOFF'],options);
+    const launcher=new EventEmitter();setImmediate(()=>launcher.emit('exit',0));return launcher;
+   }});
   await new Promise(resolve=>setTimeout(resolve,1500));
   assert.equal(read(log),null);
   running.kill();

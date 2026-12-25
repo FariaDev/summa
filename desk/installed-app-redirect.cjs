@@ -25,7 +25,7 @@ function installedAppFile(runtime){
  return path.join(runtime,'installed-app.json');
 }
 
-/* No Windows a Summa 2 mora noutra pasta e a 1.6.0 continua no disco. Quem abre
+/* No Windows a Summa 2 mora noutra pasta e a 1.5.4 continua no disco. Quem abre
    a antiga por um atalho fixado voltaria a gravar nos dados velhos, e ela ainda
    retomaria o atalho do menu Iniciar. O registro é outro arquivo: o da troca
    acima pode já apontar o clone para esta instalação, e os dois valem juntos. */
