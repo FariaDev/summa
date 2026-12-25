@@ -6,8 +6,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {installRoot} from '../config.cjs';
+import {noteRuntimeInUse} from './runtime-in-use.mts';
 import {nativeAppFile, recordInstalledApp, replacedByNative, replacedCopyRecord} from '../installed-app-redirect.cjs';
-import {isKeptPrevious, isNativeVersion, reopenCommand} from './native-next.mts';
+import {dropUsedInstaller, isKeptPrevious, isNativeVersion, reopenCommand} from './native-next.mts';
 
 const requireLocal = createRequire(import.meta.url);
 const {keepStudyPaths} = requireLocal('../installer-switch.cjs');
@@ -27,13 +28,8 @@ type Deps = {app: any, runtime: string, deskDir: string, platform: string, env: 
  * @example const nativeHost=createNativeUpdateHost({app,runtime,deskDir,platform,env,configFile,config,appendLog,installerUpdate,native,cacheFile,installerDir,appImage,nativeKind});
  */
 export function createNativeUpdateHost({app, runtime, deskDir, platform, env, configFile, config, appendLog, installerUpdate, native, cacheFile, installerDir, appImage, nativeKind}: Deps) {
-  /* Zip ou clone que nunca salvou a config guarda os estudos em `desk/.runtime`, e
-     a Summa 2 só os acha pelo `runtimePath` do config.json. */
   function keepPaths(): void {
     if (configFile) keepStudyPaths({configFile, config: config(), runtime, env});
-  }
-  function tryKeepPaths(): void {
-    try { keepPaths(); } catch (error) { appendLog('update', `caminhos dos estudos não gravados: ${causeText(error)}`); }
   }
 
   /* Com o Setup da Summa 2 em curso, fechar a janela espera ele terminar: sair no
@@ -76,7 +72,7 @@ export function createNativeUpdateHost({app, runtime, deskDir, platform, env, co
     const record = nativeAppFile(runtime);
     return handOff(ready, 'err.update.installerStart', async () => {
       const exe = await switchNative.installNativeWindows({file: ready.file, version: ready.target, env});
-      fs.rmSync(installerDir, {recursive: true, force: true});
+      dropUsedInstaller(installerDir, error => appendLog('update', `instalador usado não apagado: ${causeText(error)}`));
       /* Esta instalação continua no disco; daqui em diante, abri-la leva à Summa 2. */
       recordInstalledApp({runtime, deskDir, target: 'exe', appPath: exe, version: ready.target, file: record});
       await switchNative.openAfterExit({exe, reopen: reopenCommand({deskDir}), record, env});
@@ -117,10 +113,13 @@ export function createNativeUpdateHost({app, runtime, deskDir, platform, env, co
     return true;
   }
 
-  /* Quem baixar a Summa 2 pelo site, sem clicar em nada aqui, também acha os estudos. */
-  function onAnnounced(result: {status: string, version: string}): void {
-    if (['update', 'legacy-origin'].includes(result.status) && isNativeVersion(result.version)) tryKeepPaths();
+  /* A cada abertura: quem baixar a Summa 2 pelo site, sem clicar em nada aqui,
+     também acha os estudos. */
+  function noteOpen(): void {
+    if (!configFile || env.LEARNING_DESK_RUNTIME) return;
+    try { noteRuntimeInUse({configDir: path.dirname(configFile), runtime}); }
+    catch (error) { appendLog('update', `pasta dos estudos não anotada: ${causeText(error)}`); }
   }
 
-  return {keepPaths, tryKeepPaths, onAnnounced, switchNative, holdQuit, applySetup, applyAppImage, keptPrevious, settlePassage};
+  return {keepPaths, noteOpen, switchNative, holdQuit, applySetup, applyAppImage, keptPrevious, settlePassage};
 }

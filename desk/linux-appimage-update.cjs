@@ -94,6 +94,18 @@ function swapAppImage({file,appImage,linkFn=fs.linkSync}){
 }
 
 /**
+ * O AppImage está em modo extraído (sistema sem FUSE)? O runtime do AppImage não
+ * repassa `--appimage-extract-and-run`; quem passou pelo argumento só aparece no
+ * nome da pasta extraída.
+ * @param {{env?:NodeJS.ProcessEnv,argv?:string[]}} [input]
+ * @returns {boolean}
+ * @example extractsAndRuns({env:{APPDIR:'/tmp/appimage_extracted_1f'},argv:[]}) // true
+ */
+function extractsAndRuns({env=process.env,argv=process.argv}={}){
+ return !!env.APPIMAGE_EXTRACT_AND_RUN||argv.includes('--appimage-extract-and-run')||path.basename(String(env.APPDIR||'')).startsWith('appimage_extracted_');
+}
+
+/**
  * Ambiente para abrir outro AppImage: sem a montagem atual nem o modo Node.
  * @param {{env?:NodeJS.ProcessEnv,argv?:string[]}} [input]
  * @returns {NodeJS.ProcessEnv}
@@ -101,7 +113,7 @@ function swapAppImage({file,appImage,linkFn=fs.linkSync}){
  */
 function appImageEnv({env=process.env,argv=process.argv}={}){
  const cleanEnv=Object.fromEntries(Object.entries(env).filter(([key])=>!key.startsWith('APPIMAGE')&&!key.startsWith('OWD')&&!['ELECTRON_RUN_AS_NODE','APPDIR','ARGV0','LD_LIBRARY_PATH','LD_PRELOAD','GIO_EXTRA_MODULES','GSETTINGS_SCHEMA_DIR','UNION_PRELOAD'].includes(key)));
- if(env.APPIMAGE_EXTRACT_AND_RUN||argv.includes('--appimage-extract-and-run'))cleanEnv.APPIMAGE_EXTRACT_AND_RUN='1';
+ if(extractsAndRuns({env,argv}))cleanEnv.APPIMAGE_EXTRACT_AND_RUN='1';
  return cleanEnv;
 }
 
@@ -154,4 +166,4 @@ function signalAppImageReady({app,env=process.env}){
  delete env.SUMMA_APPIMAGE_READY_FILE;
 }
 
-module.exports={isLinuxAppImage,appImageEnv,cleanupAppImagePartials,prepareAppImageUpdate,swapAppImage,relaunchAppImage,signalAppImageReady};
+module.exports={isLinuxAppImage,extractsAndRuns,appImageEnv,cleanupAppImagePartials,prepareAppImageUpdate,swapAppImage,relaunchAppImage,signalAppImageReady};

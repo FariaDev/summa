@@ -208,15 +208,66 @@ test('Windows: a passagem não apaga o registro do clone que esta instalação j
  for(const deskDir of [clone,s.deskDir])assert.ok(redirect.redirectRecord({runtime:s.runtime,deskDir,testMode:false,platform:'win32',env:s.env}));
 });
 
-test('zip que nunca salvou a config: ao ver a Summa 2, grava onde estão os estudos',async()=>{
- const dir=tempDir(),configFile=path.join(dir,'config.json');
- const h=host({platform:'linux',configFile});
- await assert.rejects(h.ipcMain.invoke('update-apply'),/nativeNeedsInstaller/);
- assert.equal(JSON.parse(read(configFile)).runtimePath,h.runtime);
- fs.rmSync(configFile);
- const seen=await h.ipcMain.invoke('update-check',{manual:false});
- assert.equal(seen.version,'2.0.0');
- assert.equal(JSON.parse(read(configFile)).runtimePath,h.runtime);
+test('zip que nunca salvou a config: cada abertura anota os estudos para a Summa 2, sem prender a antiga a eles',()=>{
+ const dir=tempDir(),configFile=path.join(dir,'config.json'),note=path.join(dir,'runtime-em-uso.json');
+ const first=host({platform:'linux',configFile});
+ assert.equal(JSON.parse(read(note)).runtimePath,first.runtime);
+ assert.equal(fs.existsSync(configFile),false,'com o caminho no config.json, outra cópia abriria estes estudos');
+ const second=host({platform:'linux',configFile});
+ assert.equal(JSON.parse(read(note)).runtimePath,second.runtime);
+ host({platform:'linux',configFile,env:{LEARNING_DESK_RUNTIME:'/tmp/outro'}});
+ assert.equal(JSON.parse(read(note)).runtimePath,second.runtime,'pasta de uma execução só não conta');
+});
+
+test('zip que só atualiza pelo terminal também anota onde estão os estudos',()=>{
+ const home=tempDir(),root=tempDir(),desk=path.join(root,'desk');
+ const source=path.resolve(import.meta.dirname,'..');
+ fs.mkdirSync(path.join(desk,'.runtime'),{recursive:true});
+ for(const name of fs.readdirSync(source))if(!['.runtime','node_modules','tests'].includes(name))fs.cpSync(path.join(source,name),path.join(desk,name),{recursive:true});
+ const env={...process.env,HOME:home,USERPROFILE:home,APPDATA:home,XDG_CONFIG_HOME:path.join(home,'cfg')};
+ delete env.LEARNING_DESK_RUNTIME;
+ const run=spawnSync(process.execPath,[path.join(desk,'scripts','update-cli.mjs'),'--versao','2.0.0','--sem-reabrir'],{env,encoding:'utf8'});
+ assert.match(run.stderr,/Nada foi alterado/);
+ const configDir=path.dirname(nativeDataDir({home,env}));
+ assert.equal(JSON.parse(read(path.join(configDir,'Mesa de Estudos','runtime-em-uso.json'))).runtimePath,fs.realpathSync(path.join(desk,'.runtime')));
+});
+
+test('Linux sem FUSE: a passagem e o atalho mantêm o modo extraído; a cópia guardada não toma o atalho',()=>{
+ const {appImageEnv}=require('../linux-appimage-update.cjs'),{ensureLinuxDesktopEntry}=require('../linux-desktop.cjs');
+ const mount='/tmp/appimage_extracted_d0105f',home=tempDir(),assetsDir=path.resolve(import.meta.dirname,'../assets');
+ const env={APPIMAGE:'/apps/Summa.AppImage',APPDIR:mount},input={platform:'linux',assetsDir,home,argv:[],deskDir:`${mount}/resources/app`};
+ assert.deepEqual(appImageEnv({env,argv:[]}),{APPIMAGE_EXTRACT_AND_RUN:'1'});
+ assert.deepEqual(appImageEnv({env:{...env,APPDIR:'/tmp/.mount_Summa1'},argv:[]}),{});
+ const entry=path.join(home,'.local/share/applications/summa.desktop');
+ assert.equal(ensureLinuxDesktopEntry({...input,env:{...env,APPIMAGE:'/apps/Summa 1.6.0 (anterior).AppImage'}}),false);
+ assert.equal(fs.existsSync(entry),false);
+ ensureLinuxDesktopEntry({...input,env});
+ assert.match(read(entry),/Exec=env APPIMAGE_EXTRACT_AND_RUN=1 "\/apps\/Summa\.AppImage"/);
+});
+
+test('Windows: instalador preso pelo antivírus não aborta a passagem',t=>{
+ const {dropUsedInstaller}=require('../src/native-next.mts');
+ t.mock.method(fs,'rmSync',()=>{throw Object.assign(Error('EBUSY'),{code:'EBUSY'});});
+ const seen=[];
+ dropUsedInstaller('C:\\dados\\update-installer',error=>seen.push(error.code));
+ dropUsedInstaller('C:\\dados\\update-installer');
+ assert.deepEqual(seen,['EBUSY']);
+});
+
+test('Windows: o atalho fica com a Summa 2, e a cópia instalada segue levando a ela sem o clone de origem',()=>{
+ const s=windowsScene(),clone=path.join(tempDir(),'clone');
+ assert.equal(redirect.nativeOwnsShortcut(s.runtime),false);
+ fs.mkdirSync(path.join(clone,'desk'),{recursive:true});
+ fs.writeFileSync(path.join(s.deskDir,'install-source.json'),JSON.stringify({path:clone}));
+ const record=version=>redirect.recordInstalledApp({runtime:s.runtime,deskDir:s.deskDir,target:'exe',appPath:s.exe,version});
+ record('1.6.0');
+ assert.equal(redirect.nativeOwnsShortcut(s.runtime),false);
+ record('2.0.0');
+ assert.equal(redirect.nativeOwnsShortcut(s.runtime),true);
+ fs.rmSync(clone,{recursive:true});
+ assert.equal(redirect.replacedCopyRecord({runtime:s.runtime,root:clone,platform:'win32'})?.path,s.exe);
+ fs.rmSync(s.exe);
+ assert.equal(redirect.nativeOwnsShortcut(s.runtime),false,'desinstalada a 2, a antiga retoma o atalho');
 });
 
 test('voltar à cópia guardada não diz que a Summa 2 falhou; voltar porque ela falhou diz',async()=>{
@@ -310,7 +361,8 @@ test('zip, clone e `npm run update`: applyUpdate recusa a Summa 2 antes de tocar
 const PS=process.platform==='win32'?'powershell.exe':'pwsh';
 const NO_PS=spawnSync(PS,['-NoProfile','-Command','exit 0']).status===0?false:`sem ${PS}`;
 test('Windows: o PowerShell da passagem abre a nova e, se ela falha, apaga o registro e reabre a antiga',{skip:NO_PS||(process.platform==='win32'&&'os executáveis falsos são scripts sh')},async()=>{
- for(const [next,reopened,aside] of [['mkdir "$SUMMA_NATIVE_DATA"',false,false],['exit 1',true,false],['mkdir "$SUMMA_NATIVE_DATA"; exit 3',true,true]]){
+ for(const [next,reopened,aside] of [['mkdir "$SUMMA_NATIVE_DATA"',false,false],['exit 1',true,false],['mkdir "$SUMMA_NATIVE_DATA"; sleep 2; exit 3',true,true],
+  ['mkdir "$SUMMA_NATIVE_DATA"; echo ready >"$SUMMA_READY_FILE"; sleep 2; exit 3',false,false]]){
   const dir=tempDir(),log=path.join(dir,'log'),exe=path.join(dir,"nova d'Ana ç"),old=path.join(dir,'antiga ç'),record=path.join(dir,'native-app.json'),data=path.join(dir,'Summa Nativo');
   fs.writeFileSync(exe,`#!/bin/sh\necho nova >>"${log}"\n${next}\n`,{mode:0o755});
   fs.writeFileSync(old,`#!/bin/sh\necho "antiga $1" >>"${log}"\n`,{mode:0o755});

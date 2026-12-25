@@ -6,6 +6,7 @@
 import {execFile, spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {isNativeVersion} from '../updater-core.cjs';
 import {defaultUserDataDirectory} from '../user-data.cjs';
@@ -60,6 +61,19 @@ export async function installNativeWindows({file, version, env = process.env, sp
 }
 
 /**
+ * Apaga o instalador já usado. Falhar não importa: com a Summa 2 instalada, um
+ * arquivo preso pelo antivírus não pode abortar a passagem.
+ * @param {string} dir
+ * @param {(error:unknown)=>void} [onError]
+ * @returns {void}
+ * @example dropUsedInstaller('C:\\dados\\update-installer')
+ */
+export function dropUsedInstaller(dir: string, onError: (error: unknown) => void = () => {}): void {
+  try { fs.rmSync(dir, {recursive: true, force: true, maxRetries: 3, retryDelay: 200}); }
+  catch (error) { onError(error); }
+}
+
+/**
  * Pasta de dados da Summa 2, ao lado da `Mesa de Estudos`. Ela só nasce quando a
  * cópia da primeira abertura termina.
  * @param {{platform?:NodeJS.Platform,home?:string,env?:NodeJS.ProcessEnv}} [input]
@@ -86,20 +100,21 @@ export function reopenCommand({deskDir, platform = process.platform, execPath = 
   return {cmd: execPath, args: []};
 }
 
-/* Só o processo que saiu com erro logo na abertura, ou sem ter criado a pasta de
-   dados (a cópia recusou), conta como falha: depois disso a pessoa já usa a 2 e
-   voltar sozinho à antiga dividiria os estudos em dois lugares. */
+/* A mesma regra do Linux: a passagem só vale com o arquivo que a Summa 2 grava
+   depois de abrir os dados e a janela. Sem ele, sair com erro traz a antiga de
+   volta, por mais que a cópia tenha demorado; com ele, a pessoa já usa a 2 e
+   voltar dividiria os estudos em dois lugares. */
 const WINDOWS_HANDOFF = [
   `Wait-Process -Id $env:SUMMA_OLD_PID -ErrorAction SilentlyContinue`,
   `$data = $env:SUMMA_NATIVE_DATA`,
   `$had = Test-Path -LiteralPath $data`,
-  `$start = Get-Date`,
+  `$ready = $env:SUMMA_READY_FILE`,
   `$code = 1`,
   /* Sem ler o Handle, o PowerShell 5.1 perde o ExitCode. */
-  `try { $app = Start-Process -FilePath $env:SUMMA_NATIVE_EXE -PassThru -ErrorAction Stop; $null = $app.Handle; while (-not $app.WaitForExit(1000)) { if ((Test-Path -LiteralPath $data) -and ((Get-Date) - $start).TotalSeconds -ge 30) { exit 0 } }; $code = $app.ExitCode } catch { }`,
-  `$has = Test-Path -LiteralPath $data`,
-  `if ($code -eq 0 -or ($has -and ((Get-Date) - $start).TotalSeconds -ge 30)) { exit 0 }`,
-  `if ($has -and -not $had) { Rename-Item -LiteralPath $data -NewName ((Split-Path -Leaf $data) + ' (tentativa ' + (Get-Date -Format 'yyyyMMdd-HHmmss') + ')') -ErrorAction SilentlyContinue }`,
+  `try { $app = Start-Process -FilePath $env:SUMMA_NATIVE_EXE -PassThru -ErrorAction Stop; $null = $app.Handle; while (-not $app.WaitForExit(1000)) { if (Test-Path -LiteralPath $ready) { break } }; if ($app.HasExited) { $code = $app.ExitCode } } catch { }`,
+  `if (Test-Path -LiteralPath $ready) { Remove-Item -LiteralPath $ready -Force -ErrorAction SilentlyContinue; exit 0 }`,
+  `if ($code -eq 0) { exit 0 }`,
+  `if ((Test-Path -LiteralPath $data) -and -not $had) { Rename-Item -LiteralPath $data -NewName ((Split-Path -Leaf $data) + ' (tentativa ' + (Get-Date -Format 'yyyyMMdd-HHmmss') + ')') -ErrorAction SilentlyContinue }`,
   `if ($env:SUMMA_NATIVE_RECORD) { Remove-Item -LiteralPath $env:SUMMA_NATIVE_RECORD -Force -ErrorAction SilentlyContinue }`,
   /* [char]34 é a aspa dupla: na linha de comando ela precisaria de escape. */
   `if ($env:SUMMA_OLD_ARG) { Start-Process -FilePath $env:SUMMA_OLD_EXE -ArgumentList ([char]34 + $env:SUMMA_OLD_ARG + [char]34) } else { Start-Process -FilePath $env:SUMMA_OLD_EXE }`,
@@ -118,7 +133,7 @@ export function openAfterExit({exe, reopen, record = '', pid = process.pid, env 
   const {ELECTRON_RUN_AS_NODE: _ignored, ...cleanEnv} = env;
   return spawnHelper(spawnFn, 'powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', WINDOWS_HANDOFF],
     /* Caminhos pelo ambiente: na linha de comando, acento e `'` do nome do usuário quebrariam. */
-    {...cleanEnv, SUMMA_OLD_PID: String(pid), SUMMA_NATIVE_EXE: exe, SUMMA_NATIVE_DATA: data, SUMMA_NATIVE_RECORD: record, SUMMA_OLD_EXE: reopen.cmd, SUMMA_OLD_ARG: reopen.args[0] || ''});
+    {...cleanEnv, SUMMA_READY_FILE: path.join(os.tmpdir(), `summa-${randomUUID()}.ready`), SUMMA_OLD_PID: String(pid), SUMMA_NATIVE_EXE: exe, SUMMA_NATIVE_DATA: data, SUMMA_NATIVE_RECORD: record, SUMMA_OLD_EXE: reopen.cmd, SUMMA_OLD_ARG: reopen.args[0] || ''});
 }
 
 function spawnHelper(spawnFn: typeof spawn, cmd: string, args: string[], env: NodeJS.ProcessEnv): Promise<void> {

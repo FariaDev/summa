@@ -7,6 +7,7 @@ const {installRoot}=require('./config.cjs');
 const {isMacosRelease}=require('./macos-release.cjs');
 const {isWindowsInstalledApp}=require('./windows-installer-update.cjs');
 const {isLinuxAppImage}=require('./linux-appimage-update.cjs');
+const {isNativeVersion}=require('./updater-core.cjs');
 const {reopenArgs}=require('./macos-dmg-worker.cjs');
 
 /* Depois de "Instalar a versão para …" (#196), a cópia de código continuava
@@ -89,8 +90,9 @@ function isReleaseInstall({deskDir,platform,env}){
 
 /** @param {string} a @param {string} b @param {string} platform @returns {boolean} */
 function samePlace(a,b,platform){
- let left,right;
- try{left=fs.realpathSync(a);right=fs.realpathSync(b);}catch{return false;}
+ /* O clone de origem pode ter sido apagado e a cópia instalada a partir dele
+    continuar: sem a pasta, vale o caminho escrito. */
+ const [left,right]=[a,b].map(place=>{try{return fs.realpathSync(place);}catch{return path.resolve(place);}});
  return platform==='win32'?left.toLowerCase()===right.toLowerCase():left===right;
 }
 
@@ -134,6 +136,20 @@ function replacedCopyRecord({runtime,root,platform=process.platform,file=install
  const record=readInstalledApp(runtime,file);
  if(!record||!fs.existsSync(record.path))return null;
  return samePlace(record.from,root,platform)?record:null;
+}
+
+/**
+ * A Summa 2 está instalada e já substituiu alguma cópia desta pasta de dados?
+ * O atalho do menu Iniciar é dela, mesmo que esta cópia tenha sido aberta de propósito.
+ * @param {string} runtime
+ * @returns {boolean}
+ * @example nativeOwnsShortcut('C:\\Users\\ana\\AppData\\Roaming\\Mesa de Estudos\\runtime')
+ */
+function nativeOwnsShortcut(runtime){
+ return [nativeAppFile(runtime),installedAppFile(runtime)].some(file=>{
+  const record=readInstalledApp(runtime,file);
+  return !!record&&isNativeVersion(record.version)&&fs.existsSync(record.path);
+ });
 }
 
 /**
@@ -182,4 +198,4 @@ function takeSwitchNote({runtime,deskDir,platform=process.platform,env=process.e
  return true;
 }
 
-module.exports={installedAppFile,nativeAppFile,replacedByNative,installedAppPath,recordInstalledApp,readInstalledApp,isReleaseInstall,redirectRecord,replacedCopyRecord,launchInstalledApp,redirectToInstalledApp,takeSwitchNote};
+module.exports={installedAppFile,nativeAppFile,replacedByNative,installedAppPath,recordInstalledApp,readInstalledApp,isReleaseInstall,redirectRecord,replacedCopyRecord,nativeOwnsShortcut,launchInstalledApp,redirectToInstalledApp,takeSwitchNote};

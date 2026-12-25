@@ -29,6 +29,8 @@ import {userDataDirectory} from '../user-data.cjs';
 const require = createRequire(import.meta.url);
 const updater = require('../updater.cjs');
 const {reopenInstalled} = require('../install-location.cjs');
+const {seedRuntimePath} = require('../config.cjs');
+const {noteRuntimeInUse} = require('../src/runtime-in-use.mts');
 
 const desk = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const root = path.dirname(desk);
@@ -38,8 +40,17 @@ const args = process.argv.slice(2);
    config.json, sessões, PDFs ou templates). */
 const configDir = userDataDirectory();
 let runtime = process.env.LEARNING_DESK_RUNTIME || '';
+const configFile = path.join(configDir, 'config.json');
+/* Sem config salva, os estudos do zip e do clone ficam em `desk/.runtime`, como no
+   app; quem só atualiza pelo terminal também os deixa anotados para a Summa 2. */
+const studies = runtime || fs.existsSync(configFile) ? '' : seedRuntimePath(desk);
+if (studies && fs.existsSync(studies)) {
+ runtime = studies;
+ try {noteRuntimeInUse({configDir, runtime});}
+ catch (error) {console.error(`pasta dos estudos não anotada: ${error.message}`);}
+}
 try {
- const config = JSON.parse(fs.readFileSync(path.join(configDir, 'config.json'), 'utf8'));
+ const config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
  runtime = runtime || String(config.runtimePath || '');
 } catch {}
 runtime = runtime || path.join(configDir, 'runtime');

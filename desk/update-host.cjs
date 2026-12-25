@@ -316,6 +316,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
    void download.run.catch(()=>{}).finally(()=>app.quit());
   }
  });
+ if(!TEST_MODE&&app.hasSingleInstanceLock())nativeHost.noteOpen();
  if(!TEST_MODE&&app.hasSingleInstanceLock()&&!nativeHost.settlePassage()){
   if(linuxAppImage){
    appImageUpdate.cleanupAppImagePartials(path.dirname(String(env.APPIMAGE||'')),{backups:!env.SUMMA_APPIMAGE_READY_FILE,appImage:String(env.APPIMAGE||'')});
@@ -351,9 +352,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
      não dá para verificar (#109). */
   if(originFacts().kind==='unavailable')return {status:'unverifiable',version:'',notes:'',url:'',current:app.getVersion()};
   if(TEST_MODE)return {status:'unknown',version:'',notes:'',url:'',current:app.getVersion()};
-  const result=classifyUpdate(await updater.checkForUpdates({current:app.getVersion(),manual:!!opts?.manual,cacheFile:updateCacheFile}));
-  nativeHost.onAnnounced(result);
-  return result;
+  return classifyUpdate(await updater.checkForUpdates({current:app.getVersion(),manual:!!opts?.manual,cacheFile:updateCacheFile}));
  });
  registrar.handle('update-apply',async()=>{
   if(TEST_MODE)throw Error(uiMsg('err.update.testMode'));
@@ -377,7 +376,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
      caminho, e a pasta de dados não muda. */
   if(oldRepository())throw Error(uiMsg('update.legacyOrigin'));
   /* Zip e clone atualizam código no lugar; a Summa 2 só chega como app instalado. */
-  if(nativeNext.isNativeVersion(target)){nativeHost.tryKeepPaths();throw Error(uiMsg('err.update.nativeNeedsInstaller',{version:target}));}
+  if(nativeNext.isNativeVersion(target))throw Error(uiMsg('err.update.nativeNeedsInstaller',{version:target}));
   /* #23: recusa antes de abrir o worker — o app segue aberto e a pessoa lê o
      motivo. Sem origem registrada (bundle antigo) ou com a origem sumida, o
      modo `zip` aplicaria a Release dentro de Contents/Resources. */
@@ -453,7 +452,6 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
        atualização não poderia ser aplicada. */
     if(originFacts().kind!=='unavailable'){
      const r=classifyUpdate(await updater.checkForUpdates({current:app.getVersion(),manual:false,cacheFile:updateCacheFile}));
-     nativeHost.onAnnounced(r);
      if((r.status==='update'||r.status==='legacy-origin')&&r.version&&target&&!target.isDestroyed()){
       target.webContents.send('update-available',{version:r.version,status:r.status});
      }

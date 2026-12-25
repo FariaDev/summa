@@ -48,7 +48,7 @@ const {readPalette,phoneLookCss}=require('./phone-look.cjs');
 const {phoneCastCss}=require('./phone-cast.cjs');
 const {createLanguageHost}=require('./language-host.cjs');
 const {ensureLinuxDesktopEntry}=require('./linux-desktop.cjs');
-const {createAppIcon,startupWindowIcon,systemIconTheme}=require('./app-icon-host.cjs');const {WINDOWS_APP_ID,ensureStartMenuShortcut}=require('./windows-shortcut.cjs');
+const {createAppIcon,startupWindowIcon,systemIconTheme}=require('./app-icon-host.cjs');const {WINDOWS_APP_ID,ensureStartMenuShortcut}=require('./windows-shortcut.cjs');const {nativeOwnsShortcut}=require('./installed-app-redirect.cjs');
 const {removeLegacyBundle}=require('./legacy-bundle.cjs');
 const {createOpencodeHost}=require('./opencode-host.cjs');
 const {createOpenCodeProvidersHost}=require('./opencode-providers-host.cjs');const {createTutorRelink}=require('./tutor-relink.cjs');
@@ -169,7 +169,7 @@ app.whenReady().then(async()=>{
  /* AppImage: integra o arquivo atual ao menu do usuário. */
  if(!TEST_MODE){try{ensureLinuxDesktopEntry({deskDir:__dirname,assetsDir:path.join(__dirname,'assets')});}catch(error){appendLog('install',String(error));}}
  /* #178: atalho do menu Iniciar leva o ícone e o AppUserModelId da Mesa; no teste, só com um APPDATA de teste. */
- if(process.platform==='win32'&&(!TEST_MODE||process.env.LEARNING_DESK_APPDATA)&&typeof app.getAppPath==='function'&&typeof shell.writeShortcutLink==='function')ensureStartMenuShortcut({shell,platform:process.platform,env:{...process.env,APPDATA:process.env.LEARNING_DESK_APPDATA||process.env.APPDATA},execPath:process.execPath,appPath:app.getAppPath(),assetsDir:path.join(__dirname,'assets'),defaultApp:!!process.defaultApp,fs,log:appendLog});
+ if(process.platform==='win32'&&!nativeOwnsShortcut(runtime)&&(!TEST_MODE||process.env.LEARNING_DESK_APPDATA)&&typeof app.getAppPath==='function'&&typeof shell.writeShortcutLink==='function')ensureStartMenuShortcut({shell,platform:process.platform,env:{...process.env,APPDATA:process.env.LEARNING_DESK_APPDATA||process.env.APPDATA},execPath:process.execPath,appPath:app.getAppPath(),assetsDir:path.join(__dirname,'assets'),defaultApp:!!process.defaultApp,fs,log:appendLog});
  if(TEST_MODE&&process.platform==='darwin'){try{app.setActivationPolicy('accessory');}catch{/* só existe no macOS */}try{app.dock?.hide();}catch{/* só existe no macOS */}}
  /* #61/#100: com o app aberto, o Dock e a janela seguem o ícone e o acento. */
  appIcon=createAppIcon({app,platform:process.platform,assetsDir:path.join(__dirname,'assets'),dockEnabled:!TEST_MODE,systemDark:()=>!!nativeTheme?.shouldUseDarkColors,iconTheme:systemIconTheme});

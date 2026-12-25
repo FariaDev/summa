@@ -52,7 +52,7 @@ async function switchWindows(ctx){
  await windowsUpdate.markInstallerPending(ctx.pending);
  if(nativeNext.isNativeVersion(version)){
   ctx.appPath=await ctx.native.installNativeWindows({file,version,env});
-  fs.rmSync(path.dirname(file),{recursive:true,force:true});
+  nativeNext.dropUsedInstaller(path.dirname(file));
   ctx.record();
   await ctx.native.openAfterExit({exe:ctx.appPath,reopen:ctx.reopen,record:installedAppFile(runtime),env});
   return;
