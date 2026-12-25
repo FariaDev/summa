@@ -134,6 +134,7 @@ const DENY_NAMES = new Set([
   /* #196: estado desta máquina (qual cópia a troca substituiu e por qual app). Restaurado
      em outra máquina, desviaria um checkout ou repetiria o aviso do atalho antigo. */
   'installed-app.json',
+  'native-app.json',
   '.ds_store', 'thumbs.db', 'desktop.ini', 'node_modules', '.git', '.cache',
 ]);
 const DENY_SUFFIX = ['.log', '.pem', '.key', '.crt', '.p12', '.pfx', '.tmp', '.part', '.swp', '.lock'];

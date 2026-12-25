@@ -4,7 +4,8 @@
 
 A última Summa neste formato. Ela existe para levar você à **Summa 2**, o app novo, pelo botão **Atualizar**.
 
-- **Passagem para a Summa 2:** quando a 2 sair, a 1.6.0 a encontra, baixa o instalador, confere a assinatura e só troca se tudo der certo. Se algo falhar, a 1.6.0 continua como estava. Seus estudos são copiados na primeira abertura da 2, e a pasta antiga fica.
+- **Passagem para a Summa 2:** quando a 2 sair, a 1.6.0 a encontra, baixa o instalador, confere a assinatura e só troca se tudo der certo. A 2 só abre depois de a 1.6.0 fechar, para copiar tudo o que você fez. Se algo falhar, a 1.6.0 volta. Seus estudos são copiados na primeira abertura da 2, e a pasta antiga fica.
+- **Para voltar:** no macOS e no Linux, a versão antiga fica ao lado da nova, como **Summa 1.6.0 (anterior)**. No Windows, desinstale a Summa 2 e abra `electron.exe` em `%LOCALAPPDATA%\Programs\Summa`. O que você fizer na 2 não volta para a 1.6.0.
 - **Instalação por zip ou clone:** a 2 é um app instalado. Use a troca para o instalador no **Sobre**.
 
 ## 1.5.3

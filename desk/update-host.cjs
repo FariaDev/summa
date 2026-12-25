@@ -17,8 +17,8 @@ const {isMacosRelease}=require('./macos-release.cjs');
 const installerSwitch=require('./installer-switch.cjs');
 const nativeNext=require('./src/native-next.mts');
 const {lockedUpdateError}=require('./update-lock-refusal.cjs');
-const {takeSwitchNote,nativeAppFile,replacedByNative,replacedCopyRecord,recordInstalledApp}=require('./installed-app-redirect.cjs');
-const {installRoot}=require('./config.cjs');
+const {createNativeUpdateHost}=require('./src/native-update-host.mts');
+const {takeSwitchNote}=require('./installed-app-redirect.cjs');
 const dialogsCore=require('./src/generated/dialogsview.core.js').default;
 const {installerAssetName,appImageAssetName,dmgAssetName}=require('./updater-signature.cjs');
 const {createOpenExternalHost,isKnownExternalUrl}=require('./src/open-external-host.mts');
@@ -84,24 +84,6 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
   if(!usesSystemNode||originFacts().kind==='unavailable'||oldRepository())return null;
   return nativeSwitch.switchTarget({platform,arch});
  }
- /* Zip ou clone que nunca salvou a config guarda os estudos em `desk/.runtime`, e
-    a Summa 2 só os acha pelo `runtimePath` do config.json. */
- function keepPaths(){
-  if(configFile)installerSwitch.keepStudyPaths({configFile,config:config(),runtime,env});
- }
- function tryKeepPaths(){
-  try{keepPaths();}catch(error){appendLog('update',`caminhos dos estudos não gravados: ${causeText(error)}`);}
- }
- /* Com o Setup da Summa 2 em curso, fechar a janela esperaria ele terminar: sair
-    no meio deixaria o lock preso por 30 min e a 2 instalada sem abrir. */
- let settingUp=false,quitAsked=false;
- const holdQuit=step=>async input=>{
-  settingUp=true;
-  try{return await step(input);}
-  catch(error){if(quitAsked)setTimeout(()=>app.quit(),0);throw error;}
-  finally{settingUp=false;}
- };
- const guardedNative={...native,installNativeWindows:holdQuit(input=>native.installNativeWindows(input)),openAfterExit:holdQuit(input=>native.openAfterExit(input))};
  registrar.handle('update-switch-target',()=>switchTarget());
  registrar.handle('update-switch',async()=>{
   if(TEST_MODE)throw Error(uiMsg('err.update.testMode'));
@@ -109,7 +91,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
   if(!target||!configFile)throw Error(uiMsg('err.update.switchUnavailable'));
   /* #634: troca de instalação só com o "sim" no diálogo nativo do main. */
   if(!await confirmUpdate('update.switchNative.title','update.switch.confirm',{},'update.switchNative.confirm'))return {ok:false,cancelled:true};
-  return nativeSwitch.switchToInstaller({target,installed:app.getVersion(),runtime,deskDir,configFile,config:config(),app,env,appendLog,native:guardedNative,
+  return nativeSwitch.switchToInstaller({target,installed:app.getVersion(),runtime,deskDir,configFile,config:config(),app,env,appendLog,native:nativeHost.switchNative,
    windowsUpdate:installerUpdate,linuxUpdate:appImageUpdate,macosUpdate:dmgUpdate});
  });
  function updateContext(){
@@ -135,6 +117,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
  const dmgDir=path.join(runtime,'update-dmg');
  const appImage=String(env.APPIMAGE||'');
  const nativeKind=linuxAppImage?'appimage':installerUpdate.isWindowsInstalledApp({platform,deskDir,env})?'installer':isMacosRelease({deskDir,platform})?'dmg':'';
+ const nativeHost=createNativeUpdateHost({app,runtime,deskDir,platform,env,configFile,config,appendLog,installerUpdate,native,cacheFile:updateCacheFile,installerDir,appImage,nativeKind});
  /** @type {{status:string,version:string,received?:number,declared?:number,reason?:string}|null} */
  let updateProgress=null;
  /** @type {{controller:AbortController,run:Promise<object>}|null} */
@@ -217,7 +200,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
   const bundle=path.resolve(deskDir,'..','..','..');
   let child;
   try{
-   if(nativeNext.isNativeVersion(target))keepPaths();
+   if(nativeNext.isNativeVersion(target))nativeHost.keepPaths();
    await dmgUpdate.markInstallerPending({cacheFile:updateCacheFile,version:target,from:installed});
    child=await dmgUpdate.launchDmgUpdate({file,app:bundle,dir:dmgDir,version:target,lockFile:lock.file,from:installed,env});
    await dmgUpdate.waitForDmgReady({child,dir:dmgDir});
@@ -231,7 +214,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
   return {ok:true,version:target};
  }
  async function applyWithInstaller({target,installed,file,lock}){
-  if(nativeNext.isNativeVersion(target))return applyNativeSetup({target,installed,file,lock});
+  if(nativeNext.isNativeVersion(target))return nativeHost.applySetup({target,installed,file,lock});
   try{
    await installerUpdate.markInstallerPending({cacheFile:updateCacheFile,version:target,from:installed});
    const readyFile=installerUpdate.installerReadyFile({env});
@@ -248,46 +231,8 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
   setTimeout(()=>app.quit(),400);
   return {ok:true,version:target};
  }
- /* Summa 2: o Setup termina com este app aberto, noutra pasta; só então ele sai. */
- async function applyNativeSetup({target,installed,file,lock}){
-  const record=nativeAppFile(runtime);
-  try{
-   keepPaths();
-   await installerUpdate.markInstallerPending({cacheFile:updateCacheFile,version:target,from:installed});
-   const exe=await guardedNative.installNativeWindows({file,version:target,env});
-   fs.rmSync(installerDir,{recursive:true,force:true});
-   /* Esta instalação continua no disco; daqui em diante, abri-la leva à Summa 2. */
-   recordInstalledApp({runtime,deskDir,target:'exe',appPath:exe,version:target,file:record});
-   await guardedNative.openAfterExit({exe,reopen:nativeNext.reopenCommand({deskDir}),record,env});
-  }catch(error){
-   fs.rmSync(record,{force:true});
-   await installerUpdate.clearInstallerPending({cacheFile:updateCacheFile});
-   throw Error(uiMsg('err.update.installerStart',{error:causeArg(error)}),{cause:error});
-  }finally{updater.releaseLock(lock.file);}
-  appendLog('update',`Summa v${target} instalada; abre quando esta fechar`);
-  setTimeout(()=>app.quit(),400);
-  return {ok:true,version:target};
- }
- /* Summa 2: um processo à parte espera este app sair, troca o arquivo e abre a
-    nova, sem prazo para a cópia dos estudos. O anterior fica ao lado. */
- async function applyNativeAppImage({target,installed,file,lock}){
-  let kept='';
-  try{
-   keepPaths();
-   await installerUpdate.markInstallerPending({cacheFile:updateCacheFile,version:target,from:installed});
-   kept=native.keepPrevious({appImage,version:installed});
-   await native.openAppImageAfterExit({image:appImage,next:file,kept,reopen:{cmd:appImage,args:[]},env:linuxAppImageUpdate.appImageEnv({env})});
-  }catch(error){
-   for(const extra of [kept,file])if(extra)fs.rmSync(extra,{force:true});
-   await installerUpdate.clearInstallerPending({cacheFile:updateCacheFile});
-   throw Error(uiMsg('err.update.appImageStart',{error:causeArg(error)}),{cause:error});
-  }finally{updater.releaseLock(lock.file);}
-  appendLog('update',`AppImage da v${target} conferido; entra no lugar quando esta fechar (anterior guardado em ${path.basename(kept)})`);
-  setTimeout(()=>app.quit(),400);
-  return {ok:true,version:target};
- }
  async function applyWithAppImage({target,installed,file,lock}){
-  if(nativeNext.isNativeVersion(target))return applyNativeAppImage({target,installed,file,lock});
+  if(nativeNext.isNativeVersion(target))return nativeHost.applyAppImage({target,installed,file,lock});
   let partial=file;
   let backup='';
   try{
@@ -354,11 +299,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
   }
  });
  app.on?.('will-quit',event=>{
-  if(settingUp){
-   event.preventDefault();
-   quitAsked=true;
-   return;
-  }
+  if(nativeHost.holdQuit(event))return;
   if(verification){
    event.preventDefault();
    verification.quitting=true;
@@ -375,21 +316,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
    void download.run.catch(()=>{}).finally(()=>app.quit());
   }
  });
- /* Uma segunda abertura continua após app.quit(); não pode encerrar nem apagar
-    a atualização que a instância com o lock ainda está aplicando. */
- /* Aberta de propósito depois da passagem (a cópia guardada ao lado, ou com
-    `SUMMA_NO_REDIRECT=1`), a antiga não pode dizer que a Summa 2 não foi instalada. */
- const keptPrevious=nativeNext.isKeptPrevious(linuxAppImage?appImage:nativeKind==='dmg'?path.resolve(deskDir,'..','..','..'):'');
- const passed=keptPrevious||!!replacedByNative({runtime,deskDir,platform})||(usesSystemNode&&!!replacedCopyRecord({runtime,root:installRoot(deskDir),platform}));
- const pendingNative=nativeNext.isNativeVersion(updater.readCache(updateCacheFile)?.installerPending?.version||'');
- if(!TEST_MODE&&app.hasSingleInstanceLock()&&pendingNative&&passed){
-  installerUpdate.clearInstallerPending({cacheFile:updateCacheFile}).catch(error=>appendLog('update',causeText(error)));
- }else if(!TEST_MODE&&app.hasSingleInstanceLock()){
-  /* Zip ou clone que voltou porque a Summa 2 não abriu. */
-  if(usesSystemNode&&pendingNative&&platform!=='win32'){
-   installerUpdate.settleInstallerUpdate({cacheFile:updateCacheFile,current:app.getVersion(),failureReason:uiMsg('err.update.installerFailed')})
-    .catch(error=>appendLog('update',`resultado da troca não registrado: ${causeArg(error)}`));
-  }
+ if(!TEST_MODE&&app.hasSingleInstanceLock()&&!nativeHost.settlePassage()){
   if(linuxAppImage){
    appImageUpdate.cleanupAppImagePartials(path.dirname(String(env.APPIMAGE||'')),{backups:!env.SUMMA_APPIMAGE_READY_FILE,appImage:String(env.APPIMAGE||'')});
    installerUpdate.settleInstallerUpdate({cacheFile:updateCacheFile,current:app.getVersion(),mode:'appimage',failureReason:uiMsg('err.update.appImageFailed')})
@@ -412,21 +339,20 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
      aviso de reinstalar — nunca o "Atualizar e reiniciar" que recusaria. */
   if(result.status==='update'&&oldRepository())return {...result,status:'legacy-origin'};
   /* A cópia guardada serve para voltar; a Summa 2 instalada se atualiza sozinha. */
-  if(result.status==='update'&&keptPrevious&&nativeNext.isNativeVersion(result.version))return {...result,status:'current',version:result.current};
+  if(result.status==='update'&&nativeHost.keptPrevious&&nativeNext.isNativeVersion(result.version))return {...result,status:'current',version:result.current};
   if(result.status==='update'&&nativeKind){
    const assetName={appimage:appImageAssetName,installer:installerAssetName,dmg:dmgAssetName}[nativeKind](result.version);
    return {...result,size:result.assetSizes?.[assetName]};
   }
   return result;
  }
- const nativeAnnounced=result=>['update','legacy-origin'].includes(result.status)&&nativeNext.isNativeVersion(result.version);
  registrar.handle('update-check',async(_e,opts)=>{
   /* Origem que não recebe atualização não vira "Atualizada": o Sobre diz que
      não dá para verificar (#109). */
   if(originFacts().kind==='unavailable')return {status:'unverifiable',version:'',notes:'',url:'',current:app.getVersion()};
   if(TEST_MODE)return {status:'unknown',version:'',notes:'',url:'',current:app.getVersion()};
   const result=classifyUpdate(await updater.checkForUpdates({current:app.getVersion(),manual:!!opts?.manual,cacheFile:updateCacheFile}));
-  if(nativeAnnounced(result))tryKeepPaths();
+  nativeHost.onAnnounced(result);
   return result;
  });
  registrar.handle('update-apply',async()=>{
@@ -451,7 +377,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
      caminho, e a pasta de dados não muda. */
   if(oldRepository())throw Error(uiMsg('update.legacyOrigin'));
   /* Zip e clone atualizam código no lugar; a Summa 2 só chega como app instalado. */
-  if(nativeNext.isNativeVersion(target)){tryKeepPaths();throw Error(uiMsg('err.update.nativeNeedsInstaller',{version:target}));}
+  if(nativeNext.isNativeVersion(target)){nativeHost.tryKeepPaths();throw Error(uiMsg('err.update.nativeNeedsInstaller',{version:target}));}
   /* #23: recusa antes de abrir o worker — o app segue aberto e a pessoa lê o
      motivo. Sem origem registrada (bundle antigo) ou com a origem sumida, o
      modo `zip` aplicaria a Release dentro de Contents/Resources. */
@@ -527,8 +453,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
        atualização não poderia ser aplicada. */
     if(originFacts().kind!=='unavailable'){
      const r=classifyUpdate(await updater.checkForUpdates({current:app.getVersion(),manual:false,cacheFile:updateCacheFile}));
-     /* Quem baixar a Summa 2 pelo site, sem clicar em nada aqui, também acha os estudos. */
-     if(nativeAnnounced(r))tryKeepPaths();
+     nativeHost.onAnnounced(r);
      if((r.status==='update'||r.status==='legacy-origin')&&r.version&&target&&!target.isDestroyed()){
       target.webContents.send('update-available',{version:r.version,status:r.status});
      }

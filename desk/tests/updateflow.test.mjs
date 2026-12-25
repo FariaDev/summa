@@ -142,10 +142,10 @@ test('modo zip: package.json extraído não bate com a anunciada → nada é toc
   const runtime = tmp();
   const reopens = [];
   const {run, calls} = fakeRun();
-  const release = makeSignedRelease({version: '9.9.9', commit: TEST_COMMIT, zip: makeZip(NOVO)});
+  const release = makeSignedRelease({version: '1.9.9', commit: TEST_COMMIT, zip: makeZip(NOVO)});
   const result = await updater.applyUpdate({
     mode: 'zip', rootDir: root, deskDir: path.join(root, 'desk'), runtime,
-    announcedVersion: '9.9.9', publicKey: release.publicKey,
+    announcedVersion: '1.9.9', publicKey: release.publicKey,
     fetchBuffer: release.fetchBuffer,
     run, reopen: () => reopens.push('reabriu'), waitPid: 0,
   });

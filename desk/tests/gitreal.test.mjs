@@ -177,22 +177,22 @@ test('D1: remoto divergiu (não é ff) → pull recusa, rollback volta a versão
    tag. */
 test('D1/A3: versão anunciada divergente no modo git vira aviso, não sucesso da tag', async () => {
   const {remote, work} = realRepo();
-  const {commit} = pushNext(remote, ['v0.4.1', 'v9.9.9']);
-  const release = signedFor(commit, '9.9.9');
+  const {commit} = pushNext(remote, ['v0.4.1', 'v1.9.9']);
+  const release = signedFor(commit, '1.9.9');
   const runtime = tmp();
   const result = await updater.applyUpdate({
     mode: 'git', rootDir: work, deskDir: path.join(work, 'desk'), runtime,
-    announcedVersion: '9.9.9', publicKey: release.publicKey, fetchBuffer: release.fetchBuffer,
+    announcedVersion: '1.9.9', publicKey: release.publicKey, fetchBuffer: release.fetchBuffer,
     reopen: () => {}, waitPid: 0,
   });
   assert.equal(result.ok, true, 'o pull em si funcionou');
   assert.equal(result.diverged, true, 'a divergência é declarada');
   assert.equal(result.version, '0.4.1', 'a versão instalada é a do clone, não a anunciada');
-  assert.equal(result.announced, '9.9.9');
+  assert.equal(result.announced, '1.9.9');
   const log = read(path.join(runtime, 'desk.log'));
-  assert.match(log, /a versão instalada é v0\.4\.1, não a v9\.9\.9 anunciada/);
-  assert.match(log, /divergente da v9\.9\.9 anunciada/);
-  assert.ok(!/v9\.9\.9 no lugar/.test(log), 'nunca registra "v9.9.9 no lugar" sem conferir');
+  assert.match(log, /a versão instalada é v0\.4\.1, não a v1\.9\.9 anunciada/);
+  assert.match(log, /divergente da v1\.9\.9 anunciada/);
+  assert.ok(!/v1\.9\.9 no lugar/.test(log), 'nunca registra "v1.9.9 no lugar" sem conferir');
 });
 
 /* A2/D1: o setup do Pi local NÃO suja os manifestos versionados (é o estado
