@@ -1,5 +1,5 @@
 // Os instaladores que o site oferece, tirados das Releases do GitHub.
-// A 1.6.0, última versão do app antigo (Electron), fica para sempre como `releases/latest`,
+// A 1.5.4, última versão do app antigo (Electron), fica para sempre como `releases/latest`,
 // e os instaladores dela têm os mesmos nomes dos novos. Por isso o site só aceita a versão 2
 // em diante, escolhe a de maior número (não a primeira da lista nem a marcada como latest) e,
 // sem nenhuma, manda à lista de Releases.

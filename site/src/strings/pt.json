@@ -218,7 +218,7 @@
   "install.mac1": "Baixe o <a href=\"{{dl.mac.href}}\">{{dl.mac.file}}</a>. Precisa de um Mac com Apple Silicon (M1 ou mais novo).",
   "install.mac2": "Abra a imagem e arraste <strong>Summa</strong> para <strong>Aplicativos</strong>.",
   "install.mac3": "Abra a Summa pela pasta Aplicativos.",
-  "install.macNote": "<strong>O macOS não deixa abrir a Summa (“Summa Not Opened”)?</strong> Clique em Concluído, vá a Ajustes do Sistema → Privacidade e Segurança e clique em <strong>Abrir Mesmo Assim</strong>. É uma vez só.",
+  "install.macNote": "<strong>O macOS não deixa abrir a Summa (“O Item Summa Não Foi Aberto”)?</strong> Clique em OK, vá a Ajustes do Sistema → Privacidade e Segurança e clique em <strong>Abrir Mesmo Assim</strong>. É uma vez só.",
   "install.macCapture": "<strong>Para usar o Conferir</strong>, o macOS pede a permissão de Gravação de Tela. A Summa captura só a janela do programa de escrita, e só quando você usa o Conferir. Depois de permitir, reabra a Summa.",
   "install.win1": "Baixe o <a href=\"{{dl.win.href}}\">{{dl.win.file}}</a>.",
   "install.win2": "Abra o arquivo. Não precisa de administrador.",

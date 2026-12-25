@@ -61,7 +61,7 @@ O Xournal++ é opcional. Se ele não for encontrado, indique o `xournalpp.exe` e
 
 Baixe `Summa-X.Y.Z.dmg` (Apple Silicon) na [página de versões](https://github.com/FariaDev/summa/releases), abra a imagem e arraste **Summa** para **Aplicativos**.
 
-O app ainda não é notarizado pela Apple: a primeira abertura pode mostrar **“Summa Not Opened”**. Clique em **Concluído**, abra **Ajustes do Sistema → Privacidade e Segurança** e, na seção **Segurança**, clique em **Abrir Mesmo Assim** (Open Anyway). Confirme a abertura no aviso seguinte e autentique-se como administrador se solicitado.
+O app ainda não é notarizado pela Apple: a primeira abertura pode mostrar **“O Item Summa Não Foi Aberto”**. Clique em **OK**, abra **Ajustes do Sistema → Privacidade e Segurança** e, na seção **Segurança**, clique em **Abrir Mesmo Assim** (Open Anyway). Confirme a abertura no aviso seguinte e autentique-se como administrador se solicitado.
 
 ### Gravação de Tela
 
