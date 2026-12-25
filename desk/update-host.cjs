@@ -15,6 +15,7 @@ const linuxAppImageUpdate=require('./linux-appimage-update.cjs');
 const macosDmgUpdate=require('./macos-dmg-update.cjs');
 const {isMacosRelease}=require('./macos-release.cjs');
 const installerSwitch=require('./installer-switch.cjs');
+const nativeNext=require('./src/native-next.mts');
 const {lockedUpdateError}=require('./update-lock-refusal.cjs');
 const {takeSwitchNote}=require('./installed-app-redirect.cjs');
 const dialogsCore=require('./src/generated/dialogsview.core.js').default;
@@ -210,6 +211,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
   return {ok:true,version:target};
  }
  async function applyWithInstaller({target,installed,file,lock}){
+  if(nativeNext.isNativeVersion(target))return applyNativeSetup({target,file,lock});
   try{
    await installerUpdate.markInstallerPending({cacheFile:updateCacheFile,version:target,from:installed});
    const readyFile=installerUpdate.installerReadyFile({env});
@@ -223,6 +225,18 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
    }
   }finally{updater.releaseLock(lock.file);}
   appendLog('update',`instalador da v${target} conferido e aberto`);
+  setTimeout(()=>app.quit(),400);
+  return {ok:true,version:target};
+ }
+ /* Summa 2: o Setup termina com este app aberto, noutra pasta; só então ele sai. */
+ async function applyNativeSetup({target,file,lock}){
+  try{
+   const exe=await nativeNext.installNativeWindows({file,version:target,env});
+   await nativeNext.openAfterExit({exe,env});
+  }catch(error){
+   throw Error(uiMsg('err.update.installerStart',{error:causeArg(error)}),{cause:error});
+  }finally{updater.releaseLock(lock.file);}
+  appendLog('update',`Summa v${target} instalada; abre quando esta fechar`);
   setTimeout(()=>app.quit(),400);
   return {ok:true,version:target};
  }
@@ -367,6 +381,8 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
      recusa antes do lock, do worker e de qualquer git/rede; reinstalar é o
      caminho, e a pasta de dados não muda. */
   if(oldRepository())throw Error(uiMsg('update.legacyOrigin'));
+  /* Zip e clone atualizam código no lugar; a Summa 2 só chega como app instalado. */
+  if(nativeNext.isNativeVersion(target))throw Error(uiMsg('err.update.nativeNeedsInstaller',{version:target}));
   /* #23: recusa antes de abrir o worker — o app segue aberto e a pessoa lê o
      motivo. Sem origem registrada (bundle antigo) ou com a origem sumida, o
      modo `zip` aplicaria a Release dentro de Contents/Resources. */

@@ -26,6 +26,21 @@ function reopenArgs(app,env=process.env){
  return [...args,app];
 }
 
+/* A Summa 2 (Tauri) não tem `Contents/Resources/app`: a versão dela mora no
+   Info.plist. O major repete `src/native-next.mts` porque este helper roda de
+   uma cópia só com os arquivos de `WORKER_FILES`. */
+function assertDmgApp({next,version,execute}){
+ if(Number(version.split('.')[0])>=2){
+  const found=String(execute('/usr/bin/plutil',['-extract','CFBundleShortVersionString','raw','-o','-',path.join(next,'Contents','Info.plist')])).trim();
+  if(found!==version)throw Error(uiMsg('err.update.nativeVersion',{received:JSON.stringify(found),version:JSON.stringify(version)}));
+  return;
+ }
+ const payload=path.join(next,'Contents','Resources','app');
+ const marker=JSON.parse(fs.readFileSync(path.join(payload,'release-install.json'),'utf8'));
+ const pkg=JSON.parse(fs.readFileSync(path.join(payload,'package.json'),'utf8'));
+ if(marker.kind!=='macos-dmg'||marker.version!==version||pkg.version!==version)throw Error(uiMsg('err.update.dmgVersion',{kind:JSON.stringify(marker.kind),markerVersion:JSON.stringify(marker.version),packageVersion:JSON.stringify(pkg.version),version:JSON.stringify(version)}));
+}
+
 /**
  * Pré-extrai a imagem, espera o app sair e troca as pastas atomicamente.
  * @param {{file:string,app:string,dir:string,pid:number,version:string,lockFile?:string}} input
@@ -54,10 +69,7 @@ async function applyMacosDmg(input,deps={}){
   detachVolume(execute,mount);mount='';
   execute('/usr/bin/xattr',['-dr','com.apple.quarantine',next]);
   execute('/usr/bin/codesign',['--verify','--deep',next]);
-  const payload=path.join(next,'Contents','Resources','app');
-  const marker=JSON.parse(fs.readFileSync(path.join(payload,'release-install.json'),'utf8'));
-  const pkg=JSON.parse(fs.readFileSync(path.join(payload,'package.json'),'utf8'));
-  if(marker.kind!=='macos-dmg'||marker.version!==version||pkg.version!==version)throw Error(uiMsg('err.update.dmgVersion',{kind:JSON.stringify(marker.kind),markerVersion:JSON.stringify(marker.version),packageVersion:JSON.stringify(pkg.version),version:JSON.stringify(version)}));
+  assertDmgApp({next,version,execute});
   if(cancelled())throw Error(uiMsg('err.update.dmgCancelled'));
   fs.writeFileSync(path.join(dir,'ready'),'ready\n');ready=true;
   const deadline=Date.now()+(deps.waitMs??120000);

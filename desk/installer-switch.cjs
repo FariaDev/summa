@@ -11,6 +11,7 @@ const worker=require('./updater-worker.cjs');
 const signature=require('./updater-signature.cjs');
 const windows=require('./windows-installer-update.cjs');
 const linux=require('./linux-appimage-update.cjs');
+const nativeNext=require('./src/native-next.mts');
 const macos=require('./macos-dmg-update.cjs');
 const {reopenArgs}=require('./macos-dmg-worker.cjs');
 const {message,parseMessage}=require('./src/i18n.mjs');
@@ -49,6 +50,12 @@ async function switchWindows(ctx){
  const {file}=await windowsUpdate.prepareInstallerUpdate({version,publicKey,dir:path.join(runtime,'update-installer')});
  ctx.keepPaths();
  await windowsUpdate.markInstallerPending(ctx.pending);
+ if(nativeNext.isNativeVersion(version)){
+  ctx.appPath=await ctx.native.installNativeWindows({file,version,env});
+  await ctx.native.openAfterExit({exe:ctx.appPath,env});
+  await windowsUpdate.clearInstallerPending({cacheFile:ctx.pending.cacheFile});
+  return;
+ }
  const readyFile=windowsUpdate.installerReadyFile({env});
  app.releaseSingleInstanceLock();
  ctx.released=true;
@@ -112,17 +119,17 @@ async function switchMacos(ctx){
 /**
  * Baixa a release assinada e abre o app nativo sem mover os estudos (#187).
  * @param {{target:'exe'|'dmg'|'appimage',installed:string,runtime:string,deskDir:string,configFile:string,config:any,app:any,
- * env?:NodeJS.ProcessEnv,appendLog?:(src:string,line:string)=>void,home?:string,applications?:string,windowsUpdate?:any,linuxUpdate?:any,macosUpdate?:any,run?:Function}} input
+ * env?:NodeJS.ProcessEnv,appendLog?:(src:string,line:string)=>void,home?:string,applications?:string,windowsUpdate?:any,linuxUpdate?:any,macosUpdate?:any,run?:Function,native?:any}} input
  * @returns {Promise<{ok:boolean,version:string}>}
  * @example await switchToInstaller({target,installed,runtime,deskDir,configFile,config,app})
  */
-async function switchToInstaller({target,installed,runtime,deskDir,configFile,config,app,env=process.env,appendLog=()=>{},home=os.homedir(),applications='/Applications',windowsUpdate=windows,linuxUpdate=linux,macosUpdate=macos,run=runFile}){
+async function switchToInstaller({target,installed,runtime,deskDir,configFile,config,app,env=process.env,appendLog=()=>{},home=os.homedir(),applications='/Applications',windowsUpdate=windows,linuxUpdate=linux,macosUpdate=macos,run=runFile,native=nativeNext}){
  const lock=worker.acquireLock(runtime);
  if(!lock.ok)throw lockedUpdateError({lock,appendLog});
  const cacheFile=path.join(runtime,'update.json');
  const announced=readCache(cacheFile)?.release?.version;
  const version=isNewer(announced,installed)?announced:installed;
- const ctx={version,publicKey:'',runtime,env,app,home,applications,windowsUpdate,linuxUpdate,macosUpdate,run,
+ const ctx={version,publicKey:'',runtime,env,app,home,applications,windowsUpdate,linuxUpdate,macosUpdate,run,native,appPath:'',
   pending:{cacheFile,version,from:installed},released:false,created:'',keepPaths:()=>keepStudyPaths({configFile,config,runtime,env})};
  try{
   ctx.publicKey=signature.readUpdatePublicKey(path.join(deskDir,'update-signing-key.pub'));
@@ -139,7 +146,7 @@ async function switchToInstaller({target,installed,runtime,deskDir,configFile,co
  }finally{worker.releaseLock(lock.file);}
  /* Só depois de o app nativo abrir: a cópia de código passa a abri-lo no lugar
     dela. Falhar aqui não desfaz a troca que já aconteceu. */
- try{recordInstalledApp({runtime,deskDir,target,appPath:installedAppPath({target,home,applications,env}),version});}
+ try{recordInstalledApp({runtime,deskDir,target,appPath:ctx.appPath||installedAppPath({target,home,applications,env}),version});}
  catch{/* sem registro, a cópia antiga só continua abrindo como antes */}
  app.quit();
  return {ok:true,version};

@@ -64,7 +64,7 @@ test('propriedade: idade e caminho do lock mudam só o diagnóstico interno (#21
 
 test('update-apply recusado pelo lock escreve a linha no log e não cita o caminho', async () => {
  const runtime = tempDir('mesa-lock-apply');
- updater.writeCache(path.join(runtime, 'update.json'), {release: {at: Date.now(), version: '9.0.0', notes: '', url: ''}});
+ updater.writeCache(path.join(runtime, 'update.json'), {release: {at: Date.now(), version: '1.9.0', notes: '', url: ''}});
  const file = heldLock(runtime, 180_000);
  const logs = [];
  const ipcMain = fakeIpcMain();
