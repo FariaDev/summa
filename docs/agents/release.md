@@ -211,6 +211,14 @@ o bundle no macOS e reabre. Comportamento real, por modo:
   fecha não é percebido. Linux e macOS guardam `Summa 1.5.4 (anterior)` ao lado; no
   Windows a antiga fica no disco e `native-app.json`, no runtime, a faz abrir a 2
   (`SUMMA_NO_REDIRECT=1` desliga). `applyUpdate` recusa qualquer 2.x em zip e clone.
+  A 2 avisa que abriu gravando o arquivo de `SUMMA_APPIMAGE_READY_FILE` (Linux) ou
+  `SUMMA_READY_FILE` (Windows). A cada abertura a antiga anota em
+  `runtime-em-uso.json`, ao lado do `config.json`, onde estão os estudos, para a 2
+  achar os de um zip que nunca salvou a configuração.
+  **Ensaio:** Actions → `Ensaio da passagem para a Summa 2`, com o número de uma
+  execução dos instaladores do Experimentos. Ele instala as versões reais no
+  Windows, Linux e macOS, com chave descartável e servidor local; rode-o quando
+  mudar qualquer lado da passagem. As fotos saem no log, em base64 (`FOTO`).
 - **Windows por clone (#181, só para quem desenvolve)**: `npm run install-app` copia o Electron e o
   mesmo payload do `.app` para `%LOCALAPPDATA%\Programs\Summa`
   (`resources\app`). O `install-source.json` no payload deixa o updater em modo

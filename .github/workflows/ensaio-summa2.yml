@@ -18,18 +18,12 @@ on:
       execucao:
         description: Número da execução do Experimentos com os instaladores da 2
         required: true
-  # PROVISORIO: o disparo manual só existe depois que este arquivo chega à main.
-  push:
-    branches: [claude/project-thread-nge8qf]
-    paths:
-      - .github/workflows/ensaio-summa2.yml
-      - desk/scripts/native-passage-*.mts
 
 permissions:
   contents: read
 
 env:
-  EXECUCAO: ${{ inputs.execucao || '51823935166' }}
+  EXECUCAO: ${{ inputs.execucao }}
 
 jobs:
   passagem:
