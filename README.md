@@ -29,7 +29,7 @@ Grátis, código aberto (GPL-3.0), sem conta na nuvem e sem telemetria. O nome �
 
 ## Instalar
 
-Baixe o instalador na [página de versões](https://github.com/FariaDev/summa/releases/latest). Não precisa de Node, npm nem terminal.
+Baixe o instalador no [site](https://fariadev.github.io/summa/) ou na [página de versões](https://github.com/FariaDev/summa/releases), na versão 2 mais recente. Não precisa de Node, npm nem terminal.
 
 - **macOS** (Apple Silicon): abra `Summa-X.Y.Z.dmg` e arraste **Summa** para **Aplicativos**.
 - **Windows**: abra `Summa-Setup-X.Y.Z.exe`. Não precisa de administrador. Se faltar o Microsoft Edge WebView2, o instalador baixa.
@@ -64,7 +64,7 @@ chmod +x ~/Applications/Summa-*.AppImage
 ~/Applications/Summa-*.AppImage
 ```
 
-Sem FUSE, abra com `--appimage-extract-and-run`. Os estudos ficam fora do AppImage, na pasta de dados do usuário. A atualização pelo Sobre substitui o mesmo arquivo, então a pasta precisa ser gravável, sem sudo. No Linux, o Conferir funciona só com o [Ambitus](https://github.com/FariaDev/ambitus).
+Ao abrir, a Summa cria a entrada do menu e o ícone; se mover o arquivo, abra-o de novo para atualizar o atalho. Sem FUSE, abra com `--appimage-extract-and-run`. Os estudos ficam fora do AppImage, na pasta de dados do usuário. A atualização pelo Sobre substitui o mesmo arquivo, então a pasta precisa ser gravável, sem sudo. No Linux, o Conferir funciona só com o [Ambitus](https://github.com/FariaDev/ambitus).
 
 ## O que tem
 

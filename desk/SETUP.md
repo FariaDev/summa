@@ -51,7 +51,7 @@ A aba GeoGebra usa a versão da web e precisa de internet. Para usar sem rede, r
 
 ### Instalar
 
-Baixe `Summa-Setup-X.Y.Z.exe` na [página de versões](https://github.com/FariaDev/summa/releases/latest) e abra o arquivo. Não precisa de administrador. Se faltar o Microsoft Edge WebView2, o instalador baixa. Como ele ainda não tem certificado de assinatura, o Windows pode avisar na primeira vez: clique em **Mais informações** e **Executar assim mesmo**.
+Baixe `Summa-Setup-X.Y.Z.exe` na [página de versões](https://github.com/FariaDev/summa/releases) e abra o arquivo. Não precisa de administrador. Se faltar o Microsoft Edge WebView2, o instalador baixa. Como ele ainda não tem certificado de assinatura, o Windows pode avisar na primeira vez: clique em **Mais informações** e **Executar assim mesmo**.
 
 O Xournal++ é opcional. Se ele não for encontrado, indique o `xournalpp.exe` em **Configurações → Escrita à mão**. O **Conferir** (Ctrl+Shift+C) captura a janela do programa de escrita, que precisa estar aberto e não minimizado.
 
@@ -59,7 +59,7 @@ O Xournal++ é opcional. Se ele não for encontrado, indique o `xournalpp.exe` e
 
 ### Instalador DMG
 
-Baixe `Summa-X.Y.Z.dmg` (Apple Silicon) na [página de versões](https://github.com/FariaDev/summa/releases/latest), abra a imagem e arraste **Summa** para **Aplicativos**.
+Baixe `Summa-X.Y.Z.dmg` (Apple Silicon) na [página de versões](https://github.com/FariaDev/summa/releases), abra a imagem e arraste **Summa** para **Aplicativos**.
 
 O app ainda não é notarizado pela Apple: a primeira abertura pode mostrar **“Summa Not Opened”**. Clique em **Concluído**, abra **Ajustes do Sistema → Privacidade e Segurança** e, na seção **Segurança**, clique em **Abrir Mesmo Assim** (Open Anyway). Confirme a abertura no aviso seguinte e autentique-se como administrador se solicitado.
 
@@ -79,14 +79,15 @@ O **Conferir** precisa da permissão em **Ajustes do Sistema → Privacidade e S
 
 ## Linux (AppImage x86_64)
 
-No Ubuntu 22.04 ou mais novo, instale antes o `libfuse2` (ou `libfuse2t64` nas versões recentes). Baixe `Summa-X.Y.Z-x86_64.AppImage` nos arquivos da [Release](https://github.com/FariaDev/summa/releases/latest), guarde em `~/Applications` e execute no terminal:
+No Ubuntu 22.04 ou mais novo, instale antes o `libfuse2` (ou `libfuse2t64` nas versões recentes). Baixe `Summa-X.Y.Z-x86_64.AppImage` nos arquivos da [Release](https://github.com/FariaDev/summa/releases), guarde em `~/Applications` e execute no terminal:
 
 ```sh
 chmod +x ~/Applications/Summa-*.AppImage
 ~/Applications/Summa-*.AppImage
 ```
 
-Não precisa de Node nem npm. Se o FUSE não estiver disponível, abra com
+Não precisa de Node nem npm. Ao abrir, a Summa cria a entrada do menu e o ícone;
+se mover o arquivo, abra-o de novo para atualizar o atalho. Se o FUSE não estiver disponível, abra com
 `~/Applications/Summa-X.Y.Z-x86_64.AppImage --appimage-extract-and-run`.
 Os estudos ficam fora do AppImage, na pasta de dados do usuário. A atualização
 substitui o mesmo arquivo, então a pasta precisa ser gravável, sem sudo.

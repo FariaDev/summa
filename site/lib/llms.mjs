@@ -49,7 +49,7 @@ function linhasDeDownload(strings, downloads, releasesPage) {
  * // → '# Summa\n\n> Resumo\n\nBase URL: https://x/\n\n…'
  */
 export function llmsTxt({strings, downloads, baseUrl, readme, releasesPage}) {
-  const repo = releasesPage.replace(/\/releases\/latest$/, '');
+  const repo = releasesPage.replace(/\/releases$/, '');
   const secao = (titulo, linhas) => [`## ${titulo}`, '', ...linhas, ''];
   const linhas = [
     '# Summa',

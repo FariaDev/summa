@@ -30,8 +30,10 @@ exemplo `npx serve site/dist`.
 - Estilo: `src/assets/style.css`. As fontes são servidas daqui; a página não chama outro servidor.
 - Imagens de compartilhamento (`social-preview*.png`): refaça quando o título mudar.
 - Downloads: `lib/downloads.mjs` procura `Summa-X.Y.Z.dmg`, `Summa-Setup-X.Y.Z.exe` e
-  `Summa-X.Y.Z-x86_64.AppImage` na Release mais nova que tiver cada um
-  (nomes do `docs/agents/release.md`). Sem nenhum, o botão leva à página de Releases.
+  `Summa-X.Y.Z-x86_64.AppImage` nas Releases publicadas e fica com a maior versão de 2 em diante
+  (a 1.x é o app antigo, e a 1.6.0 fica como `releases/latest`). Sem nenhuma, o botão leva à
+  lista de Releases. A escolha é feita no build, porque o navegador não lê os arquivos anexados
+  a uma Release (sem CORS). Se a API falhar, o build falha e o site publicado fica como está.
 - `llms.txt` (PT na raiz, EN em `en/`), `robots.txt` e `sitemap.xml`: o build gera os três
   das mesmas fontes (`lib/llms.mjs` usa as strings e os downloads escolhidos); o Pages não gera nenhum.
 - Conectar (`connect.*` nos strings) repete o login do app: `setup.tutor.*` e

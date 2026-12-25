@@ -35,7 +35,7 @@ await comSite(async ({browser, base, check}) => {
     const botao = (nome) => page.getByRole('button', {name: nome, exact: true});
     const visiveis = () => page.locator('#conv').innerText();
     ok(await page.locator('#baixar').innerText() === `${t['js.downloadFor']} Windows`, 'o botão do topo traz o sistema de quem visita');
-    ok((await page.locator('#baixar').getAttribute('href')).endsWith('Summa-Setup-1.3.9.exe'), 'e baixa o instalador dele');
+    ok((await page.locator('#baixar').getAttribute('href')).endsWith('Summa-Setup-2.0.0.exe'), 'e baixa o instalador dele');
     for (const mat of ['calc', 'fis', 'alg']) {
       await page.locator('#demo').evaluate((el) => el.scrollIntoView({block: 'end', behavior: 'instant'}));
       await page.locator(`[data-mt=${mat}]`).click();

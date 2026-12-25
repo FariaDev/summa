@@ -15,7 +15,7 @@ import {llmsTxt} from './lib/llms.mjs';
 import {ESTREITA, LARGA, curva, curvaDoRodape, graficoDeG} from './src/assets/js/curva.js';
 
 const SITE_URL = 'https://fariadev.github.io/summa/';
-const API = 'https://api.github.com/repos/FariaDev/summa/releases?per_page=30';
+const API = 'https://api.github.com/repos/FariaDev/summa/releases?per_page=100';
 const here = dirname(fileURLToPath(import.meta.url));
 
 const LANGS = [
@@ -124,5 +124,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (item) console.log(`${os}: ${item.file}`);
     else console.warn(`aviso: nenhuma Release tem o instalador de ${os}; o link vai para ${RELEASES_PAGE}`);
   }
-  console.log(`site em ${args.out} (última Release: ${downloads.latest || 'nenhuma'})`);
+  console.log(`site em ${args.out} (versão nova mais recente: ${downloads.latest || 'nenhuma'})`);
 }

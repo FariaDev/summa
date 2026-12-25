@@ -29,7 +29,7 @@ Free, open source (GPL-3.0), with no cloud account and no telemetry. The name is
 
 ## Install
 
-Download the installer from the [releases page](https://github.com/FariaDev/summa/releases/latest). No Node, npm or terminal needed.
+Download the installer from the [website](https://fariadev.github.io/summa/en/) or from the [releases page](https://github.com/FariaDev/summa/releases), picking the latest 2.x version. No Node, npm or terminal needed.
 
 - **macOS** (Apple Silicon): open `Summa-X.Y.Z.dmg` and drag **Summa** to **Applications**.
 - **Windows**: open `Summa-Setup-X.Y.Z.exe`. No administrator needed. If Microsoft Edge WebView2 is missing, the installer downloads it.
@@ -64,7 +64,7 @@ chmod +x ~/Applications/Summa-*.AppImage
 ~/Applications/Summa-*.AppImage
 ```
 
-Without FUSE, open it with `--appimage-extract-and-run`. Your studies live outside the AppImage, in the user data folder. Updating from About replaces the same file, so its folder must be writable without sudo. On Linux, Check works only with [Ambitus](https://github.com/FariaDev/ambitus).
+On launch, Summa creates its menu entry and icon; if you move the file, open it again to update the shortcut. Without FUSE, open it with `--appimage-extract-and-run`. Your studies live outside the AppImage, in the user data folder. Updating from About replaces the same file, so its folder must be writable without sudo. On Linux, Check works only with [Ambitus](https://github.com/FariaDev/ambitus).
 
 ## What it does
 

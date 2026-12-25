@@ -224,7 +224,7 @@
   "install.win2": "Abra o arquivo. Não precisa de administrador.",
   "install.winNote": "<strong>“O Windows protegeu o computador”?</strong> Clique em <strong>Mais informações</strong> e em <strong>Executar assim mesmo</strong>. É uma vez só.",
   "install.linux1": "Baixe o <a href=\"{{dl.linux.href}}\">{{dl.linux.file}}</a> (x86_64) para a pasta <code>~/Applications</code>.",
-  "install.linux2": "No terminal, dê permissão para executar e abra com os comandos abaixo.",
+  "install.linux2": "No terminal, dê permissão para executar e abra com os comandos abaixo. O atalho do menu aparece sozinho.",
   "install.linux3": "Para o Conferir, instale também o <a href=\"https://github.com/FariaDev/ambitus\">Ambitus</a>, a versão do Xournal++ que manda a página para a Summa.",
   "install.linuxNote": "<strong>Ubuntu 22.04 ou mais novo?</strong> Instale antes o <code>libfuse2</code> (nas versões recentes, <code>libfuse2t64</code>).",
   "install.copied": "Copiado",

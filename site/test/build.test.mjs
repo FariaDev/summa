@@ -19,15 +19,19 @@ const releases = JSON.parse(await readFile(fixture, 'utf8'));
 
 test('cada sistema pega o instalador da Release publicada mais nova que o tem', () => {
   const got = pickDownloads(releases);
-  assert.equal(got.latest, 'v1.4.0', 'a pré-release não conta como a última');
-  assert.deepEqual(got.mac, {version: '1.4.0', file: 'Summa-1.4.0.dmg', url: 'https://example.test/Summa-1.4.0.dmg'});
-  assert.equal(got.win.file, 'Summa-Setup-1.3.9.exe', 'o Windows volta para a Release que tem o .exe');
-  assert.equal(got.linux.file, 'Summa-1.4.0-x86_64.AppImage');
+  assert.equal(got.latest, 'v2.1.0', 'vale a maior versão 2, não a primeira da lista');
+  assert.deepEqual(got.mac, {version: '2.1.0', file: 'Summa-2.1.0.dmg', url: 'https://example.test/Summa-2.1.0.dmg'});
+  assert.equal(got.win.file, 'Summa-Setup-2.0.0.exe', 'o Windows volta para a Release 2 que tem o .exe');
+  assert.equal(got.linux.file, 'Summa-2.1.0-x86_64.AppImage');
 });
 
-test('Releases só com o zip do atualizador (até a v1.3.3) não dão instalador', () => {
-  const got = pickDownloads([releases.at(-1)]);
-  assert.deepEqual(got, {latest: 'v1.3.3', mac: null, win: null, linux: null});
+test('a versão antiga (1.x) nunca é oferecida, mesmo marcada como latest', () => {
+  const antigas = releases.filter((release) => release.tag_name.startsWith('v1.'));
+  assert.deepEqual(pickDownloads(antigas), {latest: '', mac: null, win: null, linux: null});
+});
+
+test('sem a lista do GitHub ou sem versão nova, o botão vai à lista de Releases, não à latest', () => {
+  assert.equal(RELEASES_PAGE, 'https://github.com/FariaDev/summa/releases');
 });
 
 test('pickDownloads recusa o que não é a lista da API', () => {
@@ -50,7 +54,7 @@ test('downloadStrings cai na página de Releases quando falta o instalador', () 
   assert.equal(got['dl.mac.href'], RELEASES_PAGE);
   assert.equal(got['dl.linux.file'], 'o AppImage');
   const full = downloadStrings(pickDownloads(releases), strings, RELEASES_PAGE);
-  assert.equal(full['dl.win.file'], '<b>Summa-Setup-1.3.9.exe</b>');
+  assert.equal(full['dl.win.file'], '<b>Summa-Setup-2.0.0.exe</b>');
 });
 
 test('o JSON embutido não fecha o <script> antes da hora', () => {
@@ -76,7 +80,7 @@ test('build monta as páginas PT e EN, com os links das Releases', () => comBuil
   assert.match(en, /<html lang="en">/);
   assert.match(pt, /href="assets\/style\.css"/);
   assert.match(en, /href="\.\.\/assets\/style\.css"/);
-  assert.match(pt, /href="https:\/\/example\.test\/Summa-1\.4\.0\.dmg"><b>Summa-1\.4\.0\.dmg<\/b>/);
+  assert.match(pt, /href="https:\/\/example\.test\/Summa-2\.1\.0\.dmg"><b>Summa-2\.1\.0\.dmg<\/b>/);
   assert.match(en, /<link rel="canonical" href="https:\/\/fariadev\.github\.io\/summa\/en\/">/);
   assert.ok(!/\{\{|undefined|NaN/.test(pt + en), 'nenhuma chave sobra e nenhuma conta dá em nada');
   await stat(join(out, '.nojekyll'));
@@ -164,9 +168,9 @@ test('llms.txt (PT e EN), robots.txt e sitemap.xml gerados das strings e das Rel
     assert.ok(llmsPt.startsWith('# Summa\n\n> '), 'título e resumo abrem o arquivo');
     assert.ok(llmsPt.includes(`> ${pt['meta.description']}`), 'o resumo é a meta.description do PT');
     assert.ok(llmsEn.includes(`> ${en['meta.description']}`), 'o resumo EN vem da meta.description do EN');
-    assert.ok(llmsPt.includes('[Summa-1.4.0.dmg](https://example.test/Summa-1.4.0.dmg)'), 'download do macOS da fixture, com a versão');
-    assert.ok(llmsPt.includes('[Summa-Setup-1.3.9.exe](https://example.test/Summa-Setup-1.3.9.exe)'), 'download do Windows volta para a Release que o tem');
-    assert.ok(llmsPt.includes('[Summa-1.4.0-x86_64.AppImage](https://example.test/Summa-1.4.0-x86_64.AppImage)'), 'download do Linux da fixture');
+    assert.ok(llmsPt.includes('[Summa-2.1.0.dmg](https://example.test/Summa-2.1.0.dmg)'), 'download do macOS da fixture, com a versão');
+    assert.ok(llmsPt.includes('[Summa-Setup-2.0.0.exe](https://example.test/Summa-Setup-2.0.0.exe)'), 'download do Windows volta para a Release que o tem');
+    assert.ok(llmsPt.includes('[Summa-2.1.0-x86_64.AppImage](https://example.test/Summa-2.1.0-x86_64.AppImage)'), 'download do Linux da fixture');
     assert.match(llmsPt, /^Base URL: https:\/\/fariadev\.github\.io\/summa\/$/m, 'Base URL da raiz');
     assert.match(llmsEn, /^Base URL: https:\/\/fariadev\.github\.io\/summa\/en\/$/m, 'Base URL do inglês');
     for (const [nome, texto] of [['PT', llmsPt], ['EN', llmsEn]]) {
@@ -176,7 +180,7 @@ test('llms.txt (PT e EN), robots.txt e sitemap.xml gerados das strings e das Rel
     }
     for (const url of [
       'https://github.com/FariaDev/summa',
-      'https://github.com/FariaDev/summa/releases/latest',
+      'https://github.com/FariaDev/summa/releases',
       'https://github.com/FariaDev/summa/blob/main/README.md',
       'https://github.com/FariaDev/summa/blob/main/CHANGELOG.md',
     ]) assert.ok(llmsPt.includes(`](${url})`), `link presente: ${url}`);
