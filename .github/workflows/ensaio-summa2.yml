@@ -1,0 +1,120 @@
+name: Ensaio da passagem para a Summa 2
+
+# Faz a passagem de verdade nos três sistemas: instala a Summa antiga, cria
+# estudos inventados, escreve no chat, clica em Atualizar e procura tudo na
+# Summa 2; depois derruba a 2 na primeira abertura e espera a antiga voltar.
+# Os casos estão em desk/scripts/native-passage-rehearsal.mts.
+#
+# A 1.6.0 é construída deste commit; a 2 vem de uma execução do workflow
+# `summa-nativo-tauri-instaladores` do repositório Experimentos. Nenhuma release,
+# tag ou segredo: a chave de assinatura nasce e morre em cada caso, e as
+# "releases" saem de um servidor local.
+#
+# Não prova: o aviso do sistema na primeira abertura de um app baixado pelo
+# navegador, Windows sem WebView2, nem nome de usuário com acento.
+on:
+  workflow_dispatch:
+    inputs:
+      execucao:
+        description: Número da execução do Experimentos com os instaladores da 2
+        required: true
+  # PROVISORIO: o disparo manual só existe depois que este arquivo chega à main.
+  push:
+    branches: [claude/project-thread-nge8qf]
+    paths:
+      - .github/workflows/ensaio-summa2.yml
+      - desk/scripts/native-passage-*.mts
+
+permissions:
+  contents: read
+
+env:
+  EXECUCAO: ${{ inputs.execucao || '51819643241' }}
+
+jobs:
+  passagem:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {sistema: windows, runs-on: windows-latest}
+          - {sistema: linux, runs-on: ubuntu-26.04}
+          - {sistema: macos, runs-on: macos-latest}
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: desk
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: desk/package-lock.json
+
+      - name: Instaladores da Summa 2 e da 1.5.3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/baixado" "$RUNNER_TEMP/instaladores"
+          gh run download "$EXECUCAO" --repo FariaDev/Experimentos --name "summa-nativo-tauri-${{ matrix.sistema }}" --dir "$RUNNER_TEMP/baixado"
+          find "$RUNNER_TEMP/baixado" -type f \( -name 'Summa-2.0.0.dmg' -o -name 'Summa-Setup-2.0.0.exe' -o -name 'Summa-2.0.0-x86_64.AppImage' \) -exec cp {} "$RUNNER_TEMP/instaladores/" \;
+          case "${{ matrix.sistema }}" in
+            windows) antigo=Summa-Setup-1.5.3.exe ;;
+            macos) antigo=Summa-1.5.3.dmg ;;
+            linux) antigo=Summa-1.5.3-x86_64.AppImage ;;
+          esac
+          gh release download v1.5.3 --repo FariaDev/summa --pattern "$antigo" --dir "$RUNNER_TEMP/instaladores"
+
+      - name: npm ci
+        run: |
+          npm ci --no-audit --no-fund
+          node node_modules/electron/install.js
+
+      - name: Dependências do Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfuse2t64 xvfb x11-utils imagemagick libgtk-3-0t64 libnss3 libasound2t64
+          curl -fL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/appimagetool"
+          chmod +x "$RUNNER_TEMP/appimagetool"
+
+      - name: Construir a 1.6.0
+        run: |
+          case "$RUNNER_OS" in
+            Windows)
+              [ -f '/c/Program Files (x86)/NSIS/makensis.exe' ] || choco install nsis -y --no-progress
+              MAKENSIS='C:\Program Files (x86)\NSIS\makensis.exe' npm run installer:windows -- --out "$RUNNER_TEMP\\instaladores" ;;
+            macOS) npm run installer:macos -- --out "$RUNNER_TEMP/instaladores" ;;
+            Linux) APPIMAGETOOL="$RUNNER_TEMP/appimagetool" npm run appimage:linux -- --out "$RUNNER_TEMP/instaladores" ;;
+          esac
+          ls -l "$RUNNER_TEMP/instaladores"
+
+      # Sem `.git`, como quem baixou o zip.
+      - name: Cópia de código
+        run: |
+          mkdir -p "$RUNNER_TEMP/zip/summa"
+          cp -R . "$RUNNER_TEMP/zip/summa/desk"
+          rm -rf "$RUNNER_TEMP/zip/summa/desk/.runtime"
+          if [ "$RUNNER_OS" = Linux ]; then
+            echo "ENSAIO=xvfb-run -a -s '-screen 0 1600x1020x24' node" >> "$GITHUB_ENV"
+          else
+            echo "ENSAIO=node" >> "$GITHUB_ENV"
+          fi
+
+      - name: 1.5.3 → 1.6.0 → Summa 2
+        run: eval "$ENSAIO scripts/native-passage-rehearsal.mts passa --from 1.5.3 --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
+
+      - name: A Summa 2 cai na primeira abertura e a 1.6.0 volta
+        if: ${{ !cancelled() }}
+        run: eval "$ENSAIO scripts/native-passage-rehearsal.mts volta --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
+
+      - name: Zip troca para o instalador da Summa 2
+        if: ${{ !cancelled() }}
+        run: eval "$ENSAIO scripts/native-passage-rehearsal.mts codigo --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
+
+      - name: Zip que nunca salvou a config e Summa 2 instalada à mão
+        if: ${{ !cancelled() }}
+        run: eval "$ENSAIO scripts/native-passage-rehearsal.mts mao --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
