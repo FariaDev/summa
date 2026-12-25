@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {execFileSync, spawn} from 'node:child_process';
+import {execFileSync, spawn, spawnSync} from 'node:child_process';
 
 export type Proc = {pid: number, exe: string};
 export type Program = {cmd: string, args: string[]};
@@ -108,6 +108,13 @@ export function brokenDmg(dmg: string, out: string): string {
   run('/usr/bin/codesign', ['--verify', '--deep', app]);
   run('/usr/bin/hdiutil', ['create', '-volname', 'Summa', '-srcfolder', stage, '-ov', '-format', 'UDZO', out]);
   return out;
+}
+
+/** O que o programa escreve em 20 s: o motivo de uma abertura que falhou. */
+export function outputOf(file: string): string {
+  fs.chmodSync(file, 0o755);
+  const {stdout, stderr, status, signal} = spawnSync(file, [], {encoding: 'utf8', timeout: 20000});
+  return `saída ${status ?? signal}\n${stdout}${stderr}`.slice(-6000);
 }
 
 export function start({cmd, args}: Program, env: NodeJS.ProcessEnv = process.env): void {

@@ -19,7 +19,7 @@ import {createRequire} from 'node:module';
 import {_electron as electron} from '@playwright/test';
 import type {ElectronApplication, Page} from '@playwright/test';
 import {answerNativeUpdateConfirm, waitForEnsaio} from './update-rehearsal-shared.mts';
-import {brokenDmg, crashWhenCopied, desktopEntry, install, isNewApp, isOldApp, keptApp, kill, photo, processes, sleep, start, uninstallOldWindows, windowsOwner, wipe} from './native-passage-machine.mts';
+import {brokenDmg, crashWhenCopied, desktopEntry, install, isNewApp, isOldApp, keptApp, kill, outputOf, photo, processes, sleep, start, uninstallOldWindows, windowsOwner, wipe} from './native-passage-machine.mts';
 import type {Program} from './native-passage-machine.mts';
 
 const require = createRequire(import.meta.url);
@@ -150,7 +150,8 @@ async function clickUpdate(app: ElectronApplication, page: Page, target: string)
   await exited(app);
 }
 
-const draftIn = (runtime: string) => readJson(path.join(runtime, 'desk.json'))?.draft;
+/* Na Summa 2 o `desk.json` se chama `estado.json`. */
+const draftIn = (dir: string) => readJson(path.join(dir, dir === NEW_DATA ? 'estado.json' : 'desk.json'))?.draft;
 
 async function draftOnScreen(): Promise<string> {
   if (process.platform !== 'win32') return '';
@@ -304,6 +305,7 @@ async function main(): Promise<void> {
   } catch (error) {
     console.error(`ensaio: FALHOU ${scenario}: ${(error as Error).stack}`);
     photo(`${process.platform}-${scenario}-falha`, WORK);
+    if (process.platform === 'linux' && !newRunning().length) console.error(`a Summa 2 aberta sozinha:\n${outputOf(path.join(ASSETS, nativeAsset(NEW)))}`);
     console.error(JSON.stringify(processes().filter(proc => /summa|electron/i.test(proc.exe))));
     for (const runtime of [path.join(OLD_DATA, 'runtime'), path.join(SOURCE, '.runtime'), NEW_DATA]) {
       try { console.error(`${runtime}\n${fs.readFileSync(path.join(runtime, 'desk.log'), 'utf8').split('\n').slice(-25).join('\n')}`); } catch { /* sem log */ }

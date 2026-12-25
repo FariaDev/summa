@@ -29,7 +29,7 @@ permissions:
   contents: read
 
 env:
-  EXECUCAO: ${{ inputs.execucao || '51819643241' }}
+  EXECUCAO: ${{ inputs.execucao || '51823935166' }}
 
 jobs:
   passagem:
@@ -39,6 +39,7 @@ jobs:
         include:
           - {sistema: windows, runs-on: windows-latest}
           - {sistema: linux, runs-on: ubuntu-26.04}
+          - {sistema: linux, runs-on: ubuntu-24.04}
           - {sistema: macos, runs-on: macos-latest}
     runs-on: ${{ matrix.runs-on }}
     timeout-minutes: 60
