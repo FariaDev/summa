@@ -1,0 +1,27 @@
+name: Sonda PowerShell
+on:
+  push:
+    branches: [claude/project-thread-nge8qf]
+    paths: [.github/workflows/sonda-powershell.yml]
+permissions: {contents: read}
+jobs:
+  sonda:
+    runs-on: windows-latest
+    steps:
+      - shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/s.cjs" <<'J'
+          const {spawn}=require('node:child_process');const [v,out]=process.argv.slice(2);
+          const inner=`Start-Sleep 3; Set-Content -LiteralPath $env:OUT -Value ok`;
+          const env={...process.env,OUT:out};
+          const base=['-NoProfile','-NonInteractive'];
+          if(v==='A')spawn('powershell.exe',[...base,'-WindowStyle','Hidden','-Command',inner],{detached:true,stdio:'ignore',windowsHide:true,env}).unref();
+          if(v==='B')spawn('powershell.exe',[...base,'-Command',inner],{detached:true,stdio:'ignore',windowsHide:true,env}).unref();
+          if(v==='C'){env.INNER=inner;const c=spawn('powershell.exe',[...base,'-Command',"Start-Process -FilePath powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile -NonInteractive -Command Invoke-Expression $env:INNER'"],{stdio:'ignore',windowsHide:true,env});c.on('exit',code=>console.log('C launcher',code));}
+          if(v==='D')spawn('powershell.exe',[...base,'-Command',inner],{detached:true,stdio:'ignore',windowsHide:false,env}).unref();
+          if(v==='E')spawn('powershell.exe',[...base,'-Command',inner],{stdio:'ignore',windowsHide:true,env}).unref();
+          const c=v==='A'||v==='B'?null:null;
+          J
+          cd "$RUNNER_TEMP"
+          for v in A B C D E; do node s.cjs $v "$RUNNER_TEMP\\$v.txt"; done
+          sleep 25; ls *.txt || true
