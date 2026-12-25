@@ -223,7 +223,7 @@
 <section class="fila inv">
  <div><h2>{{features.ask}}</h2><p>{{features.askText}}</p></div>
  <div class="pn"><div class="cart liv" id="trechos"><p>{{ask.text}}</p>
-  <div class="pilha">
+  <div class="pilha" aria-live="polite">
    <div class="resp" aria-hidden="true"><b>{{ask.q1}}</b><p>{{ask.a1}}</p></div>
    <div class="resp on" aria-hidden="false"><b>{{ask.q2}}</b><p>{{ask.a2}}</p></div>
    <div class="resp" aria-hidden="true"><b>{{ask.q3}}</b><p>{{ask.a3}}</p></div>
@@ -307,6 +307,7 @@
      <div class="painel" role="tabpanel" data-tab="mac">
       <ol><li><span>{{install.mac1}}</span></li><li><span>{{install.mac2}}</span></li><li><span>{{install.mac3}}</span></li></ol>
       <p class="nota">{{install.macNote}}</p>
+      <p class="nota">{{install.macCapture}}</p>
      </div>
      <div class="painel" role="tabpanel" data-tab="win" hidden>
       <ol><li><span>{{install.win1}}</span></li><li><span>{{install.win2}}</span></li></ol>
@@ -316,6 +317,7 @@
       <ol><li><span>{{install.linux1}}</span></li><li><span>{{install.linux2}}</span></li><li><span>{{install.linux3}}</span></li></ol>
       <div class="cod"><pre>chmod +x ~/Applications/Summa-*.AppImage
 ~/Applications/Summa-*.AppImage</pre><button class="copia" data-copiado="{{install.copied}}">{{install.copy}}</button></div>
+      <p class="nota">{{install.linuxNote}}</p>
      </div>
      <p class="notas-versao" id="versao" hidden></p>
  </div>

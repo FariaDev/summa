@@ -83,6 +83,9 @@ function ligaBaixar(escolheSistema) {
     $('use', botao).setAttribute('href', '#i-envia');
     botao.setAttribute('role', 'button');
     botao.addEventListener('click', (/** @type {Event} */ e) => { e.preventDefault(); mandaEndereco(rotulo); });
+    // Link com papel de botão precisa responder ao Espaço; o Enter o link já trata.
+    botao.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => { if (e.key === ' ') e.preventDefault(); });
+    botao.addEventListener('keyup', (/** @type {KeyboardEvent} */ e) => { if (e.key === ' ') botao.click(); });
     return;
   }
   const baixaveis = JSON.parse($('#downloads').textContent), item = baixaveis[sistema];
@@ -109,6 +112,17 @@ function ligaCopia() {
   }
 }
 
+/**
+ * No celular os leitores somem (style.css, 820px) e a citação não tem para onde levar:
+ * ela sai também do Tab e deixa de ser anunciada como botão ativo.
+ */
+function ligaCitacoes() {
+  const estreita = matchMedia('(max-width:820px)');
+  const poe = () => { for (const b of $$('.conv .cit')) b.disabled = estreita.matches; };
+  estreita.addEventListener('change', poe);
+  poe();
+}
+
 /** Liga a página em volta da demonstração. */
 export function ligaPagina() {
   ligaTema();
@@ -116,4 +130,5 @@ export function ligaPagina() {
   ligaAbas('conectar');
   ligaBaixar(ligaAbas('instalar'));
   ligaCopia();
+  ligaCitacoes();
 }

@@ -9,7 +9,7 @@
 
 # Summa
 
-Estude com seus PDFs e um tutor que lê o que você escreve. A Summa é um app local (Electron) para macOS, Windows e Linux: a lista e o formulário ficam abertos lado a lado, o tutor cita a página do seu material, e a resolução continua à mão no [Xournal++](https://xournalpp.github.io/), no Ambitus (a versão dele feita para a Summa), noutro programa de escrita ou no papel. A Summa não tem canvas de tinta e nunca altera os seus PDFs.
+Estude com seus PDFs e um tutor que lê o que você escreve. A Summa é um app local para macOS, Windows e Linux: a lista e o formulário ficam abertos lado a lado, o tutor cita a página do seu material, e a resolução continua à mão no [Xournal++](https://xournalpp.github.io/), no Ambitus (a versão dele feita para a Summa), noutro programa de escrita ou no papel. A Summa não tem canvas de tinta e nunca altera os seus PDFs.
 
 ```
 Summa                                   Xournal++, Ambitus ou papel
@@ -32,10 +32,10 @@ Grátis, código aberto (GPL-3.0), sem conta na nuvem e sem telemetria. O nome �
 Baixe o instalador na [página de versões](https://github.com/FariaDev/summa/releases/latest). Não precisa de Node, npm nem terminal.
 
 - **macOS** (Apple Silicon): abra `Summa-X.Y.Z.dmg` e arraste **Summa** para **Aplicativos**.
-- **Windows**: abra `Summa-Setup-X.Y.Z.exe`. Não precisa de administrador. Se faltar o Microsoft Visual C++ Redistributable x64, a Summa mostra o link.
+- **Windows**: abra `Summa-Setup-X.Y.Z.exe`. Não precisa de administrador. Se faltar o Microsoft Edge WebView2, o instalador baixa.
 - **Linux** (x86_64): veja [Linux (AppImage)](#linux-appimage).
 
-Depois, as atualizações chegam assinadas por **Sobre → Atualizar e reiniciar**.
+Depois, as atualizações chegam assinadas em **Configurações → Sobre → Atualizar e reiniciar**.
 
 ### Primeira abertura
 
@@ -53,18 +53,18 @@ Até o macOS 14, também funciona clicar com o botão direito em **Summa** e esc
 
 Na primeira abertura, a Summa abre em tela cheia e passa por cinco passos, um por vez: **Matéria** (nome, figura e cor), **PDFs** (a pasta ou PDFs soltos na janela; subpastas contam), **Tutor** (modelos grátis do OpenCode, ChatGPT, Grok, outro serviço ou **Seguir sem tutor**), **Escrita** (Xournal++, outro programa, papel ou **Decidir depois**) e **Pronto**, que reúne o resumo e a pasta das notas (um cofre do Obsidian aparece como opção, nunca como padrão). A matéria só é criada em **Criar a matéria**, no último passo. Você também pode clicar em **Estudar sem matéria** para abrir a aba Livre sem criá-la. A conta do serviço fica no OpenCode, não na Summa.
 
+No Mac, o **Conferir** precisa da permissão de **Gravação de Tela** (**Ajustes do Sistema → Privacidade e Segurança**). A Summa captura só a janela do programa de escrita, e só quando você usa o Conferir. Depois de permitir, reabra a Summa.
+
 ### Linux (AppImage)
 
-Baixe `Summa-X.Y.Z-x86_64.AppImage`, guarde numa pasta sua (por exemplo `~/Applications`) e execute:
+Os passos são no terminal, num computador x86_64. No Ubuntu 22.04 ou mais novo, instale antes o `libfuse2` (ou `libfuse2t64` nas versões recentes). Baixe `Summa-X.Y.Z-x86_64.AppImage` para a pasta `~/Applications` e execute:
 
 ```sh
 chmod +x ~/Applications/Summa-*.AppImage
 ~/Applications/Summa-*.AppImage
 ```
 
-Ao abrir, a Summa cria ou atualiza a entrada do menu e o ícone em `~/.local/share` (respeita `XDG_DATA_HOME`). Se mover o arquivo, abra-o de novo para atualizar o atalho. Os estudos ficam fora do AppImage, na pasta de dados do usuário. A atualização pelo Sobre substitui o mesmo arquivo, então a pasta precisa ser gravável, sem sudo.
-
-No Ubuntu 22.04+, instale `libfuse2` (ou `libfuse2t64` nas versões recentes). Sem FUSE, abra com `--appimage-extract-and-run`. No Linux, o Conferir funciona com o [Ambitus](https://github.com/FariaDev/ambitus).
+Sem FUSE, abra com `--appimage-extract-and-run`. Os estudos ficam fora do AppImage, na pasta de dados do usuário. A atualização pelo Sobre substitui o mesmo arquivo, então a pasta precisa ser gravável, sem sudo. No Linux, o Conferir funciona só com o [Ambitus](https://github.com/FariaDev/ambitus).
 
 ## O que tem
 
@@ -92,56 +92,31 @@ No Ubuntu 22.04+, instale `libfuse2` (ou `libfuse2t64` nas versões recentes). S
 
 ## Tutor e modelos
 
-A Summa usa o **OpenCode** como programa do tutor e baixa a própria cópia na primeira abertura, se não houver uma instalada. Os modelos grátis do OpenCode Zen funcionam sem cartão. ChatGPT, Grok, OpenCode Go e outros serviços entram com a conta que você já tem, em **Configurações → Tutor**. O passo a passo de cada um está no [site](https://fariadev.github.io/summa/#conectar).
+A Summa usa o **OpenCode** como programa do tutor e baixa a própria cópia na primeira abertura, se não houver uma instalada. Os modelos grátis do OpenCode Zen não cobram pelo uso, mas pedem uma conta no OpenCode, e o site pode pedir cartão. ChatGPT, Grok, OpenCode Go e outros serviços entram com a conta que você já tem, em **Configurações → Tutor**. A versão usada é o **OpenCode 2.4.6**. O passo a passo de cada um está no [site](https://fariadev.github.io/summa/#conectar).
 
 Para responder, o tutor lê as páginas de que precisa e manda esse trecho ao modelo escolhido. Os PDFs, as sessões e o Caderno ficam no seu computador.
 
 ## A partir do código
 
-Requisitos:
-
-- Node **22.18.0+**, só para instalar a partir do código. O app e o servidor MCP do tutor rodam no Node embutido do Electron, então estudar não depende do Node do sistema.
-- **OpenCode 2.4.6**: a Summa usa a cópia instalada ou baixa a própria, com o pacote fixado.
-- macOS, Windows ou Linux. O dia a dia foi testado à mão no macOS.
-
-```sh
-cd desk
-npm ci
-npm run setup
-npm run doctor
-npm start
-```
-
-`npm run doctor` confere o programa do tutor instalado, políticas, fontes, extensão visual (quando houver) e persistência sem abrir o app. `npm run install-app` monta o **Summa.app** no Mac; no Windows, instala por usuário em `%LOCALAPPDATA%\Programs\Summa`, com atalho no menu Iniciar e desinstalação em "Aplicativos instalados".
-
-Quem instala com `npm run install-app` continua usando o `desk/.runtime` do clone (sessões, estado e OpenCode), então não apague nem mova a pasta do clone. Para mudar de lugar, use o backup (**Backup e compartilhar**, ou `desk/scripts/study-backup.mjs`). Pelo **Sobre**, quem roda do clone ou do zip pode trocar para o instalador do sistema com as mesmas pastas de estudo.
-
-Para um agente configurar o computador: [`desk/SETUP.md`](desk/SETUP.md).
+Precisa de Node **22.18.0+** e Rust estável. Os demais requisitos, os comandos e os testes estão em [`desk/SETUP.md`](desk/SETUP.md), que também serve para um agente configurar o computador.
 
 ## Atualizar
 
-**Sobre → Atualizar e reiniciar**, ou `npm run update` em `desk/`. O `config.json` continua valendo como está. O que mudou em cada versão fica nas [Releases](https://github.com/FariaDev/summa/releases) e no [CHANGELOG](CHANGELOG.md).
+**Configurações → Sobre → Atualizar e reiniciar**. O que mudou em cada versão fica nas [Releases](https://github.com/FariaDev/summa/releases) e no [CHANGELOG](CHANGELOG.md).
 
 Quem clonou o repositório antigo (`mesa-de-estudos`) precisa reinstalar uma vez pela Summa; o aviso está na release 1.3.0 de lá.
 
 ## Configurações
 
-**Configurações** (⌘, / Ctrl+,): matérias e pastas, leitores (um ou dois, nomes e PDF inicial), recursos visíveis, aparência, acessibilidade, o programa do Conferir e a leitura da escrita à mão do Ambitus. Para personalizar com um agente: [`docs/agents/customizar.md`](docs/agents/customizar.md) e [`desk/config.example.json`](desk/config.example.json). O uso e os dados locais estão em [`desk/README.md`](desk/README.md).
+**Configurações** (⌘, / Ctrl+,): matérias e pastas, leitores (um ou dois, nomes e PDF inicial), recursos visíveis, aparência, acessibilidade, o programa do Conferir e a leitura da escrita à mão do Ambitus. Para personalizar com um agente: [`docs/agents/customizar.md`](docs/agents/customizar.md) e [`desk/config.example.json`](desk/config.example.json).
 
 ## Problemas
 
-**Relatar um problema** (no menu da engrenagem, em **Buscar** ou no rodapé do Guia) ou `npm run triage` monta um relatório limpo, sem chaves, sessões, nomes de matéria nem de PDF, com um prompt pronto para um agente e a issue já preenchida no repositório público [`FariaDev/summa`](https://github.com/FariaDev/summa), para você revisar antes de enviar. O log do app abre no Sobre.
+**Relatar um problema** (em **Configurações → Sobre** ou em **Buscar**) monta um relatório limpo, sem chaves, sessões, nomes de matéria nem de PDF, com um prompt pronto para um agente e a issue já preenchida no repositório público [`FariaDev/summa`](https://github.com/FariaDev/summa), para você revisar antes de enviar.
 
 ## Desenvolvimento
 
-Código em `desk/` (app), `core/` (invariantes em Bend, com leis e provas), `site/` (o site) e `visual-check/` (captura no macOS). Portões e regras: [`AGENTS.md`](AGENTS.md).
-
-```sh
-cd desk
-npm run verify:bend
-npm test
-npm run ui
-```
+O app é feito com Tauri 2; como montar e testar está em [`desk/SETUP.md`](desk/SETUP.md). O site fica em `site/`. Portões e regras: [`AGENTS.md`](AGENTS.md).
 
 As capturas e o banner deste README saem de scripts, com material inventado: [`docs/release-assets/v1.5.0/LEIA.md`](docs/release-assets/v1.5.0/LEIA.md).
 
