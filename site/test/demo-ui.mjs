@@ -40,7 +40,13 @@ await comSite(async ({browser, base, check}) => {
       await page.locator('#demo').evaluate((el) => el.scrollIntoView({block: 'end', behavior: 'instant'}));
       await page.locator(`[data-mt=${mat}]`).click();
       const chip = plano(t[`demo.${mat}.chip`]);
+      const confere = () => page.locator('#conferir').click();
+      const recomeca = async () => { await botao(t['demo.restart']).click(); await confere(); await botao(chip).waitFor(); };
       ok(await page.locator('#topo').getAttribute('data-mat') === mat, `${mat}: a cor e a curva seguem a matéria`);
+      await foto(page, `${mat}-0`);
+      ok(await page.locator('#conferir.on').count() === 1 && await page.locator('#conv .cit:visible').count() === 0, `${mat}: antes de conferir, o tutor não diz nada`);
+      await confere();
+      await botao(chip).waitFor();
       await foto(page, `${mat}-1`);
       await botao(chip).click();
       await page.locator('#papel .fx span:visible').first().waitFor();
@@ -51,12 +57,13 @@ await comSite(async ({browser, base, check}) => {
       await page.waitForTimeout(700);
       const [fim, borda] = await page.evaluate(() => ['#conv .chips:not([hidden]) button', '#conv'].map((s) => [...document.querySelectorAll(s)].at(-1).getBoundingClientRect().bottom));
       ok(fim <= borda, `${mat}: a conversa rola até o fim`);
+      ok(await page.locator('.ok-mao').isVisible(), `${mat}: o visto se desenha na folha`);
       await foto(page, `${mat}-2`);
-      await botao(t['demo.restart']).click();
+      await recomeca();
       await botao(t['demo.me']).click();
       await botao(t['demo.restart']).waitFor();
       ok((await visiveis()).includes(plano(t[`demo.${mat}.r3`].split('</p>')[0])), `${mat}: pediu a resposta, recebeu`);
-      await botao(t['demo.restart']).click();
+      await recomeca();
       await page.locator('#conv .cit:visible').click();
       ok(await page.locator('.apo mark:visible').count() === 1, `${mat}: a citação abre a apostila no trecho`);
       await foto(page, `${mat}-3`);
@@ -167,7 +174,7 @@ await comSite(async ({browser, base, check}) => {
 
     // Sem script a página continua inteira.
     const semJs = await abre({javaScriptEnabled: false});
-    ok(await semJs.locator('#conv .bolha').first().isVisible() && await semJs.locator('#instalar [data-tab=mac][role=tabpanel]').isVisible(), 'sem script, o conteúdo está lá');
+    ok(await semJs.locator('#papel').isVisible() && await semJs.locator('#instalar [data-tab=mac][role=tabpanel]').isVisible(), 'sem script, o conteúdo está lá');
     await semJs.context().close();
     ok(!erros.length, `sem erro de script, arquivo faltando ou pedido para fora ${erros.join(' | ')}`);
   }

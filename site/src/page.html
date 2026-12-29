@@ -66,160 +66,20 @@
 </header>
 
 <main>
-<section class="hero" id="topo" data-mat="calc">
- <svg class="cur g" viewBox="0 0 1440 1180" preserveAspectRatio="none" aria-hidden="true"><path class="bar" d="{{curva.barras}}"/><path class="lin" d="{{curva.linha}}"/></svg>
- <svg class="cur p" viewBox="0 0 390 940" preserveAspectRatio="none" aria-hidden="true"><path class="bar" d="{{curva.barrasP}}"/><path class="lin" d="{{curva.linhaP}}"/></svg>
+<div id="topo" data-mat="calc">
+<section class="hero">
+ <svg class="cur g" viewBox="0 0 1440 760" preserveAspectRatio="none" aria-hidden="true"><path class="bar" d="{{curva.barras}}"/><path class="lin" d="{{curva.linha}}"/></svg>
+ <svg class="cur p" viewBox="0 0 390 360" preserveAspectRatio="none" aria-hidden="true"><path class="bar" d="{{curva.barrasP}}"/><path class="lin" d="{{curva.linhaP}}"/></svg>
  <div class="w cham">
   <h1>{{hero.title}}</h1>
   <div class="acao"><a class="pri" id="baixar" href="#instalar"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span class="so-rot">{{hero.download}}</span></a><p>{{hero.note}}</p></div>
  </div>
 
- <!-- A demonstração. Cada data-se diz em que estados o trecho aparece (src/assets/js/pinta.js);
-      o que está sem hidden é o que se vê antes do script e sem ele. -->
- <p class="sr-only">{{a11y.demo}}</p>
- <div class="palco" id="demo">
-  <div class="jan xo">
-   <div class="xb"><span class="luz" aria-hidden="true"><b></b><b></b><b></b></span><span data-se="calc">{{demo.calc.file}}</span><span data-se="fis" hidden>{{demo.fis.file}}</span><span data-se="alg" hidden>{{demo.alg.file}}</span></div>
-   <div class="xf"><button id="desfaz" aria-label="{{demo.undo}}" disabled><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button><span class="tin"><button class="c0" data-cor="0" aria-label="{{demo.blue}}" aria-pressed="true"></button><button class="c1" data-cor="1" aria-label="{{demo.red}}" aria-pressed="false"></button><button class="c2" data-cor="2" aria-label="{{demo.black}}" aria-pressed="false"></button></span></div>
-   <div class="papel mao" id="papel">
-    <div class="junto" data-se="calc">
-      <p>2)&nbsp; g(x) = e<sup>x</sup> cos x</p>
-      <p></p>
-      <p class="d"><span>u = e<sup>x</sup></span><span>u' = e<sup>x</sup></span></p>
-      {{demo.calc.ink4}}
-      <p class="fx f1"><span data-se="corr" hidden>{{demo.calc.fix1}}</span></p>
-      <p class="r">g'(x) = e<sup>x</sup> (cos x</p>
-      {{demo.calc.ink7}}
-      <p class="fx r2"><span data-se="corr" hidden>{{demo.calc.fix2}}</span></p>
-     </div>
-    <div class="junto" data-se="fis" hidden>
-      <p>3)&nbsp; L = 1 m</p>
-      {{demo.fis.ink2}}
-      <p></p>
-      <p class="r"><s>T = 2π √(g/L)</s></p>
-      <p class="fx f3"><span data-se="corr" hidden>T = 2π √(L/g)</span></p>
-      <p></p>
-      {{demo.fis.ink7}}
-      <p class="fx f3"><span data-se="corr" hidden>{{demo.fis.fix2}}</span></p>
-     </div>
-    <div class="junto" data-se="alg" hidden>
-      <p>1)&nbsp; u = (1, 2)</p>
-      <p class="r">v = (3, 1)</p>
-      <p></p>
-      <p class="r"><s>det = 1·1 + 2·3</s></p>
-      <p class="fx f3"><span data-se="corr" hidden>det = 1·1 − 2·3</span></p>
-      <p></p>
-      <p class="r"><s>det = 7</s></p>
-      <p class="fx f3"><span data-se="corr" hidden>det = −5</span></p>
-     </div>
-    <svg class="ris" id="ris" viewBox="0 0 322 384" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="M0 0H322V384H0z"/></svg>
-    <span class="scan" data-se="scan" hidden></span>
-   </div>
-  </div>
-
-  <div class="jan ap">
-   <div class="rail"><span class="luz" aria-hidden="true"><b></b><b></b><b></b></span>
-    <a href="#caderno" title="{{demo.rail.notebook}}" aria-label="{{demo.rail.notebook}}"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></a><a href="#livros" title="{{demo.rail.books}}" aria-label="{{demo.rail.books}}"><svg class="i" aria-hidden="true"><use href="#i-bookshelf"/></svg></a><a href="#mesa" title="{{demo.rail.more}}" aria-label="{{demo.rail.more}}"><svg class="i" aria-hidden="true"><use href="#i-listChecks"/></svg></a><hr>
-    <button class="mt" data-mt="calc" title="{{demo.calc.name}}" aria-label="{{demo.calc.name}}" aria-pressed="true"><svg class="fig" viewBox="0 0 48 48" aria-hidden="true"><path class="vi" d="M7 29H17V42H7ZM19 14H29V42H19ZM31 25H41V42H31Z"/><path d="M5 32C14 30 15 9 23 9S33 23 43 23"/></svg></button>
-    <button class="mt" data-mt="fis" title="{{demo.fis.name}}" aria-label="{{demo.fis.name}}" aria-pressed="false"><svg class="fig" viewBox="0 0 48 48" aria-hidden="true"><circle class="am" cx="30.6" cy="37" r="9"/><path d="M16.6 7H40.6M28.600 7V26"/><circle cx="28.6" cy="35" r="9"/></svg></button>
-    <button class="mt" data-mt="alg" title="{{demo.alg.name}}" aria-label="{{demo.alg.name}}" aria-pressed="false"><svg class="fig" viewBox="0 0 48 48" aria-hidden="true"><path class="vd" d="M12 41L20 14H44L36 41Z"/><path d="M9 39L17 11M9 39H34"/></svg></button>
-    <a class="pe" href="#conectar" title="{{connect.title}}" aria-label="{{connect.title}}"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></a><a href="#perguntas" title="{{nav.faq}}" aria-label="{{nav.faq}}"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg></a>
-   </div>
-   <div class="mesa">
-    <div class="abas"><button data-vai="lista" aria-pressed="true"><span data-se="calc">{{demo.calc.list}}</span><span data-se="fis" hidden>{{demo.fis.list}}</span><span data-se="alg" hidden>{{demo.alg.list}}</span></button><button data-vai="apostila" aria-pressed="false">{{demo.notes}}</button><button data-vai="graf" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-graph"/></svg><span data-se="calc">{{demo.calc.graph}}</span><span data-se="fis" hidden>{{demo.fis.graph}}</span><span data-se="alg" hidden>{{demo.alg.graph}}</span></button></div>
-    <div class="folha">
-     <div class="ctl" data-se="folha"><span data-se="lista">p. 1 / 2</span><span data-se="apostila" hidden><span data-se="calc">p. 15 / 84</span><span data-se="fis" hidden>p. 42 / 96</span><span data-se="alg" hidden>p. 8 / 60</span></span></div>
-     <div class="junto" data-se="lista">
-      <div class="junto" data-se="calc"><h3>{{demo.calc.listTitle}}</h3>
-      <ol><li>{{demo.calc.q1}}</li><li>{{demo.calc.q2}}</li><li>{{demo.calc.q3}}</li><li>{{demo.calc.q4}}</li><li>{{demo.calc.q5}}</li><li>{{demo.calc.q6}}</li></ol></div>
-      <div class="junto" data-se="fis" hidden><h3>{{demo.fis.listTitle}}</h3>
-      <ol><li>{{demo.fis.q1}}</li><li>{{demo.fis.q2}}</li><li>{{demo.fis.q3}}</li><li>{{demo.fis.q4}}</li><li>{{demo.fis.q5}}</li></ol></div>
-      <div class="junto" data-se="alg" hidden><h3>{{demo.alg.listTitle}}</h3>
-      <ol><li>{{demo.alg.q1}}</li><li>{{demo.alg.q2}}</li><li>{{demo.alg.q3}}</li><li>{{demo.alg.q4}}</li><li>{{demo.alg.q5}}</li></ol></div>
-     </div>
-     <div class="junto" data-se="apostila" hidden>
-      <div class="junto" data-se="calc"><div class="apo"><h3>{{demo.calc.notesTitle}}</h3><p>{{demo.calc.notes1}}</p><p class="eq">(<i>e</i><sup>x</sup>)′ = <i>e</i><sup>x</sup></p><p class="eq">(ln <i>x</i>)′ = 1/<i>x</i></p><p class="eq">{{demo.calc.eq3}}</p><p class="eq">{{demo.calc.eq4}}</p><p>{{demo.calc.notes2}}</p></div></div>
-      <div class="junto" data-se="fis" hidden><div class="apo"><h3>{{demo.fis.notesTitle}}</h3><p>{{demo.fis.notes1}}</p><p class="eq"><mark><i>T</i> = 2π√(<i>L</i>/<i>g</i>)</mark></p><p>{{demo.fis.notes2}}</p></div></div>
-      <div class="junto" data-se="alg" hidden><div class="apo"><h3>{{demo.alg.notesTitle}}</h3><p>{{demo.alg.notes1}}</p><p class="eq"><mark>det = <i>a</i><i>d</i> − <i>b</i><i>c</i></mark></p><p>{{demo.alg.notes2}}</p></div></div>
-     </div>
-     <div class="graf" data-se="graf" hidden>
-      <div class="junto" data-se="calc"><svg viewBox="0 0 420 300" role="img" aria-label="{{demo.calc.graphLabel}}"><path class="gr" d="M10 150H410M266 20V290"/><path class="tr" d="{{curva.g}}"/><path class="tan" id="tan" d=""/><circle class="pt" id="tan-p" r="6"/></svg>
-      <label>{{demo.calc.slider}} <input type="range" id="gx" min="-3" max="1.8" step="0.1" value="0.8"></label>
-      <p>{{demo.calc.graphText}}</p></div>
-      <div class="junto" data-se="fis" hidden><svg viewBox="0 0 420 300" role="img" aria-label="{{demo.fis.graphLabel}}"><path class="gr" d="M130 16H290"/><g class="pend" id="pend"><path class="tr" d="M210 16V105"/><circle class="tan bola" cx="210" cy="105" r="17"/></g></svg>
-      <label>{{demo.fis.slider}} <input type="range" id="gl" min="0.2" max="4" step="0.1" value="1"></label>
-      <p>{{demo.fis.graphText}}</p></div>
-      <div class="junto" data-se="alg" hidden><svg viewBox="0 0 420 300" role="img" aria-label="{{demo.alg.graphLabel}}"><path class="gr" d="M20 262H400M70 290V10"/><path class="tan cheia" id="g-area"/><path class="tr" d="M70 262L128 208"/><path class="tr" id="g-v"/></svg>
-      <label><span>{{demo.alg.slider}}</span><input type="range" id="gk" min="0" max="7" step="1" value="1"></label>
-      <p>{{demo.alg.graphText}} <span data-se="reta" hidden>{{demo.alg.sameLine}}</span></p></div>
-     </div>
-    </div>
-   </div>
-   <div class="tut">
-    <div class="tc"><b><span data-se="calc">{{demo.calc.topic}}</span><span data-se="fis" hidden>{{demo.fis.topic}}</span><span data-se="alg" hidden>{{demo.alg.topic}}</span></b></div>
-    <div class="conv" id="conv" aria-live="polite">
-     <div class="junto" data-se="calc">
-      <span class="bolha">{{demo.checkAsk2}}</span><div class="cap mao so-gr">{{demo.calc.cap}}</div>
-      <div class="fala1" data-se="p0" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r0">{{demo.calc.r0}}</div>
-      <div class="chips" data-se="chips"><button data-faz="responde">{{demo.calc.chip}}</button><button data-faz="pede">{{demo.me}}</button></div>
-      <span class="bolha" data-se="f1" hidden>{{demo.calc.chip}}</span>
-      <div class="fala1" data-se="p1" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r1" hidden>{{demo.calc.r1}}</div>
-      <span class="bolha" data-se="f2" hidden>{{demo.again}}</span><div class="cap um mao" data-se="f2" hidden>{{demo.calc.cap2}}</div>
-      <div class="fala1" data-se="p2" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r2" hidden>{{demo.calc.r2}}</div>
-      <span class="bolha" data-se="f3" hidden>{{demo.me}}</span>
-      <div class="fala1" data-se="p3" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r3" hidden>{{demo.calc.r3}}</div>
-     </div>
-     <div class="junto" data-se="fis" hidden>
-      <span class="bolha">{{demo.checkAsk3}}</span><div class="cap mao so-gr">{{demo.fis.cap}}</div>
-      <div class="fala1" data-se="p0" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r0">{{demo.fis.r0}}</div>
-      <div class="chips" data-se="chips"><button data-faz="responde">{{demo.fis.chip}}</button><button data-faz="pede">{{demo.me}}</button></div>
-      <span class="bolha" data-se="f1" hidden>{{demo.fis.chip}}</span>
-      <div class="fala1" data-se="p1" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r1" hidden>{{demo.fis.r1}}</div>
-      <span class="bolha" data-se="f2" hidden>{{demo.again}}</span><div class="cap um mao" data-se="f2" hidden>{{demo.fis.cap2}}</div>
-      <div class="fala1" data-se="p2" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r2" hidden>{{demo.fis.r2}}</div>
-      <span class="bolha" data-se="f3" hidden>{{demo.me}}</span>
-      <div class="fala1" data-se="p3" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r3" hidden>{{demo.fis.r3}}</div>
-     </div>
-     <div class="junto" data-se="alg" hidden>
-      <span class="bolha">{{demo.checkAsk1}}</span><div class="cap mao so-gr"><span>u = (1, 2)</span><span>v = (3, 1)</span><span>1·1 + 2·3</span><span>= 7</span></div>
-      <div class="fala1" data-se="p0" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r0">{{demo.alg.r0}}</div>
-      <div class="chips" data-se="chips"><button data-faz="responde">{{demo.alg.chip}}</button><button data-faz="pede">{{demo.me}}</button></div>
-      <span class="bolha" data-se="f1" hidden>{{demo.alg.chip}}</span>
-      <div class="fala1" data-se="p1" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r1" hidden>{{demo.alg.r1}}</div>
-      <span class="bolha" data-se="f2" hidden>{{demo.again}}</span><div class="cap um mao" data-se="f2" hidden><span>1·1 − 2·3</span><span>= −5</span></div>
-      <div class="fala1" data-se="p2" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r2" hidden>{{demo.alg.r2}}</div>
-      <span class="bolha" data-se="f3" hidden>{{demo.me}}</span>
-      <div class="fala1" data-se="p3" hidden><span class="dots" role="status" aria-label="{{demo.thinking}}"><b></b><b></b><b></b></span></div>
-      <div class="fala1" data-se="r3" hidden>{{demo.alg.r3}}</div>
-     </div>
-     <p class="obs" data-se="riscou" hidden>{{demo.sawInk}}</p>
-     <div class="junto" id="livres"></div>
-     <div class="chips" data-se="fim" hidden><button data-faz="recomeca">{{demo.restart}}</button></div>
-    </div>
-    <div class="caixa"><input type="text" id="pergunta" autocomplete="off" placeholder="{{demo.ask}}" aria-label="{{demo.askLabel}}"><div><button class="conferir" id="conferir"><svg class="i" aria-hidden="true"><use href="#i-scan"/></svg>{{demo.check}}</button><button class="env" id="enviar" aria-label="{{demo.send}}"><svg class="i" aria-hidden="true"><use href="#i-arrowUp"/></svg></button></div></div>
-    <div class="vai so-gr"><span>{{demo.along}} <span data-se="calc">{{demo.calc.list}}</span><span data-se="fis" hidden>{{demo.fis.list}}</span><span data-se="alg" hidden>{{demo.alg.list}}</span>, p. 1</span><span>{{demo.model}}</span></div>
-   </div>
-  </div>
- </div>
 </section>
+<!--vitrine-->
+</div>
 
 <div class="w" id="recursos">
-<section class="fila">
- <div><h2>{{features.check}}</h2><p>{{features.checkText}}</p></div>
- <div class="pn"><div class="cart mao">{{check.ink}}</div><p class="fala">{{check.says}}</p></div>
-</section>
-
 <section class="fila inv">
  <div><h2>{{features.ask}}</h2><p>{{features.askText}}</p></div>
  <div class="pn"><div class="cart liv" id="trechos"><p>{{ask.text}}</p>

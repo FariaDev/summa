@@ -10,6 +10,7 @@ import {vale} from './estados.js';
 export function pinta(raiz, estado) {
   for (const el of $$('[data-se]', raiz)) {
     const some = !vale(el.dataset.se, estado);
-    if (el.hidden !== some) el.hidden = some;
+    // Pelo atributo, que o SVG também entende (o visto da folha); `.hidden` só existe no HTML.
+    if (el.hasAttribute('hidden') !== some) el.toggleAttribute('hidden', some);
   }
 }

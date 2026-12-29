@@ -82,7 +82,9 @@ function desenhos() {
  */
 export async function build(args) {
   const downloads = pickDownloads(await loadReleases(args));
-  const template = await readFile(join(here, 'src/page.html'), 'utf8');
+  // A vitrine do app mora num arquivo próprio e entra no lugar de <!--vitrine-->.
+  const [pagina, vitrine] = await Promise.all(['src/page.html', 'src/vitrine.html'].map((nome) => readFile(join(here, nome), 'utf8')));
+  const template = pagina.replace('<!--vitrine-->', () => vitrine.trimEnd());
   await rm(args.out, {recursive: true, force: true});
   await mkdir(args.out, {recursive: true});
   await cp(join(here, 'src/assets'), join(args.out, 'assets'), {recursive: true});

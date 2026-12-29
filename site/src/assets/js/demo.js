@@ -12,9 +12,9 @@ const PENSA_MS = 850, LEITURA_MS = 650;
 
 /** Liga a demonstração. */
 export function ligaDemo() {
-  const hero = $('#topo'), palco = $('#demo'), conversa = $('#conv'), livres = $('#livres');
-  const papel = $('#papel'), folha = $('#ris'), campo = $('#pergunta'), confere = $('#conferir');
-  const inicio = () => ({fase: 0, pensa: false, scan: false, leu: false, livres: 0});
+  const topo = $('#topo'), vitrine = $('#vitrine'), palco = $('#demo'), conversa = $('#conv'), livres = $('#livres');
+  const papel = $('#papel'), folha = $('#ris'), campo = $('#pergunta'), confere = $('#conferir'), conferes = $$('[data-confere]', palco);
+  const inicio = () => ({fase: -1, pensa: false, scan: false, leu: false, livres: 0});
   /** @type {Momento & {reta: boolean}} */
   let s = {mat: 'calc', aba: 'lista', reta: false, ...inicio()};
   /** @type {number[]} */
@@ -24,9 +24,9 @@ export function ligaDemo() {
   const muda = (/** @type {Partial<typeof s>} */ novo) => {
     s = {...s, ...novo};
     const v = {...visivel(s), reta: s.reta};
-    pinta(palco, v);
+    pinta(vitrine, v);
     papel.classList.toggle('ok', v.corr);
-    confere.classList.toggle('on', s.fase === 1 && !s.pensa);
+    for (const b of conferes) b.classList.toggle('on', (s.fase === -1 || s.fase === 1) && !s.pensa && !s.scan);
     for (const b of $$('.abas button', palco)) b.setAttribute('aria-pressed', String(b.dataset.vai === s.aba));
     acompanha();
   };
@@ -37,8 +37,8 @@ export function ligaDemo() {
     const primeira = !marca;
     marca = agora;
     if (primeira) return;
-    const topo = s.fase || s.livres || s.leu ? conversa.scrollHeight : 0;
-    conversa.scrollTo({top: topo, behavior: calmo() ? 'auto' : 'smooth'});
+    const ate = s.fase > 0 || s.livres || s.leu ? conversa.scrollHeight : 0;
+    conversa.scrollTo({top: ate, behavior: calmo() ? 'auto' : 'smooth'});
   };
   const depois = (/** @type {number} */ ms, /** @type {() => void} */ f) => { esperas.push(window.setTimeout(f, ms)); };
   const recomeca = (/** @type {Partial<typeof s>} */ novo = {}) => {
@@ -49,15 +49,22 @@ export function ligaDemo() {
     livres.replaceChildren();
     campo.value = '';
     desfaz.disabled = true;
+    ve('folha');
     muda({...inicio(), ...novo});
   };
+  // No celular cabe uma janela por vez: a folha ou o tutor (style.css, 820 px).
+  const ve = (/** @type {string} */ vista) => {
+    palco.dataset.vista = vista;
+    for (const b of $$('[data-vista]', vitrine)) if (b !== palco) b.setAttribute('aria-pressed', String(b.dataset.vista === vista));
+  };
+  for (const b of $$('.vistas button', vitrine)) b.addEventListener('click', () => ve(b.dataset.vista));
   const vaiPara = (/** @type {number} */ fase) => { muda({fase, pensa: true}); depois(PENSA_MS, () => muda({pensa: false})); };
 
   // Matérias: a cor, a curva do topo e todo o conteúdo mudam juntos.
   const trocaMateria = (/** @type {Materia} */ mat) => {
     if (mat === s.mat) return;
     const de = s.mat;
-    hero.dataset.mat = mat;
+    topo.dataset.mat = mat;
     for (const b of $$('.mt', palco)) b.setAttribute('aria-pressed', String(b.dataset.mt === mat));
     recomeca({mat, aba: 'lista'});
     paraCurva();
@@ -111,10 +118,17 @@ export function ligaDemo() {
     if (b.dataset.vai) muda({aba: b.dataset.vai});
     if (b.dataset.faz) { FAZ[b.dataset.faz](); levaFoco(e, confere); }
   });
-  confere.addEventListener('click', () => {
+  for (const botao of conferes) botao.addEventListener('click', () => {
     if (s.scan || s.pensa) return;
+    ve('folha');
     muda({scan: true});
-    depois(LEITURA_MS, () => { muda({scan: false, leu: riscos.length > 0}); vaiPara(s.fase === 1 || s.fase === 2 ? 2 : 0); });
+    depois(LEITURA_MS, () => {
+      const fecha = s.fase === 1 || s.fase === 2;
+      muda({scan: false, leu: riscos.length > 0});
+      vaiPara(fecha ? 2 : 0);
+      // Errou: a fala é do tutor. Fechou: o visto se desenha na folha.
+      if (!fecha) ve('tutor');
+    });
   });
   const manda = () => {
     const t = campo.value.trim();
@@ -129,6 +143,17 @@ export function ligaDemo() {
   };
   campo.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); manda(); } });
   $('#enviar').addEventListener('click', manda);
+
+  // As janelas cabem inteiras: encolhem pela largura e pela altura da tela, o que apertar mais.
+  const cabe = () => {
+    const z = matchMedia('(max-width:820px)').matches ? 1
+      : Math.max(0.62, Math.min(1, (document.documentElement.clientWidth - 48) / 1318,
+        // O que sobra da tela abaixo do título e do passo, para eles continuarem à vista.
+        (innerHeight - (palco.getBoundingClientRect().top - vitrine.getBoundingClientRect().top) - 16) / 640));
+    palco.style.zoom = String(z);
+  };
+  addEventListener('resize', cabe);
+  cabe();
 
   // Os três gráficos que se mexe.
   const poe = (/** @type {string} */ chave, /** @type {string} */ valor) => { for (const el of $$(`[data-t="${chave}"]`, palco)) el.textContent = valor; };

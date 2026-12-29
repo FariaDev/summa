@@ -22,7 +22,7 @@ exemplo `npx serve site/dist`.
 
 - Textos, inclusive os da demonstração: `src/strings/pt.json` e `en.json` (mesmas chaves, na
   mesma ordem; chave que falta quebra o build). As `js.*` são as que o script usa.
-- Estrutura: `src/page.html`. Todo o conteúdo já vem no HTML, e a página funciona sem script.
+- Estrutura: `src/page.html`; as janelas que imitam o app ficam em `src/vitrine.html` (tela nova no app, mude só lá). Todo o conteúdo já vem no HTML, e a página funciona sem script.
 - Demonstração: cada trecho com `data-se="calc r1"` aparece quando todos os estados valem.
   Os estados saem de `src/assets/js/estados.js`; `demo.js` só muda de um para outro.
 - Exemplos de Recursos (dúvida, livro, Caderno): `src/assets/js/recursos.js`.

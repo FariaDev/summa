@@ -46,8 +46,9 @@ await comSite(async ({browser, base, check}) => {
     for (const colorScheme of ['light', 'dark']) {
       const page = await browser.newPage({viewport: {width: 1440, height: 900}, colorScheme, reducedMotion: 'reduce'});
       await page.goto(url);
-      for (const passo of ['', '[data-faz=responde]:visible', '#revelar', '#revelar', '#mostrar', '.notas .n1']) {
+      for (const passo of ['', '#conferir', '[data-faz=responde]:visible', '#revelar', '#revelar', '#mostrar', '.notas .n1']) {
         if (passo) await page.locator(passo).first().click();
+        if (passo === '#conferir') await page.locator('[data-faz=responde]:visible').waitFor();
         if (passo.includes('responde')) await page.locator('#conferir.on').waitFor();
         const ruins = await page.evaluate(contrasteBaixo);
         check(!ruins.length, `[${lang}] ${colorScheme} contraste${passo && ` depois de ${passo}`} ${ruins.join(' | ')}`);

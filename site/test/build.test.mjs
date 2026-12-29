@@ -117,7 +117,7 @@ test('a página não chama outro servidor: fontes, estilo e script vêm do próp
 }));
 
 test('demonstração: cada trecho só depende de estados que existem, e o começo já vem visível no HTML', () => comBuild({}, ({pt}) => {
-  const comeco = {mat: 'calc', aba: 'lista', fase: 0, pensa: false, scan: false, leu: false, livres: 0};
+  const comeco = {mat: 'calc', aba: 'lista', fase: -1, pensa: false, scan: false, leu: false, livres: 0};
   const estado = visivel(comeco), extras = ['fis', 'alg', 'apostila', 'graf', 'reta'];
   for (const [tag, condicao] of pt.matchAll(/<[^>]*data-se="([^"]+)"[^>]*>/g)) {
     for (const nome of condicao.split(' ')) assert.ok(nome.replace('!', '') in estado || extras.includes(nome), `estado desconhecido: ${nome}`);

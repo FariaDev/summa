@@ -6,9 +6,9 @@
 /** @typedef {{W: number, H: number, base: number, alt: number, cx: number, s: number, inc: number, passo: number, vao: number}} Medidas */
 
 /** @type {Medidas} */
-export const LARGA = {W: 1440, H: 1180, base: 770, alt: 640, cx: 1150, s: 185, inc: 60, passo: 20, vao: 2};
+export const LARGA = {W: 1440, H: 760, base: 690, alt: 540, cx: 1090, s: 180, inc: 44, passo: 20, vao: 2};
 /** @type {Medidas} */
-export const ESTREITA = {W: 390, H: 940, base: 690, alt: 190, cx: 318, s: 62, inc: 24, passo: 13, vao: 1.5};
+export const ESTREITA = {W: 390, H: 360, base: 316, alt: 224, cx: 270, s: 56, inc: 18, passo: 13, vao: 1.5};
 
 /**
  * A altura relativa (0 a 1) de cada matéria: sino no Cálculo, onda na Física, triângulo na Álgebra.
