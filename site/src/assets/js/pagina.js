@@ -1,6 +1,6 @@
 // @ts-check
 // O resto da página: tema, menu no celular, abas de Instalar e Conectar e o botão de baixar.
-import {$, $$, texto} from './dom.js';
+import {$, $$, calmo, texto} from './dom.js';
 import {detectOs} from './os.js';
 
 const GUARDA = 'summa-site', VERSOES = 'https://github.com/FariaDev/summa/releases/tag/';
@@ -123,6 +123,28 @@ function ligaCitacoes() {
   poe();
 }
 
+/**
+ * As barras do rodapé crescem quando o fim da página vai chegando e voltam ao tamanho de sempre
+ * no fim. É só `transform`: a página não muda de altura, e o espaço para crescer está no style.css.
+ */
+function ligaRodape() {
+  const soma = $('.soma');
+  let pedido = 0;
+  const desenha = () => {
+    pedido = 0;
+    const falta = Math.max(0, document.documentElement.scrollHeight - innerHeight - scrollY);
+    // Em alturas do desenho (110 px no computador, 70 no celular): o pico fica a 0,7 do fim.
+    const d = falta / soma.clientHeight, pico = 0.7, comeco = 2.3;
+    const t = d < pico ? d / pico : Math.max(0, (comeco - d) / (comeco - pico));
+    const escala = calmo() ? 1 : 1 + 1.2 * t * t * (3 - 2 * t);
+    soma.style.setProperty('--sobe', String(escala));
+  };
+  const pede = () => { pedido ||= requestAnimationFrame(desenha); };
+  addEventListener('scroll', pede, {passive: true});
+  addEventListener('resize', pede);
+  desenha();
+}
+
 /** Liga a página em volta da demonstração. */
 export function ligaPagina() {
   ligaTema();
@@ -131,4 +153,5 @@ export function ligaPagina() {
   ligaBaixar(ligaAbas('instalar'));
   ligaCopia();
   ligaCitacoes();
+  ligaRodape();
 }
