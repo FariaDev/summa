@@ -187,7 +187,7 @@ sup {font-size:.68em;line-height:0;vertical-align:.45em}
 }
 button,a {touch-action:manipulation;-webkit-tap-highlight-color:#0000}
 button:active:not(:disabled) {opacity:.8}
-.ap {flex:0 0 978px;height:640px;display:grid;grid-template:minmax(0,1fr)/62px minmax(0,1fr) 332px}
+.ap {flex:0 0 978px;height:640px;display:grid;grid-template:minmax(0,1fr)/62px minmax(0,1fr) 340px}
 .rail {display:flex;flex-direction:column;align-items:center;gap:3px;padding:16px 0 12px;background:var(--nav);border-right:1px solid var(--fio)}
 .rail .luz {gap:6px;height:28px}
 .rail .luz b {width:10px;height:10px}
@@ -199,19 +199,29 @@ button:active:not(:disabled) {opacity:.8}
 .rail .pe {margin-top:auto}
 .fig {width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 .mesa {display:flex;flex-direction:column;padding:0 0 10px 10px}
-.abas {display:flex;align-items:flex-end;gap:4px;height:46px;padding:0 6px;color:var(--mut);flex:none}
-.abas button {display:flex;align-items:center;gap:8px;height:39px;padding:0 14px;white-space:nowrap;border:1px solid #0000;border-top-width:3px;border-bottom:0;border-radius:10px 10px 0 0}
+.abas {display:flex;align-items:flex-end;gap:4px;height:46px;padding:0 6px 0 26px;color:var(--mut);flex:none}
+.abas button {display:flex;align-items:center;gap:8px;height:36px;padding:0 13px 2px;white-space:nowrap;position:relative;border:1px solid #0000;border-bottom:0;border-radius:10px 10px 0 0}
 .abas button:hover {color:var(--ink)}
-.abas [aria-pressed=true] {color:var(--ink);font-weight:600;border-color:var(--vio) var(--fio) #0000}
+/* A aba aberta e a folha são uma peça só: ela cobre a linha de cima, e os pés a continuam. */
+.abas [aria-pressed=true] {z-index:1;height:37px;margin-bottom:-1px;color:var(--ink);background:var(--pdf);border-color:var(--fio)}
+.abas [aria-pressed=true]::before,.abas [aria-pressed=true]::after {content:"";position:absolute;bottom:0;box-sizing:border-box;width:17px;height:17px;border:solid var(--fio);box-shadow:0 0 0 8px var(--pdf);pointer-events:none}
+.abas [aria-pressed=true]::before {right:100%;clip-path:inset(0 -1px 0 1px);border-width:0 1px 1px 0;border-bottom-right-radius:16px}
+.abas [aria-pressed=true]::after {left:100%;clip-path:inset(0 1px 0 -1px);border-width:0 0 1px 1px;border-bottom-left-radius:16px}
+.palco .abas [aria-pressed=true]>.i:first-child {color:var(--vio)}
+.abas [aria-pressed=false]>.fx {display:none}
+.abas .mais {margin:0 0 11px 14px}
 .abas .i {width:15px;height:15px}
 .folha {flex:1;border:1px solid var(--fio);border-radius:12px;background:var(--pdf);padding:0 38px;overflow:clip}
-.ctl {display:flex;align-items:center;justify-content:flex-end;height:46px;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.ctl {display:flex;align-items:center;justify-content:flex-end;gap:14px;height:44px;margin:0 -38px;padding:0 16px;border-bottom:1px solid var(--fio);color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
 .folha h3 {font:600 29px/42px var(--liv);margin-top:14px}
 .folha ol {font:17px/25px var(--liv);padding-left:18px}
 .folha li {margin-top:17px}
-.tut {min-height:0;display:flex;flex-direction:column;padding:0 12px 10px}
-.tc {display:flex;align-items:center;height:46px;padding:0 6px;flex:none}
-.tc b {font-weight:600}
+.ctl .i,.tc .i {width:17px;height:17px}
+.sepa {flex:none;width:1px;height:18px;background:var(--fio)}
+.tut {min-height:0;display:flex;flex-direction:column;margin:46px 10px 10px;padding:0 12px 10px;border:1px solid var(--fio);border-radius:12px;background:var(--pdf)}
+.tc {display:flex;align-items:center;gap:8px;height:44px;padding:0 6px;flex:none;color:var(--mut)}
+.tc .dir {margin:0 8px 0 auto}
+.tc b {color:var(--ink);font-weight:600}
 .conv {display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior:auto;padding:14px 6px;font-size:15px;line-height:25px}
 .conv p {color:var(--ink)}
 .conv>*,.conv .junto>* {flex:none}
@@ -232,13 +242,13 @@ button:active:not(:disabled) {opacity:.8}
 .cap {align-self:flex-end;display:grid;grid-template-columns:auto auto;gap:4px 28px;border:1px solid var(--fio);border-radius:12px;padding:10px 16px 6px;font-size:23px}
 .cit {padding:0;font-weight:600;text-decoration:underline 2px var(--vio);text-underline-offset:4px}
 .cit:hover {text-decoration-thickness:4px}
-.caixa {border:1px solid var(--reg);border-radius:20px;padding:8px 10px 9px 16px;color:var(--mut);font-size:15px}
+.caixa {border:1px solid var(--reg);border-radius:20px;background:var(--bol);padding:8px 10px 9px 16px;color:var(--mut);font-size:15px}
 .caixa:focus-within {border-color:var(--ink)}
 .caixa input {display:block;width:100%;height:34px;border:0;padding:0;background:none;color:var(--ink);font:inherit;outline:0}
 .caixa input::placeholder {color:var(--mut);opacity:1}
 .caixa div {display:flex;align-items:center;gap:14px;margin-top:4px}
 .conferir {display:flex;align-items:center;gap:8px;margin-left:auto;height:36px;padding:0 12px;border-radius:18px;color:var(--ink);font-size:14px;font-weight:600}
-.conferir:hover {background:var(--bol)}
+.conferir:hover {background:var(--sel)}
 .palco .conferir .i {color:var(--vio)}
 .conferir.on {background:var(--vio);color:#161616}
 .palco .conferir.on .i {color:#161616}
@@ -472,7 +482,7 @@ footer nav a:hover {text-decoration:underline}
   .papel {padding-top:8px;background:repeating-linear-gradient(#0000 0 41px,var(--pauta) 41px 42px)}
   .papel .d {grid-template-columns:128px 1fr}
   .so-gr {display:none!important}
-  .tut {padding-top:2px}
+  .tut {margin:0;padding-top:2px;border:0;background:none}
   .conv {padding:4px 6px 18px}
   .palco .luz b {width:10px;height:10px}
   .lin {stroke-width:2.5}
