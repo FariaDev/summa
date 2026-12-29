@@ -132,34 +132,30 @@
   </div>
  </div>
 </section>
+
+<section class="tb" id="mesa">
+ <h2>{{features.title}}</h2>
+ <div>
+  <article><h3>{{features.readers}}</h3><p>{{features.readersText}}</p></article>
+  <article><h3>{{features.pdfs}}</h3><p>{{features.pdfsText}}</p></article>
+  <article><h3>{{features.exam}}</h3><p>{{features.examText}}</p></article>
+  <article><h3>{{features.plan}}</h3><p>{{features.planText}}</p></article>
+  <article><h3>{{features.figures}}</h3><p>{{features.figuresText}}</p></article>
+  <article><h3>{{features.mini}}</h3><p>{{features.miniText}}</p></article>
+ </div>
+</section>
 </div>
 
-<!-- As partes que somam: cada recurso é uma barra sob a curva, com um pedaço dele à mostra. As alturas
-     seguem h(x) = 290 + 35x + 15x² no canto esquerdo de cada uma, e a linha é a mesma h; quem mudar uma muda a outra (style.css, .parte). -->
-<section class="partes" id="mesa">
- <div class="w"><h2>{{features.title}}</h2></div>
- <ul>
-  <li class="parte"><h3>{{features.mini}}</h3>
-   <div class="peca p-mini" aria-hidden="true"><p class="mao">g(x) = x e<sup>x</sup></p><p class="mao">u = x</p><p class="mao">v = e<sup>x</sup></p>
-    <div class="flut"><span class="luzes"></span><p>{{part.miniSays}}</p></div></div></li>
-  <li class="parte"><h3>{{features.pdfs}}</h3>
-   <div class="peca p-pdf" aria-hidden="true"><b>{{part.sheet}}</b>
-    <p>(<i>uv</i>)′ = <i>u</i>′<i>v</i> + <i>uv</i>′</p><p>(<i>f</i> ∘ <i>g</i>)′ = (<i>f</i> ′ ∘ <i>g</i>) · <i>g</i>′</p><p>(ln <i>x</i>)′ = 1/<i>x</i></p><p>({{part.sin}} <i>x</i>)′ = cos <i>x</i></p><p>(<i>e</i><sup>x</sup>)′ = <i>e</i><sup>x</sup></p></div></li>
-  <li class="parte"><h3>{{features.plan}}</h3>
-   <div class="peca p-plano" aria-hidden="true"><b>{{part.week}}</b>
-    <p style="--q:100%"><span>{{demo.calc.name}}</span><span>3 h 20</span></p><p style="--q:58%;--cor:light-dark(#d09a2b,#d9ab45)"><span>{{demo.fis.name}}</span><span>1 h 55</span></p><p style="--q:34%;--cor:light-dark(#409674,#62ac8d)"><span>{{demo.alg.name}}</span><span>1 h 10</span></p>
-    <b>{{part.today}}</b><div class="tarefa feita">{{part.task1}}</div><div class="tarefa">{{part.task2}}</div></div></li>
-  <li class="parte"><h3>{{features.exam}}</h3>
-   <div class="peca p-prova" aria-hidden="true"><div class="alto"><b>{{part.exam}}</b><span>42:10</span></div>
-    <p>1. {{part.q1}}</p><div class="alts"><span>0</span><span class="on">1</span><span>2</span><span>4</span></div>
-    <p>2. {{part.q2}}</p><div class="alts"><span>cos <i>x</i></span><span>−cos <i>x</i></span><span class="on">{{part.minusSin}} <i>x</i></span><span>{{part.sin}} <i>x</i></span></div>
-    <p>3. {{part.q3}}</p><div class="alts"><span>−2</span><span>0</span><span>1</span><span>5</span></div></div></li>
- </ul>
- <svg class="arco" viewBox="0 0 4 670" preserveAspectRatio="none" aria-hidden="true"><path class="lin" d="M0 380Q2 310 4 0"/></svg>
+<section class="priv" aria-label="{{out.label}}">
+ <div class="w">
+  <article><h3>{{out.local}}</h3><p>{{out.localText}}</p></article>
+  <article><h3>{{out.telemetry}}</h3><p>{{out.telemetryText}}</p></article>
+  <article><h3>{{out.models}}</h3><p>{{out.modelsText}}</p></article>
+ </div>
 </section>
 
 <div class="w">
-<section class="faq" id="perguntas">
+<section class="dupla" id="perguntas">
  <h2>{{faq.title}}</h2>
  <div>
   <details open><summary>{{faq.answer}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.answerText}}</p></details>
@@ -170,7 +166,6 @@
  </div>
 </section>
 
-<div class="pratica">
 <section class="dupla" id="instalar">
  <h2>{{install.title}}</h2>
  <div>
@@ -216,7 +211,6 @@
      </div>
  </div>
 </section>
-</div>
 </div>
 </main>
 
