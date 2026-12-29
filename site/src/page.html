@@ -123,26 +123,11 @@
  </div>
 </section>
 
-<section class="tb" id="mesa">
+<section class="dupla mais" id="mesa">
  <h2>{{features.title}}</h2>
- <div>
-  <article><h3>{{features.readers}}</h3><p>{{features.readersText}}</p></article>
-  <article><h3>{{features.pdfs}}</h3><p>{{features.pdfsText}}</p></article>
-  <article><h3>{{features.exam}}</h3><p>{{features.examText}}</p></article>
-  <article><h3>{{features.plan}}</h3><p>{{features.planText}}</p></article>
-  <article><h3>{{features.figures}}</h3><p>{{features.figuresText}}</p></article>
-  <article><h3>{{features.mini}}</h3><p>{{features.miniText}}</p></article>
- </div>
+ <div><p>{{features.moreText}}</p><p>{{features.localText}}</p></div>
 </section>
 </div>
-
-<section class="priv" aria-label="{{out.label}}">
- <div class="w">
-  <article><h3>{{out.local}}</h3><p>{{out.localText}}</p></article>
-  <article><h3>{{out.telemetry}}</h3><p>{{out.telemetryText}}</p></article>
-  <article><h3>{{out.models}}</h3><p>{{out.modelsText}}</p></article>
- </div>
-</section>
 
 <div class="w">
 <section class="dupla" id="perguntas">
@@ -151,12 +136,8 @@
   <details open><summary>{{faq.answer}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.answerText}}</p></details>
   <details><summary>{{faq.cost}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.costText}}</p></details>
   <details><summary>{{faq.xournal}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.xournalText}}</p></details>
-  <details><summary>{{faq.cloud}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.cloudText}}</p></details>
   <details><summary>{{faq.plan}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.planText}}</p></details>
-  <details><summary>{{faq.os}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.osText}}</p></details>
-  <details><summary>{{faq.offline}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.offlineText}}</p></details>
-  <details><summary>{{faq.models}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.modelsText}}</p></details>
-  <details><summary>{{faq.lang}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.langText}}</p></details>
+  <details><summary>{{faq.cloud}}<svg class="i chv" aria-hidden="true"><use href="#i-chev"/></svg></summary><p>{{faq.cloudText}}</p></details>
  </div>
 </section>
 
@@ -186,10 +167,13 @@
 <section class="dupla" id="conectar">
  <div><h2>{{connect.title}}</h2><p>{{connect.lead}}</p></div>
  <div>
-     <div class="seg" role="tablist" aria-label="{{connect.tabs}}"><button role="tab" data-tab="free" aria-selected="true">{{connect.free}}</button><button role="tab" data-tab="chatgpt" aria-selected="false">ChatGPT</button><button role="tab" data-tab="grok" aria-selected="false">Grok</button><button role="tab" data-tab="go" aria-selected="false">OpenCode Go</button></div>
+     <div class="seg" role="tablist" aria-label="{{connect.tabs}}"><button role="tab" data-tab="free" aria-selected="true">{{connect.free}}</button><button role="tab" data-tab="claude" aria-selected="false">Claude</button><button role="tab" data-tab="chatgpt" aria-selected="false">ChatGPT</button><button role="tab" data-tab="grok" aria-selected="false">Grok</button><button role="tab" data-tab="go" aria-selected="false">OpenCode Go</button></div>
      <!-- Os passos repetem os rótulos do app (setup.tutor.* e opencodeProviders.*): mudou lá, muda aqui. -->
      <div class="painel" role="tabpanel" data-tab="free">
       <ol><li><span>{{connect.open}}</span></li><li><span>{{connect.free1}}</span></li><li><span>{{connect.free2}}</span></li></ol>
+     </div>
+     <div class="painel" role="tabpanel" data-tab="claude" hidden>
+      <ol><li><span>{{connect.claude1}}</span></li><li><span>{{connect.openOther}}</span></li><li><span>{{connect.claude2}} {{connect.claude3}}</span></li></ol>
      </div>
      <div class="painel" role="tabpanel" data-tab="chatgpt" hidden>
       <ol><li><span>{{connect.open}}</span></li><li><span>{{connect.gpt1}}</span></li><li><span>{{connect.gpt2}}</span></li></ol>
@@ -207,7 +191,7 @@
 
 <footer>
  <div class="w"><span class="marca"><svg class="simb" aria-hidden="true"><use href="#simbolo"/></svg>Summa</span><p>{{footer.story}}</p>
-  <nav aria-label="{{footer.label}}"><a href="https://github.com/FariaDev/summa">{{footer.code}}</a><a href="https://github.com/FariaDev/summa/blob/main/LICENSE">{{footer.license}}</a><a href="https://github.com/FariaDev/ambitus">Ambitus</a></nav></div>
+  <nav aria-label="{{footer.label}}"><a href="https://github.com/FariaDev/summa">{{footer.code}}</a><a href="https://github.com/FariaDev/summa/blob/main/LICENSE">{{footer.license}}</a><a href="https://github.com/FariaDev/ambitus">Ambitus ({{footer.alpha}})</a></nav></div>
  <svg class="soma" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><path class="bar" d="{{curva.pe}}"/><path class="lin" d="{{curva.peLinha}}"/></svg>
 </footer>
 </body>

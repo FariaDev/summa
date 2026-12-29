@@ -341,14 +341,13 @@ mark {color:inherit}
 .notas .n2 {--c:light-dark(#7d5200,#e9bd62)}
 .notas .n3 {--c:light-dark(#1a6b46,#84cba6)}
 .notas .n4 {--c:light-dark(#1c5a9e,#8dbcf0)}
-.tb>div {display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:40px}
-.tb article {border-top:1px solid var(--fio);padding-top:20px}
 article p {font-size:16px;margin-top:4px}
 
 /* Privacidade, perguntas, instalar e conectar */
-.priv {background:var(--nav);margin-top:128px;padding:72px 0}
-.priv .w {display:grid;grid-template-columns:repeat(3,1fr);gap:56px}
 .dupla {display:grid;grid-template-columns:1fr minmax(0,740px);gap:24px;padding-top:120px}
+.mais div p {font:21px/1.65 var(--liv);color:var(--mut);max-width:34em}
+.mais div p+p {margin-top:22px}
+.mais b {color:var(--ink);font-weight:600}
 details {border-top:1px solid var(--fio)}
 details:last-child {border-bottom:1px solid var(--fio)}
 summary {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;font-weight:500;cursor:pointer;list-style:none}
@@ -405,9 +404,6 @@ footer nav a:hover {text-decoration:underline}
   .inv>:first-child {order:0}
   .fila h2 {max-width:none}
   #recursos {padding-top:84px}
-  .tb>div {grid-template-columns:1fr 1fr;gap:28px}
-  .priv {margin-top:84px;padding:56px 0}
-  .priv .w {grid-template-columns:1fr;gap:28px}
   .dupla {grid-template-columns:minmax(0,1fr);padding-top:84px}
   footer {padding-top:72px}
   footer .w {grid-template-columns:1fr;gap:24px;padding-bottom:72px}
@@ -442,7 +438,6 @@ footer nav a:hover {text-decoration:underline}
   .acao p br {display:none}
 }
 @media(max-width:560px) {
-  .tb>div {grid-template-columns:1fr;gap:20px}
   .gh,.topo .sec {display:none}
   .notas {grid-template-columns:1fr 1fr}
   .pn {padding:24px 22px}
@@ -451,8 +446,8 @@ footer nav a:hover {text-decoration:underline}
   .livro .tx {font-size:18px;line-height:28px}
   .enun {font-size:19px;line-height:30px}
   .vez {min-height:86px}
-  .seg {display:flex}
-  .seg button {flex:1 1 auto;padding:0 6px;font-size:13px;white-space:nowrap}
+  .seg {display:flex;flex-wrap:wrap}
+  .seg button {flex:1 1 auto;min-width:64px;padding:0 6px;font-size:13px;white-space:nowrap}
   .dupla li {gap:18px}
 }
 @media(max-width:820px),(max-aspect-ratio:1/1) {

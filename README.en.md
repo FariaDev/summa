@@ -9,7 +9,7 @@
 
 # Summa
 
-Study with your PDFs and a tutor that reads what you write. Summa is a free, open-source local app for macOS, Windows, and Linux: the tutor cites the page in your PDFs, and you work by hand in [Xournal++](https://xournalpp.github.io/), [Ambitus](https://github.com/FariaDev/ambitus) (its Summa-ready build), another writing app, or on paper. Summa has no ink canvas and never edits your PDFs.
+Study with your PDFs and a tutor that reads what you write. Summa is a free, open-source local app for macOS, Windows, and Linux: the tutor cites the page in your PDFs, and you work by hand in [Xournal++](https://xournalpp.github.io/), [Ambitus](https://github.com/FariaDev/ambitus) (its Summa-ready build, still in alpha), another writing app, or on paper. Summa has no ink canvas and never edits your PDFs.
 
 <p align="center">
   <picture>
@@ -55,7 +55,7 @@ chmod +x ~/Applications/Summa-*-x86_64.AppImage
 ~/Applications/Summa-*-x86_64.AppImage
 ```
 
-On launch, Summa adds its menu entry and icon (if you move the file later, open it again to update the shortcut). Without FUSE, run it with `--appimage-extract-and-run`. Your studies live outside the AppImage, in the user data folder, and updates replace the same file, so the folder must be writable without `sudo`. On Linux, Check works only with [Ambitus](https://github.com/FariaDev/ambitus).
+On launch, Summa adds its menu entry and icon (if you move the file later, open it again to update the shortcut). Without FUSE, run it with `--appimage-extract-and-run`. Your studies live outside the AppImage, in the user data folder, and updates replace the same file, so the folder must be writable without `sudo`. On Linux, Check works only with [Ambitus](https://github.com/FariaDev/ambitus) (still in alpha).
 
 ### Updating
 

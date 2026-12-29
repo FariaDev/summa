@@ -96,9 +96,9 @@ test('os dois idiomas têm as mesmas chaves, as mesmas variáveis e as mesmas ma
   assert.doesNotMatch(Object.values(en).join(' '), /\bsen\b|\btg\b|\d,\d(?![,)\d ])/, 'função e decimal em português no texto inglês');
 });
 
-test('site não menciona Claude, avisa Apple Silicon (#579) e diz por que conectar uma conta (#632)', () => comBuild({}, ({pt, en}) => {
+test('site só oferece o Claude pelo Claude Agent do OpenCode, avisa Apple Silicon (#579) e diz por que conectar uma conta (#632)', () => comBuild({}, ({pt, en}) => {
   for (const page of [pt, en]) {
-    assert.doesNotMatch(page, /claude/i);
+    assert.match(page, /Claude Agent/);
     assert.match(page.slice(page.indexOf('id="instalar"')), /Apple Silicon/, 'o passo do macOS avisa a arquitetura');
     assert.equal((page.match(/<details open>/g) || []).length, 1, 'só a primeira pergunta vem aberta');
   }
