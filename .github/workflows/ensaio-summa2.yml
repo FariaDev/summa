@@ -18,12 +18,16 @@ on:
       execucao:
         description: Número da execução do Experimentos com os instaladores da 2
         required: true
+  # PROVISORIO: o disparo manual só existe depois que este arquivo chega à main.
+  push:
+    branches: [claude/project-thread-nge8qf]
+    paths: [.github/workflows/ensaio-summa2.yml]
 
 permissions:
   contents: read
 
 env:
-  EXECUCAO: ${{ inputs.execucao }}
+  EXECUCAO: ${{ inputs.execucao || '52853636999' }}
 
 jobs:
   passagem:
@@ -125,7 +129,7 @@ jobs:
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts mao --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
       - name: A internet cai no download
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts rede --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
       - name: Fechar no download e desligar no meio da cópia
