@@ -196,7 +196,7 @@ button,a {touch-action:manipulation;-webkit-tap-highlight-color:#0000}
 button:active:not(:disabled) {opacity:.8}
 .ap {background:var(--mesa);flex:0 0 978px;height:640px;display:grid;grid-template:minmax(0,1fr)/62px minmax(0,1fr) 340px}
 .rail {display:flex;flex-direction:column;align-items:center;gap:3px;padding:16px 0 12px;background:var(--nav);border-right:1px solid var(--fio)}
-.rail .luz {gap:6px;height:28px}
+.rail .luz {gap:6px;height:28px;padding-top:7px;box-sizing:border-box}
 .rail .luz b {width:10px;height:10px}
 .rail>span:not(.luz) {width:40px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
 .rail a,.rail button {color:inherit;width:40px;height:38px;padding:0;border-radius:10px;display:grid;place-items:center;flex:none}
