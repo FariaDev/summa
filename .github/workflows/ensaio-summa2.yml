@@ -18,12 +18,18 @@ on:
       execucao:
         description: Número da execução do Experimentos com os instaladores da 2
         required: true
+  # PROVISORIO: o disparo manual só existe depois que este arquivo chega à main.
+  push:
+    branches: [claude/project-thread-nge8qf]
+    paths:
+      - .github/workflows/ensaio-summa2.yml
+      - desk/scripts/native-passage-*.mts
 
 permissions:
   contents: read
 
 env:
-  EXECUCAO: ${{ inputs.execucao }}
+  EXECUCAO: ${{ inputs.execucao || '52825947044' }}
 
 jobs:
   passagem:
@@ -36,7 +42,7 @@ jobs:
           - {sistema: linux, runs-on: ubuntu-24.04}
           - {sistema: macos, runs-on: macos-latest}
     runs-on: ${{ matrix.runs-on }}
-    timeout-minutes: 60
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -73,7 +79,7 @@ jobs:
         run: |
           sudo apt-get update
           # O servidor não traz libEGL; todo Linux com tela traz.
-          sudo apt-get install -y libegl1 libgl1 libgles2 fonts-dejavu-core libfuse2t64 xvfb x11-utils imagemagick libgtk-3-0t64 libnss3 libasound2t64
+          sudo apt-get install -y libegl1 libgl1 libgles2 fonts-dejavu-core libfuse2t64 xvfb x11-utils xdotool openbox imagemagick libgtk-3-0t64 libnss3 libasound2t64
           curl -fL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/appimagetool"
           chmod +x "$RUNNER_TEMP/appimagetool"
 
@@ -95,10 +101,19 @@ jobs:
           cp -R . "$RUNNER_TEMP/zip/summa/desk"
           rm -rf "$RUNNER_TEMP/zip/summa/desk/.runtime"
           if [ "$RUNNER_OS" = Linux ]; then
-            echo "ENSAIO=xvfb-run -a -s '-screen 0 1600x1020x24' node" >> "$GITHUB_ENV"
+            # Com gerenciador de janelas, como num Linux de verdade.
+            printf 'openbox &\nexec node "$@"\n' > "$RUNNER_TEMP/janelas.sh"
+            echo "ENSAIO=xvfb-run -a -s '-screen 0 1600x1020x24' sh $RUNNER_TEMP/janelas.sh" >> "$GITHUB_ENV"
           else
             echo "ENSAIO=node" >> "$GITHUB_ENV"
           fi
+
+      # A tela do servidor é pequena, e a janela da Summa sairia cortada nas fotos.
+      - name: Tela grande no Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host $_ }
 
       - name: 1.5.3 → 1.5.4 → Summa 2
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts passa --from 1.5.3 --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
@@ -114,3 +129,19 @@ jobs:
       - name: Zip que nunca salvou a config e Summa 2 instalada à mão
         if: ${{ !cancelled() }}
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts mao --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
+
+      - name: A internet cai no download
+        if: ${{ !cancelled() }}
+        run: eval "$ENSAIO scripts/native-passage-rehearsal.mts rede --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
+
+      - name: Fechar no download e desligar no meio da cópia
+        if: ${{ !cancelled() }}
+        run: eval "$ENSAIO scripts/native-passage-rehearsal.mts fecha --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
+
+      - name: Disco cheio no download, no Setup e na cópia
+        if: ${{ !cancelled() && runner.os != 'macOS' }}
+        run: eval "$ENSAIO scripts/native-passage-rehearsal.mts disco --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
+
+      - name: Pasta de estudos grande
+        if: ${{ !cancelled() }}
+        run: eval "$ENSAIO scripts/native-passage-rehearsal.mts grande --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"

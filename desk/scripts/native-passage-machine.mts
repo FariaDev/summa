@@ -125,11 +125,11 @@ export function start({cmd, args}: Program, env: NodeJS.ProcessEnv = process.env
 export function photo(name: string, dir: string): void {
   const file = path.join(dir, `${name}.jpg`);
   try {
-    if (platform === 'linux') run('import', ['-window', 'root', '-resize', '1000x', '-quality', '45', file]);
+    if (platform === 'linux') run('import', ['-window', 'root', '-resize', '1400x>', '-quality', '60', file]);
     else if (platform === 'darwin') {
       run('/usr/sbin/screencapture', ['-x', '-t', 'jpg', file]);
-      run('/usr/bin/sips', ['-Z', '1000', '-s', 'formatOptions', '45', file]);
-    } else powershell(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size); $s=New-Object Drawing.Bitmap $i,1000,([int](1000*$b.Height/$b.Width)); $s.Save('${file}',[Drawing.Imaging.ImageFormat]::Jpeg)`);
+      run('/usr/bin/sips', ['-Z', '1400', '-s', 'formatOptions', '60', file]);
+    } else powershell(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size); $s=New-Object Drawing.Bitmap $i,1400,([int](1400*$b.Height/$b.Width)); $s.Save('${file}',[Drawing.Imaging.ImageFormat]::Jpeg)`);
     for (const part of fs.readFileSync(file).toString('base64').match(/.{1,4000}/g) || []) console.log(`FOTO ${name} ${part}`);
   } catch (error) { console.log(`foto ${name} não tirada: ${(error as Error).message}`); }
 }
@@ -150,9 +150,36 @@ export async function uninstallOldWindows(): Promise<void> {
   if (fs.existsSync(OLD_WINDOWS)) throw Error('a pasta da antiga continuou depois de desinstalar');
 }
 
+const FILLER = path.join(HOME, 'ensaio-disco-cheio.bin');
+
+/** Enche o disco da pessoa até sobrarem `leaveMb`. */
+export function fillDisk(leaveMb: number): void {
+  freeDisk();
+  const {bavail, bsize} = fs.statfsSync(HOME);
+  const bytes = Math.max(0, bavail * bsize - leaveMb * 1024 * 1024);
+  if (platform === 'win32') run('fsutil.exe', ['file', 'createnew', FILLER, String(Math.floor(bytes))]);
+  else run('fallocate', ['-l', String(Math.floor(bytes)), FILLER]);
+  const left = fs.statfsSync(HOME);
+  console.log(`ensaio: disco cheio; livres ${Math.round(left.bavail * left.bsize / 1048576)} MB`);
+}
+export const freeDisk = () => fs.rmSync(FILLER, {force: true});
+
+/** O aviso nativo da Summa 2 que recusa abrir: aperta o OK. */
+export function pressOk(title: string): void {
+  if (platform === 'win32') powershell(`$s=New-Object -ComObject WScript.Shell; if (-not $s.AppActivate('${title}')) { throw 'aviso não achado' }; Start-Sleep -Milliseconds 500; $s.SendKeys('{ENTER}')`);
+  else run('xdotool', ['search', '--sync', '--onlyvisible', '--name', title, 'windowactivate', '--sync', 'key', 'Return'], 30000);
+}
+
+/** Mata quem espera para abrir ou devolver, como um computador desligado no meio. */
+export function killHelper(): void {
+  try { if (platform === 'win32') run('taskkill.exe', ['/F', '/IM', 'powershell.exe']); else run('pkill', ['-9', '-f', 'summa-passagem']); }
+  catch { /* nenhum */ }
+}
+
 /** Máquina como nova, para o caso seguinte. */
 export async function wipe(folders: string[], sourceDir: string): Promise<void> {
   kill(processes().filter(proc => isNewApp(proc) || isOldApp(proc, sourceDir)));
+  freeDisk();
   await sleep(3000);
   const targets = [...folders];
   if (platform === 'win32') {

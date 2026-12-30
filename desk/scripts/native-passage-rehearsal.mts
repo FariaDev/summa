@@ -5,8 +5,12 @@
    releases, a chave pública e a resposta ao diálogo nativo de confirmação.
 
    Casos: `passa` (também a partir da 1.5.3), `volta` (a 2 cai na primeira
-   abertura), `codigo` (zip que troca para o instalador) e `mao` (zip que nunca
-   salvou a config, com a 2 instalada à mão).
+   abertura), `codigo` (zip que troca para o instalador), `mao` (zip que nunca
+   salvou a config, com a 2 instalada à mão), `rede` (a internet cai e trava no
+   download), `disco` (disco cheio no download, no Setup e na cópia), `fecha`
+   (fechar no download e desligar no meio da cópia) e `grande`.
+   Quem já usava a antiga escolheu português num sistema em inglês; quem usa o
+   zip nunca escolheu, e a Summa 2 abre no idioma do sistema.
 
    Uso: node scripts/native-passage-rehearsal.mts <caso> --assets <pasta> --source <summa/desk> [--from 1.5.3] */
 import assert from 'node:assert/strict';
@@ -19,7 +23,7 @@ import {createRequire} from 'node:module';
 import {_electron as electron} from '@playwright/test';
 import type {ElectronApplication, Page} from '@playwright/test';
 import {answerNativeUpdateConfirm, waitForEnsaio} from './update-rehearsal-shared.mts';
-import {brokenDmg, crashWhenCopied, desktopEntry, install, isNewApp, isOldApp, keptApp, kill, outputOf, photo, processes, sleep, start, uninstallOldWindows, windowsOwner, wipe} from './native-passage-machine.mts';
+import {brokenDmg, crashWhenCopied, desktopEntry, fillDisk, freeDisk, install, isNewApp, isOldApp, keptApp, kill, killHelper, outputOf, photo, pressOk, processes, sleep, start, uninstallOldWindows, windowsOwner, wipe} from './native-passage-machine.mts';
 import type {Program} from './native-passage-machine.mts';
 
 const require = createRequire(import.meta.url);
@@ -38,7 +42,10 @@ const NEW_DATA = nativeDataDir();
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'ensaio-summa2-'));
 const VAULT = path.join(os.homedir(), 'cofre-ensaio');
 const DRAFT = `Rascunho escrito logo antes de atualizar — ção ${Date.now()}`;
-const CDP = 9333;
+const COPYING = path.join(path.dirname(NEW_DATA), `.${path.basename(NEW_DATA)}.migracao-tmp`);
+const REFUSED = 'Summa 2: seus dados não foram copiados';
+/** O que a internet faz com o instalador: `cut` cai no meio, `stall` para de mandar. */
+const net: {mode: 'ok' | 'cut' | 'stall'} = {mode: 'ok'};
 
 const say = (line: string) => console.log(`ensaio: ${line}`);
 const readJson = (file: string) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
@@ -67,8 +74,12 @@ async function publish(files: Record<string, string>): Promise<{base: string, pu
     if (request.url?.startsWith('/repos/')) return void response.writeHead(200, {'content-type': 'application/json'}).end(JSON.stringify({tag_name: 'v1.5.4', body: '', html_url: `https://github.com${root}/tag/v1.5.4`, assets: []}));
     if (!found) return void response.writeHead(404).end();
     if (typeof found !== 'string') return void response.writeHead(200, {'content-length': found.length}).end(found);
-    response.writeHead(200, {'content-length': fs.statSync(found).size});
-    fs.createReadStream(found).pipe(response);
+    const {size} = fs.statSync(found), {mode} = net;
+    response.writeHead(200, {'content-length': size});
+    if (mode === 'ok') return void fs.createReadStream(found).pipe(response);
+    const part = fs.createReadStream(found, {end: Math.floor(size * 0.4)});
+    part.pipe(response, {end: false});
+    if (mode === 'cut') part.once('end', () => setTimeout(() => response.destroy(), 500));
   });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   server.unref();
@@ -76,28 +87,38 @@ async function publish(files: Record<string, string>): Promise<{base: string, pu
 }
 
 /** Estudos inventados, com um livro grande o bastante para a cópia levar segundos. */
-function seedStudies(): Record<string, string> {
-  const runtime = path.join(OLD_DATA, 'runtime'), book = 'a'.repeat(64), course = path.join(VAULT, 'Courses', 'calc');
+function seedStudies({mb = 600, small = 0} = {}): Record<string, string> {
+  const runtime = path.join(OLD_DATA, 'runtime'), course = path.join(VAULT, 'Courses', 'calc');
   fs.mkdirSync(course, {recursive: true});
   fs.writeFileSync(path.join(course, 'nota.md'), '# Limites\n');
-  const write = (rel: string, text: string) => { const file = path.join(runtime, rel); fs.mkdirSync(path.dirname(file), {recursive: true}); fs.writeFileSync(file, text); };
+  const write = (rel: string, text: string | Buffer) => { const file = path.join(runtime, rel); fs.mkdirSync(path.dirname(file), {recursive: true}); fs.writeFileSync(file, text); return file; };
   fs.mkdirSync(OLD_DATA, {recursive: true});
   fs.writeFileSync(path.join(OLD_DATA, 'config.json'), JSON.stringify({vaultPath: VAULT, courses: [{id: 'calc', name: 'Cálculo do ensaio', path: course}]}));
-  write('desk.json', JSON.stringify({courseId: 'calc'}));
+  const sessions = [1, 2, 3].map(n => {
+    const id = `0000000${n}-0000-4000-8000-000000000000`, started = Date.now() - n * 86400000, preview = `Pergunta ${n} do ensaio`;
+    const messages = [{role: 'user', content: [{type: 'text', text: preview}], timestamp: started}, {role: 'assistant', content: [{type: 'text', text: `Resposta ${n}`}], timestamp: started + 1000}];
+    return {path: write(`conversations/opencode-${id}.json`, JSON.stringify({schemaVersion: 1, engine: 'opencode', id, nativeSessionId: `ses_ensaio${n}`, nativeEstablished: true, courseId: 'calc', started, preview, messages})), started, preview};
+  });
+  write('desk.json', JSON.stringify({courseId: 'calc', uiLanguage: 'pt-BR', courseStates: {calc: {sessions}}}));
   write('review.json', JSON.stringify({version: 1, items: [{id: 'rev-1', courseId: 'calc', question: 'Derivada de x^2'}]}));
-  write('pdf-notes.json', JSON.stringify({version: 1, items: [{id: 'nota-1', pdf: path.join(runtime, 'livros', book, 'livro.pdf'), text: 'Limite'}]}));
-  write(`livros/${book}/indice.json`, JSON.stringify({versao: 7, titulo: 'Livro do ensaio', paginas: 12}));
-  const big = path.join(runtime, 'livros', book, 'livro.pdf');
-  const chunk = crypto.randomBytes(1 << 20);
-  const handle = fs.openSync(big, 'w');
-  for (let i = 0; i < 600; i++) { chunk.writeUInt32LE(i); fs.writeSync(handle, chunk); }
-  fs.closeSync(handle);
-  return {[`livros/${book}/livro.pdf`]: sha(big)};
+  write('pdf-notes.json', JSON.stringify({version: 1, items: [{id: 'nota-1', pdf: path.join(runtime, 'livros', 'a'.repeat(64), 'livro.pdf'), text: 'Limite'}]}));
+  for (let i = 0; i < small; i++) write(`conversations/attachments/${String(i).padStart(64, '0')}.png`, crypto.randomBytes(20000));
+  const chunk = crypto.randomBytes(1 << 20), books: Record<string, string> = {};
+  for (const letter of ['a', 'b']) {
+    const dir = `livros/${letter.repeat(64)}`;
+    write(`${dir}/indice.json`, JSON.stringify({versao: 7, titulo: `Livro ${letter} do ensaio`, paginas: 12, capitulos: [], blocos: [], semTexto: [], paginasRespostas: [], origemSumario: 'nenhum', secoes: []}));
+    write(`${dir}/capa.png`, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+    const big = write(`${dir}/livro.pdf`, ''), handle = fs.openSync(big, 'w');
+    for (let i = 0; i < mb / 2; i++) { chunk.writeUInt32LE(i); fs.writeSync(handle, chunk); }
+    fs.closeSync(handle);
+    books[`${dir}/livro.pdf`] = sha(big);
+  }
+  return books;
 }
 
 async function open(program: Program): Promise<{app: ElectronApplication, page: Page}> {
-  const env: Record<string, string | undefined> = {...process.env, LEARNING_DESK_LOCALE: 'pt-BR', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${CDP}`};
-  for (const name of ['DESK_TEST', 'ELECTRON_RUN_AS_NODE', 'LEARNING_DESK_RUNTIME', 'LEARNING_VAULT', 'npm_lifecycle_event']) delete env[name];
+  const env: Record<string, string | undefined> = {...process.env};
+  for (const name of ['DESK_TEST', 'LEARNING_DESK_LOCALE', 'ELECTRON_RUN_AS_NODE', 'LEARNING_DESK_RUNTIME', 'LEARNING_VAULT', 'npm_lifecycle_event']) delete env[name];
   const app = await electron.launch({executablePath: program.cmd, args: program.args, env: env as Record<string, string>, timeout: 120000});
   const page = await app.firstWindow({timeout: 120000});
   await page.waitForSelector('#settings-menu .nav-trigger', {timeout: 120000});
@@ -136,40 +157,60 @@ async function exited(app: ElectronApplication): Promise<void> {
   await waitForEnsaio(() => child.exitCode !== null || child.signalCode !== null, 180000, 'a antiga fechar', 200);
 }
 
-/** Atualizar, esperar o download, escrever e reiniciar: os cliques da pessoa. */
-async function clickUpdate(app: ElectronApplication, page: Page, target: string): Promise<void> {
+async function startDownload(page: Page, target: string): Promise<void> {
   await openAbout(page);
   await page.locator('#update-check').click({timeout: 5000}).catch(() => {});
   await page.locator('#update-apply').waitFor({timeout: 60000});
   assert.match(await page.locator('#about-update').innerText(), new RegExp(`v?${target.replaceAll('.', '\\.')}`));
   await page.locator('#update-apply').click();
-  await page.locator('#update-restart').waitFor({timeout: 300000});
-  say(`v${target} baixada e conferida; escrevendo e reiniciando`);
+}
+
+async function restart(app: ElectronApplication, page: Page): Promise<void> {
   await writeDraft(page);
   await page.locator('#update-restart').click();
   await exited(app);
 }
 
+/** Atualizar, esperar o download, escrever e reiniciar: os cliques da pessoa. */
+async function clickUpdate(app: ElectronApplication, page: Page, target: string): Promise<void> {
+  await startDownload(page, target);
+  await page.locator('#update-restart').waitFor({timeout: 300000});
+  say(`v${target} baixada e conferida; escrevendo e reiniciando`);
+  await restart(app, page);
+}
+
+/** A falha aparece na tela, a antiga segue aberta e nada fica pela metade. */
+async function assertRefused(page: Page, what: string): Promise<void> {
+  await page.locator('#update-retry').waitFor({timeout: 300000});
+  say(`${what}: a tela diz ${JSON.stringify(await page.locator('#about-update').innerText())}`);
+  photo(`${process.platform}-${scenario}-${what.replaceAll(' ', '-')}`, WORK);
+  assertNoPartial();
+  assert.equal(newRunning().length, 0);
+  assert.equal(await page.evaluate(() => (document.querySelector('#composer-field') as HTMLTextAreaElement).value), DRAFT);
+}
+
+function assertNoPartial(): void {
+  const runtime = path.join(OLD_DATA, 'runtime');
+  for (const name of ['update.lock', 'update-installer']) assert.equal(fs.existsSync(path.join(runtime, name)), false, name);
+  if (process.platform === 'linux') assert.deepEqual(fs.readdirSync(path.dirname(keptApp())), ['Summa-x86_64.AppImage']);
+}
+
+/* O que a antiga conta é o que a abertura das Novidades tem de mostrar. */
+async function sayCounts(page: Page): Promise<void> {
+  const counts = await page.evaluate(async () => {
+    const {desk} = window as any;
+    return {conversas: (await desk.libraryChats()).length, livros: (await desk.livrosListar()).livros.length};
+  });
+  say(`a antiga conta 1 matéria e ${JSON.stringify(counts)}; a foto das Novidades tem de dizer o mesmo`);
+  assert.ok(counts.conversas >= 3 && counts.livros === 2, JSON.stringify(counts));
+}
+
 /* Na Summa 2 o `desk.json` se chama `estado.json`. */
 const draftIn = (dir: string) => readJson(path.join(dir, dir === NEW_DATA ? 'estado.json' : 'desk.json'))?.draft;
 
-async function draftOnScreen(): Promise<string> {
-  if (process.platform !== 'win32') return '';
-  const {chromium} = await import('@playwright/test');
-  try {
-    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${CDP}`, {timeout: 15000});
-    const pages = browser.contexts().flatMap(context => context.pages());
-    for (const page of pages) {
-      const text = await page.evaluate(() => (document.querySelector('#composer-field') as HTMLTextAreaElement | null)?.value ?? '');
-      if (text) return text;
-    }
-    return '(vazio)';
-  } catch (error) { return `(sem CDP: ${(error as Error).message.split('\n')[0]})`; }
-}
-
 /** A Summa 2 abriu com tudo, e quem a derrubar agora não traz a antiga de volta. */
 async function assertPassed(books: Record<string, string>): Promise<void> {
-  await waitForEnsaio(() => newRunning().length > 0 && draftIn(NEW_DATA) !== undefined, 240000, 'a Summa 2 abrir com os dados');
+  await waitForEnsaio(() => newRunning().length > 0 && draftIn(NEW_DATA) !== undefined, 900000, 'a Summa 2 abrir com os dados');
   assert.equal(draftIn(NEW_DATA), DRAFT, 'o que foi escrito antes de fechar chegou');
   await sleep(20000);
   assert.ok(newRunning().length, 'a Summa 2 continua aberta');
@@ -179,8 +220,10 @@ async function assertPassed(books: Record<string, string>): Promise<void> {
     const all = fs.readdirSync(NEW_DATA, {recursive: true}).map(String).filter(name => name.endsWith('.json'));
     for (const text of ['Derivada de x^2', 'Limite', 'Cálculo do ensaio']) assert.ok(all.some(name => fs.readFileSync(path.join(NEW_DATA, name), 'utf8').includes(text)), text);
   }
-  say(`rascunho na tela da 2: ${await draftOnScreen()}`);
-  photo(`${process.platform}-${scenario}-${FROM}`, WORK);
+  photo(`${process.platform}-${scenario}-novidades`, WORK);
+  const state = readJson(path.join(NEW_DATA, 'estado.json'));
+  assert.equal(state.uiLanguage || '', Object.keys(books).length ? 'pt-BR' : '', 'o idioma escolhido na antiga');
+  say(`idioma ${state.uiLanguage || 'do sistema'}; novidades vistas ${state.releaseNotesSeen}`);
   say('estudos, livro e rascunho conferidos na Summa 2');
 }
 
@@ -189,6 +232,24 @@ async function assertStays(): Promise<void> {
   await sleep(10000);
   assert.equal(oldRunning().length, 0, 'depois de ter aberto bem, a 2 cair não traz a antiga');
   assert.equal(draftIn(NEW_DATA), DRAFT);
+}
+
+/** O atalho que a pessoa clica depois da passagem. */
+function newProgram(): Program {
+  if (process.platform === 'win32') return {cmd: path.join(process.env.LOCALAPPDATA || '', 'Summa', 'summa-nativo-tauri.exe'), args: []};
+  if (process.platform === 'darwin') return {cmd: '/usr/bin/open', args: ['/Applications/Summa.app']};
+  return {cmd: path.join(path.dirname(keptApp()), 'Summa-x86_64.AppImage'), args: []};
+}
+
+/** A segunda abertura: sem as Novidades, com o rascunho na tela. */
+async function assertSecondOpen(): Promise<void> {
+  start(newProgram());
+  await waitForEnsaio(() => newRunning().length > 0, 60000, 'a Summa 2 abrir de novo');
+  await sleep(15000);
+  photo(`${process.platform}-${scenario}-segunda`, WORK);
+  assert.equal(draftIn(NEW_DATA), DRAFT);
+  kill(newRunning());
+  await sleep(3000);
 }
 
 /** O que sobra da antiga não atrapalha a nova. */
@@ -255,6 +316,7 @@ async function installed(fail: boolean): Promise<void> {
   }
   const {app, page} = await open(program);
   await pointToLocal(app, await publish({[NEW]: newFile}));
+  await sayCounts(page);
   const crash = fail && process.platform !== 'darwin' ? crashWhenCopied(NEW_DATA) : null;
   await clickUpdate(app, page, NEW);
   if (fail) {
@@ -263,14 +325,128 @@ async function installed(fail: boolean): Promise<void> {
   }
   await assertPassed(books);
   await assertStays();
+  await assertSecondOpen();
   await assertLeftovers(program);
+}
+
+/** A antiga aberta numa máquina com estudos, pronta para atualizar. */
+async function ready(program: Program): Promise<{app: ElectronApplication, page: Page}> {
+  const opened = await open(program);
+  await pointToLocal(opened.app, await publish({[NEW]: path.join(ASSETS, nativeAsset(NEW))}));
+  await writeDraft(opened.page);
+  return opened;
+}
+
+async function badNetwork(): Promise<void> {
+  const books = seedStudies(), {app, page} = await ready(install(path.join(ASSETS, nativeAsset(FROM))));
+  net.mode = 'cut';
+  await startDownload(page, NEW);
+  await assertRefused(page, 'a internet caiu');
+  net.mode = 'stall';
+  await page.locator('#update-retry').click();
+  await page.locator('#update-cancel').waitFor({timeout: 30000});
+  await sleep(3000);
+  await page.locator('#update-cancel').click();
+  await page.locator('#update-apply').waitFor({timeout: 30000});
+  assertNoPartial();
+  say('download parado: cancelar devolve o Atualizar, sem sobra');
+  net.mode = 'ok';
+  await clickUpdate(app, page, NEW);
+  await assertPassed(books);
+}
+
+async function fullDisk(): Promise<void> {
+  const windows = process.platform === 'win32';
+  const books = seedStudies(), program = install(path.join(ASSETS, nativeAsset(FROM)));
+  const {app, page} = await ready(program);
+  fillDisk(windows ? 4 : 30);
+  await startDownload(page, NEW);
+  await assertRefused(page, 'disco cheio no download');
+  freeDisk();
+  await page.locator('#update-retry').click();
+  await page.locator('#update-restart').waitFor({timeout: 300000});
+  if (windows) {
+    fillDisk(8);
+    await page.locator('#update-restart').click();
+    await assertRefused(page, 'disco cheio no Setup');
+    freeDisk();
+    await page.locator('#update-retry').click();
+    await page.locator('#update-restart').waitFor({timeout: 300000});
+  }
+  fillDisk(250);
+  await restart(app, page);
+  await waitForEnsaio(() => newRunning().length > 0, 120000, 'a Summa 2 tentar abrir');
+  await sleep(40000);
+  photo(`${process.platform}-disco-aviso`, WORK);
+  assert.equal(fs.existsSync(NEW_DATA), false);
+  assert.equal(fs.existsSync(COPYING), false, 'a cópia pela metade sai');
+  pressOk(REFUSED);
+  await assertReturned(books);
+  freeDisk();
+  kill(oldRunning());
+  await sleep(3000);
+  const again = await ready(program);
+  await clickUpdate(again.app, again.page, NEW);
+  await assertPassed(books);
+}
+
+async function closedMidway(): Promise<void> {
+  const books = seedStudies({mb: 1500}), program = install(path.join(ASSETS, nativeAsset(FROM)));
+  const first = await ready(program);
+  net.mode = 'stall';
+  await startDownload(first.page, NEW);
+  await first.page.locator('#update-cancel').waitFor({timeout: 30000});
+  await sleep(2000);
+  await closeWindow(first.app);
+  assertNoPartial();
+  say('fechar no meio do download: a antiga sai, sem sobra');
+  net.mode = 'ok';
+  const {app, page} = await ready(program);
+  await startDownload(page, NEW);
+  await page.locator('#update-restart').waitFor({timeout: 300000});
+  await writeDraft(page);
+  await page.locator('#update-restart').click();
+  if (process.platform === 'win32') {
+    await sleep(700);
+    await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().forEach(win => win.close())).catch(() => {});
+    say('janela fechada com o Setup em curso');
+  }
+  await exited(app);
+  await waitForEnsaio(() => fs.existsSync(COPYING), 120000, 'a cópia começar', 20);
+  await sleep(300);
+  killHelper();
+  kill(newRunning());
+  await sleep(5000);
+  assert.equal(fs.existsSync(NEW_DATA), false, 'a queda foi no meio da cópia');
+  assert.equal(oldRunning().length + newRunning().length, 0);
+  say('desligada no meio da cópia; a pessoa abre a Summa de novo');
+  await assertSecondOpenCopies(books);
+}
+
+async function assertSecondOpenCopies(books: Record<string, string>): Promise<void> {
+  start(newProgram());
+  await assertPassed(books);
+  assert.equal(fs.existsSync(COPYING), false, 'a cópia pela metade não fica');
+}
+
+async function bigFolder(): Promise<void> {
+  const books = seedStudies({mb: 4000, small: 8000}), {app, page} = await ready(install(path.join(ASSETS, nativeAsset(FROM))));
+  await clickUpdate(app, page, NEW);
+  const began = Date.now();
+  await waitForEnsaio(() => fs.existsSync(COPYING), 120000, 'a cópia começar', 50);
+  await sleep(5000);
+  photo(`${process.platform}-grande-copiando`, WORK);
+  await waitForEnsaio(() => draftIn(NEW_DATA) !== undefined, 900000, 'a cópia acabar', 200);
+  say(`4 GB e 8 mil arquivos: ${Math.round((Date.now() - began) / 1000)} s entre a antiga fechar e a Summa 2 abrir`);
+  await assertPassed(books);
+  assert.equal(fs.readdirSync(path.join(NEW_DATA, 'conversations', 'attachments')).length, 8000);
 }
 
 async function fromSource(byHand: boolean): Promise<void> {
   assert.equal(fs.existsSync(path.join(OLD_DATA, 'config.json')), false);
   const {app, page} = await open(sourceProgram());
   /* O caminho de quem nunca escolheu matéria nem cofre. */
-  await page.getByText('Estudar sem matéria', {exact: true}).click({timeout: 60000});
+  await page.getByText(/^(Estudar sem matéria|Study without a course)$/).click({timeout: 60000});
   await page.locator('#composer-field').waitFor({timeout: 30000});
   await sleep(3000);
   const newFile = path.join(ASSETS, nativeAsset(NEW));
@@ -294,7 +470,8 @@ async function fromSource(byHand: boolean): Promise<void> {
 
 async function main(): Promise<void> {
   if (process.env.GITHUB_ACTIONS !== 'true') throw Error('o ensaio apaga instalações e dados da Summa; só roda na máquina descartável do GitHub Actions');
-  const steps: Record<string, () => Promise<void>> = {passa: () => installed(false), volta: () => installed(true), codigo: () => fromSource(false), mao: () => fromSource(true)};
+  const steps: Record<string, () => Promise<void>> = {passa: () => installed(false), volta: () => installed(true), codigo: () => fromSource(false), mao: () => fromSource(true),
+    rede: badNetwork, disco: fullDisk, fecha: closedMidway, grande: bigFolder};
   if (!steps[scenario]) throw Error(`caso recebido ${scenario}; esperado ${Object.keys(steps).join(', ')}`);
   const folders = [OLD_DATA, NEW_DATA, VAULT, path.join(SOURCE, '.runtime')];
   await wipe(folders, SOURCE);
@@ -303,6 +480,7 @@ async function main(): Promise<void> {
     await steps[scenario]();
     say(`OK ${scenario}`);
   } catch (error) {
+    freeDisk();
     console.error(`ensaio: FALHOU ${scenario}: ${(error as Error).stack}`);
     photo(`${process.platform}-${scenario}-falha`, WORK);
     if (process.platform === 'linux' && !newRunning().length) console.error(`a Summa 2 aberta sozinha:\n${outputOf(path.join(ASSETS, nativeAsset(NEW)))}`);
