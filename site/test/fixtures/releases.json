@@ -12,8 +12,8 @@
     {"name": "Summa-2.0.0.dmg", "browser_download_url": "https://example.test/Summa-2.0.0.dmg"}]},
   {"tag_name": "v2.1.0", "assets": [
     {"name": "mesa-estudos-2.1.0.zip", "browser_download_url": "https://example.test/mesa-estudos-2.1.0.zip"},
-    {"name": "Summa-2.1.0.dmg", "browser_download_url": "https://example.test/Summa-2.1.0.dmg"},
-    {"name": "Summa-2.1.0-x86_64.AppImage", "browser_download_url": "https://example.test/Summa-2.1.0-x86_64.AppImage"}]},
+    {"name": "Summa-2.1.0.dmg", "browser_download_url": "https://example.test/Summa-2.1.0.dmg", "size": 10480000},
+    {"name": "Summa-2.1.0-x86_64.AppImage", "browser_download_url": "https://example.test/Summa-2.1.0-x86_64.AppImage", "size": 91300000}]},
   {"tag_name": "v1.5.4", "assets": [
     {"name": "Summa-1.5.4.dmg", "browser_download_url": "https://example.test/Summa-1.5.4.dmg"},
     {"name": "Summa-Setup-1.5.4.exe", "browser_download_url": "https://example.test/Summa-Setup-1.5.4.exe"},

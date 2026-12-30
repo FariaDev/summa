@@ -43,11 +43,11 @@ export const fillStrings = (strings, values) => Object.fromEntries(Object.entrie
 export const scriptStrings = (strings) => ({'js.json': escapeJson(Object.fromEntries(Object.entries(strings).filter(([key]) => key.startsWith('js.')).map(([key, text]) => [key.slice(3), text])))});
 
 /**
- * Os textos que dependem dos instaladores: link e nome de cada um, ou o texto
+ * Os textos que dependem dos instaladores: link, nome e tamanho de cada um, ou o texto
  * de "sem instalador ainda" do idioma, e a versão mostrada no topo.
  *
  * @param {ReturnType<typeof import('./downloads.mjs').pickDownloads>} downloads
- * @param {Record<string, string>} strings os textos do idioma (usa `dl.missing.*`)
+ * @param {Record<string, string>} strings os textos do idioma (usa `dl.missing.*` e `html.lang`)
  * @param {string} releasesPage
  * @returns {Record<string, string>}
  * @example
@@ -60,9 +60,20 @@ export function downloadStrings(downloads, strings, releasesPage) {
     const item = downloads[os];
     out[`dl.${os}.href`] = item ? escapeAttr(item.url) : releasesPage;
     out[`dl.${os}.file`] = item ? `<b>${escapeText(item.file)}</b>` : strings[`dl.missing.${os}`] || '';
+    // Vem do próprio arquivo da Release, para nunca ficar velho; sem ele, o texto fica sem tamanho.
+    const tamanho = item?.size ? megabytes(item.size, strings['html.lang']) : '';
+    out[`dl.${os}.size`] = tamanho && ` (${tamanho})`;
+    out[`dl.${os}.sizeToo`] = tamanho && `, ${tamanho}`;
   }
   return out;
 }
+
+/**
+ * O tamanho em MB (um milhão de bytes), com uma casa só abaixo de 20.
+ * @param {number} bytes @param {string} [idioma] @returns {string}
+ * @example megabytes(10_480_000, 'pt-BR') // → '10,5\u00a0MB'
+ */
+export const megabytes = (bytes, idioma = 'en') => `${new Intl.NumberFormat(idioma, {maximumFractionDigits: bytes < 2e7 ? 1 : 0}).format(bytes / 1e6)}\u00a0MB`;
 
 /**
  * A ficha do app para os buscadores (schema.org), com os mesmos textos da página.

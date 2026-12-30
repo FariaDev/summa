@@ -17,9 +17,9 @@ export const INSTALLERS = {
 };
 
 /**
- * @typedef {{name: string, browser_download_url: string}} ReleaseAsset
+ * @typedef {{name: string, browser_download_url: string, size?: number}} ReleaseAsset
  * @typedef {{tag_name: string, draft?: boolean, prerelease?: boolean, assets: ReleaseAsset[]}} Release
- * @typedef {{version: string, file: string, url: string} | null} Download
+ * @typedef {{version: string, file: string, url: string, size?: number} | null} Download
  */
 
 /**
@@ -61,7 +61,7 @@ function newestInstaller(releases, pattern) {
       const match = pattern.exec(asset.name);
       if (!match || Number(match[1].split('.')[0]) < PRIMEIRA) continue;
       if (best && compara(match[1], best.download.version) <= 0) continue;
-      best = {tag: release.tag_name, download: {version: match[1], file: asset.name, url: asset.browser_download_url}};
+      best = {tag: release.tag_name, download: {version: match[1], file: asset.name, url: asset.browser_download_url, ...(asset.size ? {size: asset.size} : {})}};
     }
   }
   return best;

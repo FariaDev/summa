@@ -20,7 +20,7 @@ const releases = JSON.parse(await readFile(fixture, 'utf8'));
 test('cada sistema pega o instalador da Release publicada mais nova que o tem', () => {
   const got = pickDownloads(releases);
   assert.equal(got.latest, 'v2.1.0', 'vale a maior versão 2, não a primeira da lista');
-  assert.deepEqual(got.mac, {version: '2.1.0', file: 'Summa-2.1.0.dmg', url: 'https://example.test/Summa-2.1.0.dmg'});
+  assert.deepEqual(got.mac, {version: '2.1.0', file: 'Summa-2.1.0.dmg', url: 'https://example.test/Summa-2.1.0.dmg', size: 10_480_000});
   assert.equal(got.win.file, 'Summa-Setup-2.0.0.exe', 'o Windows volta para a Release 2 que tem o .exe');
   assert.equal(got.linux.file, 'Summa-2.1.0-x86_64.AppImage');
 });
@@ -74,6 +74,13 @@ async function comBuild(args, usa) {
     await rm(out, {recursive: true, force: true});
   }
 }
+
+test('o tamanho de cada instalador vem do arquivo da Release', () => comBuild({}, async ({pt, en}) => {
+  assert.match(pt, /Summa-2\.1\.0\.dmg<\/b><\/a> \(10,5 MB\)\./);
+  assert.match(en, /Summa-2\.1\.0\.dmg<\/b><\/a> \(10\.5 MB\)\./);
+  assert.match(pt, /AppImage<\/b><\/a> \(x86_64, 91 MB\)/);
+  assert.match(pt, /Summa-Setup-2\.0\.0\.exe<\/b><\/a>\./, 'sem o tamanho na API, o texto fica sem ele');
+}));
 
 test('build monta as páginas PT e EN, com os links das Releases', () => comBuild({}, async ({out, le, pt, en}) => {
   assert.match(pt, /<html lang="pt-BR">/);
