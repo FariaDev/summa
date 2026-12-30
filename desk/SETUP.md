@@ -93,4 +93,4 @@ Os estudos ficam fora do AppImage, na pasta de dados do usuário. A atualizaçã
 substitui o mesmo arquivo, então a pasta precisa ser gravável, sem sudo.
 
 O Conferir chega ao Linux com o Ambitus, a versão do Xournal++ feita para a Summa,
-em breve. Até lá, use a Foto do celular.
+em breve. Até lá, use a Foto do celular ou anexe um print pelo botão +.

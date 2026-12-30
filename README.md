@@ -55,7 +55,7 @@ chmod +x ~/Applications/Summa-*-x86_64.AppImage
 ~/Applications/Summa-*-x86_64.AppImage
 ```
 
-Ao abrir, a Summa cria o atalho e o ícone no menu (se mover o arquivo depois, abra de novo para atualizar). Sem FUSE, rode com `--appimage-extract-and-run`. Seus estudos ficam fora do AppImage, na pasta de dados do usuário, e a atualização substitui o mesmo arquivo, então a pasta precisa aceitar escrita sem `sudo`. O Conferir chega ao Linux com o Ambitus, a versão do Xournal++ feita para a Summa, em breve; até lá, use a Foto do celular.
+Ao abrir, a Summa cria o atalho e o ícone no menu (se mover o arquivo depois, abra de novo para atualizar). Sem FUSE, rode com `--appimage-extract-and-run`. Seus estudos ficam fora do AppImage, na pasta de dados do usuário, e a atualização substitui o mesmo arquivo, então a pasta precisa aceitar escrita sem `sudo`. O Conferir chega ao Linux com o Ambitus, a versão do Xournal++ feita para a Summa, em breve; até lá, use a Foto do celular ou anexe um print pelo botão +.
 
 ### Atualizar
 
