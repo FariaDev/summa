@@ -217,8 +217,9 @@ o bundle no macOS e reabre. Comportamento real, por modo:
   achar os de um zip que nunca salvou a configuração.
   **Ensaio:** Actions → `Ensaio da passagem para a Summa 2`, com o número de uma
   execução dos instaladores do Experimentos. Ele instala as versões reais no
-  Windows, Linux e macOS, com chave descartável e servidor local; rode-o quando
-  mudar qualquer lado da passagem. As fotos saem no log, em base64 (`FOTO`).
+  Windows, Linux e macOS, com chave descartável e servidor local, e faz também os
+  casos ruins (internet, disco cheio, fechar no meio, pasta grande); rode-o quando
+  mudar qualquer lado da passagem e com os instaladores que vão ser publicados. As fotos saem no log, em base64 (`FOTO`).
 - **Windows por clone (#181, só para quem desenvolve)**: `npm run install-app` copia o Electron e o
   mesmo payload do `.app` para `%LOCALAPPDATA%\Programs\Summa`
   (`resources\app`). O `install-source.json` no payload deixa o updater em modo
