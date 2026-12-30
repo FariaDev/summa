@@ -49,7 +49,7 @@
 
   <div class="jan ap">
    <div class="rail"><span class="luz" aria-hidden="true"><b></b><b></b><b></b></span>
-    <a href="#caderno" title="{{demo.rail.notebook}}" aria-label="{{demo.rail.notebook}}"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></a><a href="#livros" title="{{demo.rail.books}}" aria-label="{{demo.rail.books}}"><svg class="i" aria-hidden="true"><use href="#i-bookshelf"/></svg></a><a href="#mesa" title="{{demo.rail.more}}" aria-label="{{demo.rail.more}}"><svg class="i" aria-hidden="true"><use href="#i-listChecks"/></svg></a><hr>
+    <a href="#caderno" title="{{demo.rail.notebook}}" aria-label="{{demo.rail.notebook}}"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></a><button data-vai="graf" title="GeoGebra" aria-label="GeoGebra"><svg class="i" aria-hidden="true"><use href="#i-graph"/></svg></button><a href="#livros" title="{{demo.rail.books}}" aria-label="{{demo.rail.books}}"><svg class="i" aria-hidden="true"><use href="#i-bookshelf"/></svg></a><a href="#mesa" title="{{demo.rail.more}}" aria-label="{{demo.rail.more}}"><svg class="i" aria-hidden="true"><use href="#i-listChecks"/></svg></a><hr>
     <button class="mt" data-mt="calc" title="{{demo.calc.name}}" aria-label="{{demo.calc.name}}" aria-pressed="true"><svg class="fig" viewBox="0 0 48 48" aria-hidden="true"><path class="vi" d="M7 29H17V42H7ZM19 14H29V42H19ZM31 25H41V42H31Z"/><path d="M5 32C14 30 15 9 23 9S33 23 43 23"/></svg></button>
     <button class="mt" data-mt="fis" title="{{demo.fis.name}}" aria-label="{{demo.fis.name}}" aria-pressed="false"><svg class="fig" viewBox="0 0 48 48" aria-hidden="true"><circle class="am" cx="30.6" cy="37" r="9"/><path d="M16.6 7H40.6M28.600 7V26"/><circle cx="28.6" cy="35" r="9"/></svg></button>
     <button class="mt" data-mt="alg" title="{{demo.alg.name}}" aria-label="{{demo.alg.name}}" aria-pressed="false"><svg class="fig" viewBox="0 0 48 48" aria-hidden="true"><path class="vd" d="M12 41L20 14H44L36 41Z"/><path d="M9 39L17 11M9 39H34"/></svg></button>
@@ -137,7 +137,7 @@
      <div class="junto" id="livres"></div>
      <div class="chips" data-se="fim" hidden><button data-faz="recomeca">{{demo.restart}}</button></div>
     </div>
-    <div class="caixa"><input type="text" id="pergunta" autocomplete="off" placeholder="{{demo.ask}}" aria-label="{{demo.askLabel}}"><div><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><button class="conferir on" id="conferir" data-confere><svg class="i" aria-hidden="true"><use href="#i-scan"/></svg>{{demo.check}}</button><button class="env" id="enviar" aria-label="{{demo.send}}"><svg class="i" aria-hidden="true"><use href="#i-arrowUp"/></svg></button></div></div>
+    <div class="caixa"><input type="text" id="pergunta" name="pergunta" enterkeyhint="send" autocomplete="off" placeholder="{{demo.ask}}" aria-label="{{demo.askLabel}}"><div><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><button class="conferir on" id="conferir" data-confere><svg class="i" aria-hidden="true"><use href="#i-scan"/></svg>{{demo.check}}</button><button class="env" id="enviar" aria-label="{{demo.send}}"><svg class="i" aria-hidden="true"><use href="#i-arrowUp"/></svg></button></div></div>
     <div class="vai so-gr"><span>{{demo.along}} <span data-se="calc">{{demo.calc.list}}</span><span data-se="fis" hidden>{{demo.fis.list}}</span><span data-se="alg" hidden>{{demo.alg.list}}</span>, p. 1</span><span>{{demo.model}}</span></div>
    </div>
   </div>

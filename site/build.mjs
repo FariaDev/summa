@@ -10,7 +10,7 @@ import {cp, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {pickDownloads, RELEASES_PAGE} from './lib/downloads.mjs';
-import {fill, fillStrings, downloadStrings, scriptStrings} from './lib/render.mjs';
+import {fichaDoApp, fill, fillStrings, downloadStrings, scriptStrings} from './lib/render.mjs';
 import {llmsTxt} from './lib/llms.mjs';
 import {ESTREITA, LARGA, curva, curvaDoRodape, graficoDeG} from './src/assets/js/curva.js';
 
@@ -98,6 +98,7 @@ export async function build(args) {
       ...instaladores,
       ...scriptStrings(strings),
       ...desenhos(),
+      ...fichaDoApp(strings, {url: pageUrl, image: SITE_URL + 'assets/' + lang.image, releasesPage: RELEASES_PAGE, version: String(downloads.latest || '')}),
       base: lang.base,
       lang: lang.code,
       'meta.url': pageUrl,

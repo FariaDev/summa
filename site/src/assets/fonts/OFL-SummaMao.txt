@@ -1,4 +1,4 @@
-SummaMao.woff vem da Nanum Pen Script: só letras latinas, com "−", "·", "√", "π" e "′" desenhados à parte. Tem outro nome porque a licença reserva o original.
+SummaMao.woff2 vem da Nanum Pen Script: só letras latinas, com "−", "·", "√", "π" e "′" desenhados à parte. Tem outro nome porque a licença reserva o original.
 
 Copyright (c) 2010, NHN Corporation (http://www.nhncorp.com),
 with Reserved Font Name Nanum, Naver Nanum, NanumGothic, Naver 

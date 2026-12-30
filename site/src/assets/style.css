@@ -2,7 +2,7 @@
 @font-face{font-family:"STIX Two Text";src:url(fonts/STIXTwoText.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"STIX Two Text";src:url(fonts/STIXTwoText-Italic.woff2) format("woff2");font-weight:400 700;font-style:italic;font-display:swap}
 @font-face{font-family:"Wix Madefor Text";src:url(fonts/WixMadeforText.woff2) format("woff2");font-weight:400 700;font-display:swap}
-@font-face{font-family:"Summa Mao";src:url(fonts/SummaMao.woff) format("woff");font-display:swap}
+@font-face{font-family:"Summa Mao";src:url(fonts/SummaMao.woff2) format("woff2");font-display:swap}
 /* Enquanto a manuscrita não chega, a do sistema entra encolhida, para a conta caber na folha. */
 @font-face{font-family:"Mao reserva";src:local("Bradley Hand Bold"),local("Bradley Hand"),local("BradleyHandITCTT-Bold"),local("Segoe Print"),local("Segoe Script");size-adjust:74%}
 
@@ -28,12 +28,19 @@
   --tinta:light-dark(#1f3a93,#a9bdf5);
   --pauta:light-dark(#d5deee,#2e3442);
   --luz:light-dark(#cfcfcf,#4a4a4a);
+  /* Botões do app (opção C): o principal é a cor da matéria escurecida até a letra branca ler bem; o secundário é contorno. */
+  --cheio:#7764c0;
+  --contorno:light-dark(#b8b8b8,#606060);
+  --passa:light-dark(#ececec,#333);
+  /* No escuro, o app separa as folhas pelo fundo, sem fio. */
+  --mesa:light-dark(#fff,#101010);
+  --beira:light-dark(#dcdcdc,#0000);
   --liv:"STIX Two Text",Georgia,serif;
   --ui:"Wix Madefor Text","Segoe UI",system-ui,sans-serif;
   --som:0 0 0 1px light-dark(#16161624,#ffffff24),0 26px 60px light-dark(#16161647,#00000080)
 }
-[data-mat=fis] {--vio:light-dark(#b88518,#d9ab45);--area:light-dark(#d09a2b,#a87d22)}
-[data-mat=alg] {--vio:light-dark(#409674,#62ac8d);--area:light-dark(#409674,#3f8e6d)}
+[data-mat=fis] {--vio:light-dark(#b88518,#d9ab45);--area:light-dark(#d09a2b,#a87d22);--cheio:#9a6800}
+[data-mat=alg] {--vio:light-dark(#409674,#62ac8d);--area:light-dark(#409674,#3f8e6d);--cheio:#26805f}
 * {box-sizing:border-box;min-width:0}
 html {scroll-behavior:smooth;scroll-padding-top:32px}
 .site {margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--ui)}
@@ -86,11 +93,11 @@ sup {font-size:.68em;line-height:0;vertical-align:.45em}
 .sol,:root[data-theme=dark] .lua {display:none}
 :root[data-theme=dark] .sol {display:block}
 .pri,.sec {display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;font-weight:600;border-radius:28px}
-.pri {min-height:54px;padding:0 28px;background:var(--ink);color:var(--bg)}
-.pri:hover {background:color-mix(in oklab,var(--ink) 86%,var(--bg))}
+.pri {min-height:54px;padding:0 28px;background:var(--cheio);color:#fff}
+.pri:hover {background:color-mix(in oklab,var(--cheio) 88%,#000)}
 .pri .i {stroke-width:2}
-.sec {height:44px;padding:0 20px;background:var(--bol);font-size:15px;font-weight:500}
-.sec:hover {background:var(--sel)}
+.sec {height:44px;padding:0 20px;border:1px solid var(--contorno);font-size:15px;font-weight:500}
+.sec:hover {background:var(--passa)}
 
 /* Topo da página: só o título, o botão e a curva, numa tela inteira de qualquer altura. */
 .hero {position:relative;display:flex;flex-direction:column;justify-content:flex-start;height:clamp(320px,100svh - 76px,1200px);isolation:isolate}
@@ -187,13 +194,13 @@ sup {font-size:.68em;line-height:0;vertical-align:.45em}
 }
 button,a {touch-action:manipulation;-webkit-tap-highlight-color:#0000}
 button:active:not(:disabled) {opacity:.8}
-.ap {flex:0 0 978px;height:640px;display:grid;grid-template:minmax(0,1fr)/62px minmax(0,1fr) 340px}
+.ap {background:var(--mesa);flex:0 0 978px;height:640px;display:grid;grid-template:minmax(0,1fr)/62px minmax(0,1fr) 340px}
 .rail {display:flex;flex-direction:column;align-items:center;gap:3px;padding:16px 0 12px;background:var(--nav);border-right:1px solid var(--fio)}
 .rail .luz {gap:6px;height:28px}
 .rail .luz b {width:10px;height:10px}
 .rail>span:not(.luz) {width:40px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
-.rail a,.rail .mt {color:inherit;width:40px;height:38px;padding:0;border-radius:10px;display:grid;place-items:center;flex:none}
-.rail a:hover,.rail .mt:hover {background:var(--bol)}
+.rail a,.rail button {color:inherit;width:40px;height:38px;padding:0;border-radius:10px;display:grid;place-items:center;flex:none}
+.rail a:hover,.rail button:hover {background:var(--bol)}
 .rail .mt[aria-pressed=true] {background:var(--sel)}
 .rail hr {width:28px;height:1px;background:var(--fio);flex:none}
 .rail .pe {margin-top:auto}
@@ -203,22 +210,22 @@ button:active:not(:disabled) {opacity:.8}
 .abas button {display:flex;align-items:center;gap:8px;height:36px;padding:0 13px 2px;white-space:nowrap;position:relative;border:1px solid #0000;border-bottom:0;border-radius:10px 10px 0 0}
 .abas button:hover {color:var(--ink)}
 /* A aba aberta e a folha são uma peça só: ela cobre a linha de cima, e os pés a continuam. */
-.abas [aria-pressed=true] {z-index:1;height:37px;margin-bottom:-1px;color:var(--ink);background:var(--pdf);border-color:var(--fio)}
-.abas [aria-pressed=true]::before,.abas [aria-pressed=true]::after {content:"";position:absolute;bottom:0;box-sizing:border-box;width:17px;height:17px;border:solid var(--fio);box-shadow:0 0 0 8px var(--pdf);pointer-events:none}
+.abas [aria-pressed=true] {z-index:1;height:37px;margin-bottom:-1px;color:var(--ink);background:var(--pdf);border-color:var(--beira)}
+.abas [aria-pressed=true]::before,.abas [aria-pressed=true]::after {content:"";position:absolute;bottom:0;box-sizing:border-box;width:17px;height:17px;border:solid var(--beira);box-shadow:0 0 0 8px var(--pdf);pointer-events:none}
 .abas [aria-pressed=true]::before {right:100%;clip-path:inset(0 -1px 0 1px);border-width:0 1px 1px 0;border-bottom-right-radius:16px}
 .abas [aria-pressed=true]::after {left:100%;clip-path:inset(0 1px 0 -1px);border-width:0 0 1px 1px;border-bottom-left-radius:16px}
 .palco .abas [aria-pressed=true]>.i:first-child {color:var(--vio)}
 .abas [aria-pressed=false]>.fx {display:none}
 .abas .mais {margin:0 0 11px 14px}
 .abas .i {width:15px;height:15px}
-.folha {flex:1;border:1px solid var(--fio);border-radius:12px;background:var(--pdf);padding:0 38px;overflow:clip}
+.folha {flex:1;border:1px solid var(--beira);border-radius:12px;background:var(--pdf);padding:0 38px;overflow:clip}
 .ctl {display:flex;align-items:center;justify-content:flex-end;gap:14px;height:44px;margin:0 -38px;padding:0 16px;border-bottom:1px solid var(--fio);color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
 .folha h3 {font:600 29px/42px var(--liv);margin-top:14px}
 .folha ol {font:17px/25px var(--liv);padding-left:18px}
 .folha li {margin-top:17px}
 .ctl .i,.tc .i {width:17px;height:17px}
 .sepa {flex:none;width:1px;height:18px;background:var(--fio)}
-.tut {min-height:0;display:flex;flex-direction:column;margin:46px 10px 10px;padding:0 12px 10px;border:1px solid var(--fio);border-radius:12px;background:var(--pdf)}
+.tut {min-height:0;display:flex;flex-direction:column;margin:46px 10px 10px;padding:0 12px 10px;border:1px solid var(--beira);border-radius:12px;background:var(--pdf)}
 .tc {display:flex;align-items:center;gap:8px;height:44px;padding:0 6px;flex:none;color:var(--mut)}
 .tc .dir {margin:0 8px 0 auto}
 .tc b {color:var(--ink);font-weight:600}
@@ -228,8 +235,8 @@ button:active:not(:disabled) {opacity:.8}
 .fala1 {display:grid;gap:10px}
 .conv .cap.um {grid-template-columns:auto}
 .chips {display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.chips button {min-height:40px;padding:0 16px;border:1px solid var(--reg);border-radius:20px;font-size:14px;font-weight:600}
-.chips button:hover {background:var(--bol)}
+.chips button {min-height:40px;padding:0 16px;border:1px solid var(--contorno);border-radius:20px;font-size:14px;font-weight:600}
+.chips button:hover {background:var(--passa)}
 .conv .obs {color:var(--mut);font-size:14px;line-height:21px}
 .dots {display:flex;gap:5px;height:25px;align-items:center}
 .dots b {width:7px;height:7px;border-radius:50%;background:var(--mut);animation:pulsa 1s infinite}
@@ -250,8 +257,9 @@ button:active:not(:disabled) {opacity:.8}
 .conferir {display:flex;align-items:center;gap:8px;margin-left:auto;height:36px;padding:0 12px;border-radius:18px;color:var(--ink);font-size:14px;font-weight:600}
 .conferir:hover {background:var(--sel)}
 .palco .conferir .i {color:var(--vio)}
-.conferir.on {background:var(--vio);color:#161616}
-.palco .conferir.on .i {color:#161616}
+.conferir.on {background:var(--cheio);color:#fff}
+.conferir.on:hover {background:color-mix(in oklab,var(--cheio) 88%,#000)}
+.palco .conferir.on .i {color:#fff}
 .env {width:36px;height:36px;padding:0;border-radius:50%;background:var(--ink);display:grid;place-items:center;margin-left:-6px}
 .palco .env .i {color:var(--bg);stroke-width:2}
 .apo {max-width:430px}
@@ -305,8 +313,8 @@ mark {color:inherit}
 .opc {display:flex;gap:10px}
 .opc,.vez .fb {opacity:0;visibility:hidden;transition:opacity .12s,visibility 0s .12s}
 .vez .on {opacity:1;visibility:visible;transition:opacity .25s .2s}
-.opc button {min-height:44px;padding:0 20px;border:1px solid var(--reg);border-radius:22px;font:600 15px var(--ui)}
-.opc button:hover {background:var(--bol)}
+.opc button {min-height:44px;padding:0 20px;border:1px solid var(--contorno);border-radius:22px;font:600 15px var(--ui)}
+.opc button:hover {background:var(--passa)}
 .vez .fb {color:var(--mut);font:16px/26px var(--ui)}
 .fb b {color:var(--ink);font-weight:600}
 .pe2 {margin-top:28px;display:grid;justify-items:center;gap:20px}
@@ -314,7 +322,7 @@ mark {color:inherit}
 .tre b {flex:1;height:5px;border-radius:3px;background:linear-gradient(var(--amb),var(--amb)) 0/0 100% no-repeat var(--sel);transition:background-size .5s cubic-bezier(.2,0,.1,1)}
 .tre .on {background-size:100% 100%}
 .pri {transition:background .2s,color .2s}
-.pri:disabled {background:var(--sel);color:var(--mut);cursor:default}
+.pri:disabled,.pri[aria-disabled=true] {background:var(--sel);color:var(--mut);cursor:default}
 .pn .pri {min-height:44px;padding:0 24px;font:600 15px var(--ui)}
 .aviso {font:15px/44px var(--ui);color:var(--mut)}
 .enun {color:var(--ink);font-size:22px;font-weight:600;line-height:32px}
@@ -382,15 +390,16 @@ ol {list-style:none}
 .notas-versao {margin-top:22px;font-size:15px}
 .cod {display:flex;align-items:flex-start;gap:12px;margin-top:10px;padding:14px 14px 14px 22px;border-radius:14px;background:var(--nav)}
 .cod pre {flex:1;margin:0;overflow-x:auto;font:14px/24px ui-monospace,"SF Mono",Consolas,monospace;padding:8px 0}
-.copia {min-height:40px;padding:0 16px;border-radius:20px;font-size:14px;font-weight:600;background:var(--bol)}
-.copia:hover {background:var(--sel)}
+.copia {min-height:40px;padding:0 16px;border-radius:20px;font-size:14px;font-weight:600;border:1px solid var(--contorno)}
+.copia:hover {background:var(--passa)}
 
 /* Rodapé */
 footer {padding-top:88px;font-size:15px}
 footer .w {display:grid;grid-template-columns:auto minmax(0,560px) auto;justify-content:space-between;align-items:start;gap:32px;padding-bottom:100px}
 footer nav {display:grid}
-footer nav a {padding:7px 0;font-weight:500;text-decoration:none}
+footer nav>* {padding:7px 0;font-weight:500;text-decoration:none}
 footer nav a:hover {text-decoration:underline}
+footer nav span {color:var(--mut)}
 .soma {display:block;width:100%;height:110px;overflow:visible;pointer-events:none}
 .soma path {transform:scaleY(var(--sobe,1));transform-origin:0 110px}
 
@@ -445,6 +454,8 @@ footer nav a:hover {text-decoration:underline}
   .so-gr {display:none!important}
   .tut {margin:0;padding-top:2px;border:0;background:none}
   .conv {padding:4px 6px 18px}
+  /* Abaixo de 16 px, o Safari do iPhone aproxima a página quando o campo ganha foco. */
+  .caixa input {font-size:16px}
   .palco .luz b {width:10px;height:10px}
   .lin {stroke-width:2.5}
   h1 br {display:none}

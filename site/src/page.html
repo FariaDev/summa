@@ -12,7 +12,8 @@
 <link rel="alternate" hreflang="en" href="{{meta.url.en}}">
 <link rel="alternate" hreflang="x-default" href="{{meta.url.pt}}">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Summa">
+<meta property="og:site_name" content="Summa">
+<meta property="og:title" content="{{meta.title}}">
 <meta property="og:description" content="{{meta.description}}">
 <meta property="og:url" content="{{meta.url}}">
 <meta property="og:image" content="{{meta.image}}">
@@ -20,14 +21,17 @@
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="{{meta.imageAlt}}">
 <meta property="og:locale" content="{{meta.locale}}">
+<meta property="og:locale:alternate" content="{{meta.localeOther}}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{{base}}assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{{base}}assets/icone-96.png" type="image/png" sizes="96x96">
+<link rel="apple-touch-icon" href="{{base}}assets/icone-180.png">
 <link rel="preload" href="{{base}}assets/fonts/STIXTwoText.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{base}}assets/fonts/WixMadeforText.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{{base}}assets/fonts/SummaMao.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{{base}}assets/style.css">
 <!-- O tema escolhido volta antes da pintura, sem piscar o claro. -->
-<script>try{const t=JSON.parse(localStorage.getItem('summa-site')||'{}').theme;if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<script>try{const t=JSON.parse(localStorage.getItem('summa-site')||'{}').theme;if(t){document.documentElement.dataset.theme=t;for(const m of document.querySelectorAll('[name=theme-color]'))m.content=t==='dark'?'#161616':'#ffffff'}}catch{}</script>
+<script type="application/ld+json">{{ld.json}}</script>
 <script type="application/json" id="textos">{{js.json}}</script>
 <script type="application/json" id="downloads">{{dl.json}}</script>
 <script type="module" src="{{base}}assets/js/main.js"></script>
@@ -64,7 +68,7 @@
 </svg>
 
 <header class="w topo">
- <a class="marca" href="#topo"><svg class="simb" aria-hidden="true"><use href="#simbolo"/></svg>Summa</a>
+ <a class="marca" href="#topo"><svg class="simb" aria-hidden="true"><use href="#simbolo"/></svg><span translate="no">Summa</span></a>
  <nav id="nav" aria-label="{{nav.label}}"><a href="#recursos">{{nav.features}}</a><a href="#perguntas">{{nav.faq}}</a><a href="#instalar">{{nav.install}}</a><a href="#conectar">{{nav.connect}}</a></nav>
  <div class="fim">
   <a class="gh" href="https://github.com/FariaDev/summa">GitHub</a>
@@ -215,8 +219,8 @@
 </main>
 
 <footer>
- <div class="w"><span class="marca"><svg class="simb" aria-hidden="true"><use href="#simbolo"/></svg>Summa</span><p>{{footer.story}}</p>
-  <nav aria-label="{{footer.label}}"><a href="https://github.com/FariaDev/summa">{{footer.code}}</a><a href="https://github.com/FariaDev/summa/blob/main/LICENSE">{{footer.license}}</a><a href="https://github.com/FariaDev/ambitus">Ambitus ({{footer.alpha}})</a></nav></div>
+ <div class="w"><span class="marca"><svg class="simb" aria-hidden="true"><use href="#simbolo"/></svg><span translate="no">Summa</span></span><p>{{footer.story}}</p>
+  <nav aria-label="{{footer.label}}"><a href="https://github.com/FariaDev/summa">{{footer.code}}</a><a href="https://github.com/FariaDev/summa/blob/main/LICENSE">{{footer.license}}</a><span>Ambitus ({{footer.soon}})</span></nav></div>
  <svg class="soma" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><path class="bar" d="{{curva.pe}}"/><path class="lin" d="{{curva.peLinha}}"/></svg>
 </footer>
 </body>

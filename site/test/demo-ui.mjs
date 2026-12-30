@@ -67,7 +67,7 @@ await comSite(async ({browser, base, check}) => {
       await page.locator('#conv .cit:visible').click();
       ok(await page.locator('.apo mark:visible').count() === 1, `${mat}: a citação abre a apostila no trecho`);
       await foto(page, `${mat}-3`);
-      await page.locator('[data-vai=graf]').click();
+      await page.locator('.abas [data-vai=graf]').click();
       await page.locator('.graf input:visible').focus();
       const antes = await page.locator('.graf p:visible').innerText();
       await page.keyboard.press('End');

@@ -64,6 +64,31 @@ export function downloadStrings(downloads, strings, releasesPage) {
   return out;
 }
 
+/**
+ * A ficha do app para os buscadores (schema.org), com os mesmos textos da página.
+ *
+ * @param {Record<string, string>} strings usa `meta.description` e `html.lang`
+ * @param {{url: string, image: string, releasesPage: string, version: string}} dados `version` vazia enquanto não há release
+ * @returns {{'ld.json': string}}
+ * @example fichaDoApp(strings, {url: 'https://x/', image: 'https://x/i.png', releasesPage: 'https://x/releases', version: 'v2.0.0'})
+ */
+export const fichaDoApp = (strings, {url, image, releasesPage, version}) => ({'ld.json': escapeJson({
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Summa',
+  description: strings['meta.description'],
+  url,
+  image,
+  inLanguage: strings['html.lang'],
+  applicationCategory: 'EducationalApplication',
+  operatingSystem: 'macOS, Windows, Linux',
+  ...(version ? {softwareVersion: version.replace(/^v/, '')} : {}),
+  downloadUrl: releasesPage,
+  license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+  isAccessibleForFree: true,
+  offers: {'@type': 'Offer', price: '0', priceCurrency: 'BRL'},
+})});
+
 const escapeText = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const escapeAttr = (text) => escapeText(text).replace(/"/g, '&quot;');
 // Dentro de <script type="application/json">, só "</" quebraria o bloco.

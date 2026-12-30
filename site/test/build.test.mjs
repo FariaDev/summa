@@ -201,3 +201,20 @@ test('llms.txt (PT e EN), robots.txt e sitemap.xml gerados das strings e das Rel
     await rm(out, {recursive: true, force: true});
   }
 });
+
+test('a página diz ao Google e aos links compartilhados o que é, e não oferece o Ambitus', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'site-'));
+  try {
+    await build({out, releases: fixture});
+    for (const [arquivo, breve] of [['index.html', 'em breve'], ['en/index.html', 'coming soon']]) {
+      const html = await readFile(join(out, arquivo), 'utf8');
+      const ficha = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+      assert.equal(ficha['@type'], 'SoftwareApplication');
+      const titulo = html.match(/<title>(.*?)<\/title>/)[1];
+      assert.ok(html.includes(`property="og:title" content="${titulo}"`), 'título do link igual ao da página');
+      assert.ok(html.includes(`Ambitus (${breve})`));
+      assert.doesNotMatch(html, /href="[^"]*ambitus/i, 'sem link enquanto o Ambitus não sai');
+    }
+    for (const nome of ['icone-96.png', 'icone-180.png']) await stat(join(out, 'assets', nome));
+  } finally { await rm(out, {recursive: true, force: true}); }
+});

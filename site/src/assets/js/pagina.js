@@ -11,10 +11,13 @@ function ligaTema() {
   const raiz = document.documentElement, botao = $('#tema'), sistema = matchMedia('(prefers-color-scheme: dark)');
   const escuro = () => (raiz.dataset.theme ? raiz.dataset.theme === 'dark' : sistema.matches);
   const nomeia = () => botao.setAttribute('aria-label', texto(escuro() ? 'toLight' : 'toDark'));
+  // A barra do navegador no celular segue o tema escolhido, como faz o script do <head>.
+  const pintaBarra = () => { for (const m of $$('[name=theme-color]')) m.content = escuro() ? '#161616' : '#ffffff'; };
   botao.addEventListener('click', () => {
     raiz.dataset.theme = escuro() ? 'light' : 'dark';
     try { localStorage.setItem(GUARDA, JSON.stringify({theme: raiz.dataset.theme})); } catch { /* modo privado: vale só nesta visita */ }
     nomeia();
+    pintaBarra();
   });
   sistema.addEventListener('change', nomeia);
   nomeia();

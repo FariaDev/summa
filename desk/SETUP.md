@@ -92,4 +92,5 @@ se mover o arquivo, abra-o de novo para atualizar o atalho. Se o FUSE não estiv
 Os estudos ficam fora do AppImage, na pasta de dados do usuário. A atualização
 substitui o mesmo arquivo, então a pasta precisa ser gravável, sem sudo.
 
-No Linux, o Conferir funciona só com o [Ambitus](https://github.com/FariaDev/ambitus), que ainda está em alfa.
+O Conferir chega ao Linux com o Ambitus, a versão do Xournal++ feita para a Summa,
+em breve. Até lá, use a Foto do celular.

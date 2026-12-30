@@ -9,7 +9,7 @@
 
 # Summa
 
-Study with your PDFs and a tutor that reads what you write. Summa is a free, open-source local app for macOS, Windows, and Linux: the tutor cites the page in your PDFs, and you work by hand in [Xournal++](https://xournalpp.github.io/), [Ambitus](https://github.com/FariaDev/ambitus) (its Summa-ready build, still in alpha), another writing app, or on paper. Summa has no ink canvas and never edits your PDFs.
+Study with your PDFs and a tutor that reads what you write. Summa is a free, open-source local app for macOS, Windows, and Linux: the tutor cites the page in your PDFs, and you work by hand in [Xournal++](https://xournalpp.github.io/), another writing app, or on paper. Summa has no ink canvas and never edits your PDFs.
 
 <p align="center">
   <picture>
@@ -55,7 +55,7 @@ chmod +x ~/Applications/Summa-*-x86_64.AppImage
 ~/Applications/Summa-*-x86_64.AppImage
 ```
 
-On launch, Summa adds its menu entry and icon (if you move the file later, open it again to update the shortcut). Without FUSE, run it with `--appimage-extract-and-run`. Your studies live outside the AppImage, in the user data folder, and updates replace the same file, so the folder must be writable without `sudo`. On Linux, Check works only with [Ambitus](https://github.com/FariaDev/ambitus) (still in alpha).
+On launch, Summa adds its menu entry and icon (if you move the file later, open it again to update the shortcut). Without FUSE, run it with `--appimage-extract-and-run`. Your studies live outside the AppImage, in the user data folder, and updates replace the same file, so the folder must be writable without `sudo`. Check comes to Linux with Ambitus, the Xournal++ build made for Summa, coming soon; until then, use Phone photo.
 
 ### Updating
 
@@ -67,7 +67,7 @@ After installing, update in **Settings → About → Update and restart**. Even 
 
 - **Two independent PDF readers** with search, outline, and bookmarks. The tutor cites “File.pdf, p. N”, and clicking opens the page.
 - **A tutor** that points to the mistake. Ask for a hint, the next step, or the full solution; it only holds the answer back in practice exams, quizzes, and book exercises.
-- **Check** sends your writing app window to the tutor (or the open page, with Ambitus). **Phone photo** opens a page on the same network via QR code and receives photos in order; attached images can be rotated, cropped, and enhanced before sending.
+- **Check** sends your writing app window to the tutor on macOS and Windows (coming soon to Linux, with Ambitus). **Phone photo** opens a page on the same network via QR code and receives photos in order; attached images can be rotated, cropped, and enhanced before sending.
 - **Included:** the line under the message box shows the open PDFs and the question sent with your message, with the model next to it; attachments appear in the message box itself. Messages written while the tutor replies wait in a queue.
 - **Sessions** per course, with search; a **side chat** for a separate question, **full screen**, and **mini mode** (the tutor in a small window, always on top of Xournal++).
 - **Figures, charts, and interactive activities** offline in the session, plus GeoGebra and a numeric calculator.
@@ -91,7 +91,7 @@ Summa runs the tutor on **OpenCode 2.4.6** and downloads its own copy when you p
 
 ## Settings
 
-In **Settings** (⌘, / Ctrl+,), you can adjust courses and folders, one or two readers (names and starting PDF), visible features, light or dark theme, accent colors, **Reading and access**, the app Check captures, and **Search handwriting** for Ambitus. To customize with an agent: [`docs/agents/customizar.md`](docs/agents/customizar.md) and [`desk/config.example.json`](desk/config.example.json).
+In **Settings** (⌘, / Ctrl+,), you can adjust courses and folders, one or two readers (names and starting PDF), visible features, light or dark theme, accent colors, **Reading and access**, the app Check captures, and **Search handwriting** (for Ambitus, coming soon). To customize with an agent: [`docs/agents/customizar.md`](docs/agents/customizar.md) and [`desk/config.example.json`](desk/config.example.json).
 
 ## Problems
 

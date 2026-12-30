@@ -9,7 +9,7 @@
 
 # Summa
 
-Estude com seus PDFs e um tutor que lê o que você escreve. A Summa é um app gratuito, de código aberto e local para macOS, Windows e Linux: o tutor cita a página do seu material, e você resolve à mão no [Xournal++](https://xournalpp.github.io/), no [Ambitus](https://github.com/FariaDev/ambitus) (a versão dele feita para a Summa, ainda em alfa), em outro programa de escrita ou no papel. A Summa não tem canvas de tinta e nunca altera os seus PDFs.
+Estude com seus PDFs e um tutor que lê o que você escreve. A Summa é um app gratuito, de código aberto e local para macOS, Windows e Linux: o tutor cita a página do seu material, e você resolve à mão no [Xournal++](https://xournalpp.github.io/), em outro programa de escrita ou no papel. A Summa não tem canvas de tinta e nunca altera os seus PDFs.
 
 <p align="center">
   <picture>
@@ -55,7 +55,7 @@ chmod +x ~/Applications/Summa-*-x86_64.AppImage
 ~/Applications/Summa-*-x86_64.AppImage
 ```
 
-Ao abrir, a Summa cria o atalho e o ícone no menu (se mover o arquivo depois, abra de novo para atualizar). Sem FUSE, rode com `--appimage-extract-and-run`. Seus estudos ficam fora do AppImage, na pasta de dados do usuário, e a atualização substitui o mesmo arquivo, então a pasta precisa aceitar escrita sem `sudo`. No Linux, o Conferir funciona só com o [Ambitus](https://github.com/FariaDev/ambitus) (ainda em alfa).
+Ao abrir, a Summa cria o atalho e o ícone no menu (se mover o arquivo depois, abra de novo para atualizar). Sem FUSE, rode com `--appimage-extract-and-run`. Seus estudos ficam fora do AppImage, na pasta de dados do usuário, e a atualização substitui o mesmo arquivo, então a pasta precisa aceitar escrita sem `sudo`. O Conferir chega ao Linux com o Ambitus, a versão do Xournal++ feita para a Summa, em breve; até lá, use a Foto do celular.
 
 ### Atualizar
 
@@ -67,7 +67,7 @@ Depois de instalar, atualize em **Configurações → Sobre → Atualizar e rein
 
 - **Dois leitores de PDF** independentes, com busca, sumário e favoritos. O tutor cita “Arquivo.pdf, p. N”, e clicar abre a página.
 - **Tutor** que aponta onde está o erro. Peça uma dica, o próximo passo ou a resolução inteira; ele só guarda a resposta no simulado, no quiz e nos exercícios de livro.
-- **Conferir** manda ao tutor a janela do programa de escrita (ou a página aberta, no Ambitus). **Foto do celular** abre uma página por QR code na mesma rede e recebe as fotos em ordem; imagens anexadas podem ser giradas, recortadas e realçadas antes do envio.
+- **Conferir** manda ao tutor a janela do programa de escrita, no macOS e no Windows (no Linux, em breve, com o Ambitus). **Foto do celular** abre uma página por QR code na mesma rede e recebe as fotos em ordem; imagens anexadas podem ser giradas, recortadas e realçadas antes do envio.
 - **Vai junto:** a linha embaixo da caixa de mensagem mostra os PDFs abertos e a questão que seguem com a mensagem, com o modelo ao lado; os anexos aparecem na própria caixa. Mensagens escritas enquanto o tutor responde entram na fila.
 - **Sessões** por matéria, com busca; **conversa à parte** para uma pergunta separada, **tela inteira** e **modo mini** (o tutor numa janela pequena, sempre por cima do Xournal++).
 - **Figuras, gráficos e atividades interativas** offline na sessão, além de GeoGebra e calculadora numérica.
@@ -91,7 +91,7 @@ A Summa usa o **OpenCode 2.4.6** como programa do tutor e baixa a própria cópi
 
 ## Configurações
 
-Em **Configurações** (⌘, / Ctrl+,), você ajusta matérias e pastas, um ou dois leitores (nomes e PDF inicial), recursos visíveis, tema claro ou escuro, cores de destaque, **Leitura e acesso**, o programa do Conferir e **Buscar na escrita à mão**, para o Ambitus. Para personalizar com um agente: [`docs/agents/customizar.md`](docs/agents/customizar.md) e [`desk/config.example.json`](desk/config.example.json).
+Em **Configurações** (⌘, / Ctrl+,), você ajusta matérias e pastas, um ou dois leitores (nomes e PDF inicial), recursos visíveis, tema claro ou escuro, cores de destaque, **Leitura e acesso**, o programa do Conferir e **Buscar na escrita à mão** (para o Ambitus, em breve). Para personalizar com um agente: [`docs/agents/customizar.md`](docs/agents/customizar.md) e [`desk/config.example.json`](desk/config.example.json).
 
 ## Problemas
 
