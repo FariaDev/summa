@@ -1,0 +1,101 @@
+/* As ferramentas de estudo moram no menu Estudar da barra superior; o menu
+   é do `style.css`. Aqui ficam só os diálogos. */
+/* Casco comum dos outros diálogos; rótulo a 6px do campo, campos separados por
+   16px e rodapé com filete, de ponta a ponta. */
+.study-dialog{
+ width:min(900px,calc(100vw - 32px));max-height:calc(100vh - 32px);
+ padding:22px 26px 26px;overflow:auto;
+}
+.study-dialog form{max-height:none;padding:0;margin:0;overflow:visible}
+.study-dialog h2{margin:0 0 var(--space-3)}
+.study-head{display:flex;align-items:center;gap:var(--space-3);margin:0 0 var(--space-6)}
+.study-head h2{flex:1;min-width:0;margin:0}
+.study-dialog h3{font-size:var(--fs-md);font-weight:600;margin:var(--space-6) 0 var(--space-3)}
+.study-dialog p{margin:0 0 var(--space-3);line-height:1.5}
+.study-dialog label{display:block;margin:var(--space-6) 0 var(--space-2)}
+.study-dialog input:not([type=checkbox]):not([type=radio]),.study-dialog textarea,.study-dialog select{max-width:100%}
+/* #617: os dois campos do "Adicionar PDF a uma matéria" seguiam o padrão de
+   campo de formulário dos outros diálogos (`#layout-presets-dialog select`,
+   `#dialog-fields select`: largura cheia, seta à direita), sem encolher ao
+   texto da opção escolhida. */
+#free-add-form select{width:100%}
+.study-dialog .study-footer{
+ display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--space-3);
+ min-height:64px;margin:var(--space-7) -26px -26px;padding:0 26px;border-top:1px solid var(--border);
+}
+.study-dialog .study-footer button{height:40px;padding-inline:18px}
+.study-dialog .study-muted{color:var(--muted);font-size:var(--fs-sm)}
+.study-dialog .study-row{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:center}
+.study-dialog .study-card{padding:14px;border:1px solid var(--border);border-radius:var(--r-sm);margin-top:10px}
+/* A busca manda; embaixo, uma linha só com os filtros, os três da mesma altura e
+   cor. A contagem acompanha o título. A lista fica com o resto da altura. */
+.chat-library-dialog[open]{display:flex;flex-direction:column}
+.chat-library-dialog>*{flex:none}
+.chat-library-filters input[type=search]{box-sizing:border-box;width:100%;height:var(--field)}
+.chat-library-filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:var(--space-4) 0}
+.chat-library-dialog .chat-library-filter-row>:is(select,label){
+ box-sizing:border-box;flex:0 1 auto;width:auto;max-width:220px;height:var(--ctl);min-height:0;margin:0;padding:0 var(--space-4);border-radius:var(--r-round);
+ background-color:var(--raised);color:var(--fg);font-size:var(--fs-md);transition:background var(--t-fast) var(--ease-out);
+}
+.chat-library-dialog .chat-library-filter-row>select{field-sizing:content;padding-right:28px;background-position:right 10px center;text-overflow:ellipsis}
+.chat-library-dialog .chat-library-filter-row>:is(select,label):hover{background-color:var(--hover)}
+.chat-library-dialog .chat-library-filter-row>label{position:relative;display:flex;flex-direction:row;align-items:center;gap:6px;cursor:pointer}
+.chat-library-dialog .chat-library-filter-row>label .icon{width:14px;height:14px}
+.chat-library-dialog .chat-library-filter-row>label input[type=checkbox]{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.chat-library-dialog .chat-library-filter-row>label:has(:checked){background-color:var(--selected);color:var(--fg)}
+.chat-library-dialog .chat-library-filter-row>label:has(:checked) .icon{color:var(--subject);fill:currentColor}
+.chat-library-dialog .chat-library-filter-row>label:has(:focus-visible){outline:2px solid var(--ring);outline-offset:2px}
+.chat-library-dialog .study-head{align-items:baseline}
+.chat-library-dialog .study-head h2{flex:none}
+.chat-library-dialog .study-head .dialog-close{align-self:center;margin-left:auto}
+#chat-library-status{margin:0;white-space:nowrap}
+/* As linhas encostam nas bordas da lista: o texto fica na coluna dos filtros. */
+.chat-library-list{display:flex;flex-direction:column;flex:0 1 auto;min-height:120px;margin:0 -10px;overflow:auto}
+/* Uma linha fina separa as sessões; em cada uma, o assunto e "Sessão atual" ficam na
+   linha da matéria e da data. */
+.chat-library-row+.chat-library-row::before{content:"";position:absolute;inset:0 10px auto;border-top:1px solid var(--border)}
+.chat-library-row{position:relative;flex:none;border-radius:var(--r-sm);transition:background var(--t-fast) var(--ease-out)}
+.chat-library-row:is(:hover,:focus-within){background:var(--hover)}
+.chat-library-row.is-editing{background:none}
+.chat-library-dialog .chat-library-row .chat-library-editor{margin:0;border:0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--space-2) var(--space-4);padding:var(--space-6) 10px}
+.chat-library-dialog .chat-library-editor label{grid-row:1;margin:0;color:var(--muted);font-size:var(--fs-sm)}
+.chat-library-dialog .chat-library-editor input{box-sizing:border-box;width:100%;height:var(--field);margin:0}
+.chat-library-dialog .chat-library-editor .study-row{grid-column:1/-1;margin-top:var(--space-4)}
+.chat-library-resume{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:var(--space-1) var(--space-3);width:100%;height:auto;padding:var(--space-6) 84px var(--space-6) 10px;border:0;border-radius:inherit;background:none;box-shadow:none;text-align:left;white-space:normal}
+.chat-library-resume:hover{background:none}
+.chat-library-resume strong{flex:0 0 100%;overflow:hidden;font-weight:600;font-size:var(--fs-lg);text-overflow:ellipsis;white-space:nowrap}
+.chat-library-preview{order:1;flex:0 0 100%;color:var(--muted);font-size:var(--fs-sm);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chat-library-resume :is(.chat-library-preview,.chat-library-topic):empty{display:none}
+.chat-library-topic{font-size:var(--fs-2xs);color:var(--fg);background:var(--selected);border-radius:var(--r-xs);padding:2px 6px}
+.chat-library-resume>span:last-child:not(.chat-library-topic,.chat-library-preview){font-size:var(--fs-sm);color:var(--fg)}
+.chat-library-row-actions{position:absolute;top:var(--space-4);right:8px;display:flex;gap:2px}
+.chat-library-row-actions .icon-btn{width:32px;height:32px;padding:0;color:var(--muted);opacity:0;transition:opacity var(--t-fast) var(--ease-out),background var(--t-fast) var(--ease-out)}
+.chat-library-row:is(:hover,:focus-within) .icon-btn,.chat-library-row .icon-btn[aria-pressed=true]{opacity:1}
+.chat-library-row-actions .icon-btn[aria-pressed=true]{color:var(--subject)}
+.chat-library-row-actions .icon-btn[aria-pressed=true] .icon{fill:currentColor}
+#mesa-backup-panel .mesa-bkp-check{flex-direction:row;justify-content:flex-start;margin:0;line-height:1.5}
+#mesa-backup-panel .mesa-bkp-check input[type=number]{width:64px;flex:none}
+
+/* Modelos grátis do OpenCode Zen (#44): o cartão de aviso, o campo da chave e o
+   bloco das Configurações seguem o ritmo dos outros diálogos (rótulo a 6px do
+   campo, controles de 30px, blocos separados por 16px). */
+.free-points{margin:0 0 var(--space-4);padding-left:20px;line-height:1.5}
+.free-points li{margin:0 0 var(--space-2)}
+#free-models-dialog .set-link{display:block;margin:0 0 var(--space-2)}
+/* Relatar um problema (#62): o relatório é lido antes de sair, então fica à
+   vista inteiro, em fonte fixa, rolando por dentro. */
+/* Cada saída numa linha: o que é, o aviso dela e o botão de copiar ao lado. */
+.triage-outputs{display:grid;gap:var(--space-2);margin:0 0 var(--space-3)}
+.triage-output{display:flex;align-items:center;gap:var(--space-4);padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm)}
+.triage-output[hidden]{display:none}
+.triage-output>div{flex:1;min-width:0}
+.study-dialog .triage-output p{margin:2px 0 0}
+.triage-output select{margin:0 0 0 var(--space-3);max-width:260px}
+.triage-output button{flex:none}
+#triage-report{
+ margin:0 0 var(--space-3);padding:var(--space-3) var(--space-4);max-height:min(34vh,320px);overflow:auto;
+ background:var(--code);border:1px solid var(--border);border-radius:var(--r-sm);
+ font:var(--fs-sm)/1.5 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;
+}
+#free-models-key{width:100%;height:30px;padding-block:0}
+#free-models-masked{font-family:var(--font-mono)}

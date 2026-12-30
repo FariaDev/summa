@@ -1,45 +1,39 @@
 # Summa — instruções para agentes
 
-Mesa de referências local (Electron) ao lado do Xournal++. Código em `desk/` (app), `core/` (núcleo Bend) e `visual-check/` (captura, só macOS).
+Mesa de estudo local (Tauri 2) ao lado do Xournal++. O app fica em `app/` e o site em `site/`. A versão antiga (Electron, `desk/`) saiu na 2.0.0: está na tag `v1.5.4`.
 
 ## Regras do produto
 
-- **Não altere os defaults de `desk/config.cjs`:** são a mesa do autor, já do jeito dele. Para outra pessoa, personalize o `config.json` **dela**, e prefira `config.json` a editar `renderer.mjs` / `index.html`.
+- **Não altere os defaults de configuração** (`app/src-tauri/src/config.rs`): são a mesa do autor. Para outra pessoa, personalize o `config.json` **dela** ([`docs/agents/customizar.md`](docs/agents/customizar.md)).
 - **Não altere PDFs nem materiais de curso.**
-- **Não publique** sessões JSONL, credenciais dos motores, capturas com material de curso, nem o bundle `Summa.app`: o repositório é público. O runtime fica em `desk/.runtime/` e não é versionado.
-- **Dois apps:** a Mesa e um programa de escrita (Xournal++ por padrão; o Conferir aceita outra janela, e o app escolhido fica no estado de interface, fora do `config.json`). A escrita à mão é dele: não implemente canvas de tinta na Mesa.
-- **Chat avulso mora na aba Livre da Mesa;** não crie um segundo app de chat.
-- **Regra que custaria algo ao aluno mora no núcleo Bend**, com leis em `core/laws/` e provas em `core/proofs/` que fecham; os artefatos regenerados (`desk/src/generated/*`) vão commitados. Isso vale para invariante de domínio e para regra de interface com consequência ("a resposta certa não aparece antes da resposta"). A pergunta é "a lei diz algo que o código sozinho não diz, e a quebra custaria algo ao aluno?". O que a lei só repetiria (classe CSS, `tabindex`, ordem de nós, texto, rótulo, posição) fica em JS com teste ([ADR 0003](docs/adr/0003-bend-pelo-que-a-lei-prova.md)).
+- **Não publique** conversas, credenciais, capturas com material de curso nem livros: o repositório é público.
+- **Dois apps:** a Summa e um programa de escrita (Xournal++ por padrão). A escrita à mão é dele: não implemente canvas de tinta na Summa.
+- **Regra que custaria algo ao aluno mora no núcleo Bend** (`app/scripts/provas-bend/`), com lei e prova; o que a lei só repetiria fica em JS com teste ([ADR 0003](docs/adr/0003-bend-pelo-que-a-lei-prova.md)).
 
-## Portões (em `desk/`)
+## Verificar (em `app/`)
 
 ```sh
-npm ci && npm run setup && npm start   # computador novo
-node --test tests/<nome>.test.mjs      # um arquivo de teste
-npm run verify:bend                    # toolchain pinada: build + provas; o hook pre-push o roda
-MESA_GATE_CACHE=0 npm test             # sem o cache por conteúdo do portão
-npm run hunts                          # tests/hunt-*.mjs, 2 por vez
-npm run ui                             # testes de janela; `npm run ui -- composer,calc` filtra
-npm run verify:flow -- <fluxo>         # abre o app isolado, roda o fluxo e tira capturas; `--list` mostra os fluxos
+npm ci
+node --test tests/<nome>.test.mjs   # um arquivo de teste
+npm test && npm run check && npm run verify:fidelidade
+npm run leis:conferir               # o código gerado bate com as leis; precisa do bend
+npm run test:proof                  # as provas fecham; precisa do bend
 ```
 
-- Mudança num fluxo ou numa tela só está pronta com `verify:flow` ou captura: teste verde não mostra a tela quebrada.
-- Enquanto trabalha, rode só a suíte da área que mexeu; a tabela de filtros está em [`docs/agents/portoes.md`](docs/agents/portoes.md).
-- Uma rodada de Electron por vez na máquina, contando outras sessões e worktrees: duas disputam CPU e geram falha intermitente.
-- Script seu que abre o app precisa de `SUMMA_AGENT=1` e de `LEARNING_DESK_RUNTIME` e `LEARNING_VAULT` temporários; sem isso ele pode abrir o cofre real do aluno.
-- `git push --no-verify` é só a saída de emergência.
+- O CI (`app-testes`) roda tudo no macOS, Windows e Linux. Em trabalho em curso, rode só os testes da área.
+- **Nunca use dados reais do aluno.** Script que abre o app passa por `scripts/isolamento-captura.mjs`, e `cargo test` roda com `HOME` temporário: sem isso o app lê e grava na pasta de dados de verdade.
+- Encerre processos pelo PID que você lançou, nunca por nome.
+- Mudança de tela se confere na tela, nos temas claro e escuro, em português e inglês.
+- Teste de correção falha sem ela e passa com ela.
 
 ## Código
 
-- O nome de uma feature do núcleo (`core/<nome>.bend`) se repete no artefato gerado, no aplicador (`desk/src/`) e nos testes: `rg -l "termo" core desk` acha tudo.
-- Módulo novo de Node/script nasce em `.mts` em `desk/src/` ou `desk/scripts/`; converta legado só ao reescrever por outro motivo. Renderer (`desk/src/**/*.mjs`) segue `.mjs` com `// @ts-check`, porque o Electron o carrega sem build.
-- O que os dois motores dividem sai de uma fonte só (como os `guide.mjs`).
+- Em `casca.html`, só o bloco do shim é gerado: mude o shim, ou o módulo de `casca-real/src/` que ele embute, e rode `node scripts/gerar-shim-casca.mjs`. O HTML das telas se edita ali.
+- `casca-real/src/generated/` sai das leis: mude a fonte, a lei e a prova, e rode `npm run leis:gerar`.
+- Arquivo de `casca-real/src/` que muda em relação à 1.5.3 entra em `scripts/liberados-redesenho.json`; `npm run verify:fidelidade` cobra.
 - Mensagem de erro traz o valor recebido e o formato esperado, sem caminho pessoal nem segredo.
-- Comentário diz o porquê e cita o ticket ou commit; preserve-o em refactor.
-- Função pública ganha JSDoc com tipos, intenção e um exemplo.
-- Função nova ganha teste; correção ganha teste de regressão. I/O externo nos testes entra por fakes com nome (como `fake-opencode.mjs`).
-- Dependência entra por parâmetro ou acessor (o padrão dos `*-host.cjs`); biblioteca de terceiros fica atrás de uma casca da Mesa. Host criado antes de outro recebe a função dele por wrapper, nunca por valor (TDZ); o main entrega o estado vivo aos hosts pelo objeto `live`.
-- Não rode formatador no repositório inteiro: apagaria o `git blame` e colidiria com os tickets abertos.
+- Comentário diz o porquê; preserve-o em refactor.
+- Não rode formatador no repositório inteiro: apagaria o `git blame`.
 
 ## Interface
 
@@ -47,14 +41,7 @@ npm run verify:flow -- <fluxo>         # abre o app isolado, roda o fluxo e tira
 
 ## Mais detalhe (leia só quando o trabalho pedir)
 
-- [`docs/agents/portoes.md`](docs/agents/portoes.md): portões, filtros por área, evidência visual exigida nas PRs e falhas do CI.
-- [`docs/agents/release.md`](docs/agents/release.md): publicar versão e comportamento do updater.
-- [`docs/agents/customizar.md`](docs/agents/customizar.md): `config.json`, schema `desk` e exemplos de pedido.
-- [`desk/README.md`](desk/README.md): fluxo de estudo. [`visual-check/README.md`](visual-check/README.md): Conferir Xournal++.
-- [`README.md`](README.md), [`desk/SETUP.md`](desk/SETUP.md) e [`desk/config.example.json`](desk/config.example.json): usuário novo.
-
-## Agent skills
-
-- Issues e PRs ficam no GitHub, em `FariaDev/summa`, via `gh`: [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
-- Labels de triagem: [`docs/agents/triage-labels.md`](docs/agents/triage-labels.md).
-- Vocabulário do domínio em `CONTEXT.md` e decisões em `docs/adr/`: [`docs/agents/domain.md`](docs/agents/domain.md).
+- [`app/README.md`](app/README.md): mapa das pastas. [`app/SETUP.md`](app/SETUP.md): instalar e rodar.
+- [`docs/agents/release.md`](docs/agents/release.md): publicar uma versão.
+- [`docs/agents/customizar.md`](docs/agents/customizar.md): `config.json` e exemplos de pedido.
+- [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md), [`triage-labels.md`](docs/agents/triage-labels.md) e [`domain.md`](docs/agents/domain.md): issues, labels e vocabulário (`CONTEXT.md`, `docs/adr/`).

@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>GeoGebra</title>
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#fff}
+    #ggb{position:absolute;inset:0}
+    #ggb-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#555;font:13px -apple-system,BlinkMacSystemFont,sans-serif;z-index:2;pointer-events:none}
+    #ggb-loading.hidden{display:none}
+    #ggb-error{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:30px;color:#444;font:13px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;line-height:1.6;background:#fff;z-index:3}
+  </style>
+</head>
+<body>
+  <div id="ggb"></div>
+  <div id="ggb-loading">Carregando o GeoGebra…<small id="ggb-loading-hint">precisa de internet na primeira abertura</small></div>
+  <div id="ggb-error"></div>
+  <script>
+    window.__ggbReady=false;
+    // Pacote offline (#55): a Mesa serve o GeoGebra baixado pelo `setup` no
+    // protocolo próprio. O modo é host-authoritative: `ggb.rs` substitui este
+    // literal ao servir a página; query do renderer nunca decide online/offline.
+    const OFFLINE=false;
+    const OFFLINE_CODEBASE='/pack/HTML5/5.0/web3d/';
+    if(OFFLINE)document.getElementById('ggb-loading-hint').textContent='pacote local, sem internet';
+    /* Guarda de rede GGB-05 — início. Equivalente fiel do filtro de sessão do
+       Electron (`ggbOnlineAllowed`/`blockNetwork` de ggb-pack-protocol.cjs,
+       instalado pelo geogebra-host.cjs): offline (pacote em mesa-ggb:) nenhum
+       protocolo de rede sai; online só geogebra.org (e subdomínios), a própria
+       origem (o file: do app na fiel), data:, blob: e mesa-ggb:. Como o
+       WKWebView não tem webRequest por iframe, a guarda mora neste documento,
+       antes do deployggb, e a recusa avisa o pai pela ponte para o log fiel
+       (o pai corta em 5 por documento, como o host). */
+    const GGB_REDE_PROTOCOLOS=new Set(['http:','https:','ws:','wss:','ftp:']);
+    /* `URL.origin` é `null` para esquema customizado no JS, mas a origem real
+       serializada pelo webview carrega esquema+autoridade. O alvo do
+       postMessage é a origem do pai que o próprio webview informa
+       (`ancestorOrigins`): o WebKit do Mac e do Linux manda `referrer` vazio
+       entre esquemas próprios, e a página ficava muda (24/12). O referrer
+       fica de reserva; sem nenhum dos dois a ponte não posta — nunca `*`. */
+    function ggbOrigemDeUrlTexto(texto){
+      try{
+        const u=new URL(String(texto));
+        if(u.origin&&u.origin!=='null')return u.origin;
+        const achado=/^([a-z][a-z0-9+.-]*):\/\/([^\/?#]+)/i.exec(u.href);
+        return achado?achado[1].toLowerCase()+'://'+achado[2].toLowerCase():'';
+      }catch(e){return '';}
+    }
+    function ggbOrigemDoPai(){
+      const pais=typeof location!=='undefined'?location.ancestorOrigins:null;
+      return ggbOrigemDeUrlTexto(pais&&pais[0])||ggbOrigemDeUrlTexto((typeof document!=='undefined'&&document.referrer)||'');
+    }
+    function ggbOrigemPropria(u){
+      const host=String(u.hostname||'').toLowerCase();
+      if(u.username||u.password||u.port)return false;
+      if(u.protocol==='mesa-ggb:')return host==='app';
+      /* Windows/wry: `mesa-ggb://app/...` aparece como `http(s)://mesa-ggb.app/...`.
+         A checagem é do host exato, nunca uma saída ampla por `http:`. */
+      return (u.protocol==='http:'||u.protocol==='https:')&&host==='mesa-ggb.app';
+    }
+    function ggbRedePermitida(bruta){
+      let u;try{u=new URL(String(bruta),location.href);}catch(e){return false;}
+      const p=u.protocol.toLowerCase();
+      if(p==='data:'||p==='blob:')return true;
+      if(ggbOrigemPropria(u))return true;
+      if(OFFLINE)return false;
+      if(GGB_REDE_PROTOCOLOS.has(p))return /(^|\.)geogebra\.org$/i.test(u.hostname);
+      return false;
+    }
+    function ggbRedeRecusar(bruta){
+      const alvo=ggbOrigemDoPai();
+      if(!alvo)return;
+      try{window.parent.postMessage({origem:'summa-ggb',tipo:'summa-ggb-rede-recusada',url:String(bruta),offline:OFFLINE},alvo);}catch(e){}
+    }
+    function ggbRedeErro(bruta){return new TypeError('rede recusada no GeoGebra: '+String(bruta));}
+    if(typeof window.fetch==='function'){
+      const fetchOriginal=window.fetch;
+      window.fetch=function(entrada,...resto){
+        const url=typeof entrada==='string'?entrada:(entrada&&entrada.url)||'';
+        if(url&&!ggbRedePermitida(url)){ggbRedeRecusar(url);return Promise.reject(ggbRedeErro(url));}
+        return fetchOriginal.apply(this,[entrada,...resto]);
+      };
+    }
+    if(typeof window.XMLHttpRequest==='function'&&window.XMLHttpRequest.prototype){
+      const abrirOriginal=window.XMLHttpRequest.prototype.open;
+      const enviarOriginal=window.XMLHttpRequest.prototype.send;
+      window.XMLHttpRequest.prototype.open=function(metodo,url,...resto){
+        this.__ggbRedeBloqueada=!ggbRedePermitida(url);
+        if(this.__ggbRedeBloqueada)ggbRedeRecusar(url);
+        return abrirOriginal.apply(this,[metodo,url,...resto]);
+      };
+      window.XMLHttpRequest.prototype.send=function(...args){
+        if(this.__ggbRedeBloqueada){try{this.dispatchEvent(new Event('error'));}catch(e){}return;}
+        return enviarOriginal.apply(this,args);
+      };
+    }
+    if(typeof window.WebSocket==='function'){
+      const WebSocketOriginal=window.WebSocket;
+      window.WebSocket=function(url,...resto){
+        if(!ggbRedePermitida(url)){ggbRedeRecusar(url);throw ggbRedeErro(url);}
+        return new WebSocketOriginal(url,...resto);
+      };
+      window.WebSocket.prototype=WebSocketOriginal.prototype;
+    }
+    if(typeof window.EventSource==='function'){
+      const EventSourceOriginal=window.EventSource;
+      window.EventSource=function(url,...resto){
+        if(!ggbRedePermitida(url)){ggbRedeRecusar(url);throw ggbRedeErro(url);}
+        return new EventSourceOriginal(url,...resto);
+      };
+      window.EventSource.prototype=EventSourceOriginal.prototype;
+    }
+    if(typeof window.Worker==='function'){
+      const WorkerOriginal=window.Worker;
+      window.Worker=function(url,...resto){
+        if(!ggbRedePermitida(url)){ggbRedeRecusar(url);throw ggbRedeErro(url);}
+        return new WorkerOriginal(url,...resto);
+      };
+      window.Worker.prototype=WorkerOriginal.prototype;
+    }
+    if(window.HTMLImageElement&&window.HTMLImageElement.prototype){
+      const descImg=Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype,'src');
+      if(descImg&&descImg.set)Object.defineProperty(window.HTMLImageElement.prototype,'src',{...descImg,set(valor){
+        if(valor&&!ggbRedePermitida(valor)){ggbRedeRecusar(valor);return;}
+        return descImg.set.call(this,valor);
+      }});
+    }
+    if(window.navigator&&typeof window.navigator.sendBeacon==='function'){
+      const beaconOriginal=window.navigator.sendBeacon.bind(window.navigator);
+      window.navigator.sendBeacon=function(url,...resto){
+        if(!ggbRedePermitida(url)){ggbRedeRecusar(url);return false;}
+        return beaconOriginal(url,...resto);
+      };
+    }
+    /* Guarda de rede GGB-05 — fim. */
+    function ggbSize(){
+      const el=document.getElementById('ggb');
+      return {width:Math.max(320,el.clientWidth||window.innerWidth||800),height:Math.max(240,el.clientHeight||window.innerHeight||600)};
+    }
+    // O applet só calcula o layout no load: no resize, recarrega com as dimensões novas
+    // (os assets já estão em cache; o snapshot da matéria reaplica a construção ao voltar).
+    let fitTimer=0;
+    function reloadApplet(){clearTimeout(fitTimer);fitTimer=setTimeout(()=>{if(window.__ggbReady)location.reload();},200);}
+    function ggbFail(message){
+      const el=document.getElementById('ggb-error');
+      el.textContent='Não foi possível carregar o GeoGebra. '+message;
+      el.style.display='flex';
+    }
+    window.addEventListener('resize',reloadApplet);
+    window.addEventListener('error',e=>{if(!window.__ggbReady)ggbFail('Recarregue a aba ('+(e.message||'erro de script')+').');},true);
+    setTimeout(()=>{
+      if(!window.__ggbReady)ggbFail(OFFLINE?'Recarregue a aba. Se continuar assim, rode npm run geogebra:offline para baixar o pacote de novo.':'Verifique a conexão com a internet e recarregue a aba.');
+    },20000);
+    function startApplet(){
+    try{
+      if(typeof GGBApplet==='function'){
+        const fit=ggbSize();
+        const params={
+          appName:'suite',
+          width:fit.width,height:fit.height,
+          showToolBar:true,showAlgebraInput:true,showMenuBar:true,
+          showZoomButtons:true,enableShiftDragZoom:true,
+          /* #785: o teclado virtual não abre sozinho ao focar/com carregar; o
+             aluno abre pelo botão de teclado da barra de entrada. */
+          showKeyboardOnFocus:false,
+          language:'pt',preventFocus:false,
+          appletOnLoad:()=>{
+            window.__ggbReady=true;
+            document.getElementById('ggb-loading').classList.add('hidden');
+            const err=document.getElementById('ggb-error');err.style.display='none';err.textContent='';
+          }
+        };
+        const applet=new GGBApplet(params,'5.0');
+        if(OFFLINE)applet.setHTML5Codebase(OFFLINE_CODEBASE,true);
+        applet.inject('ggb');
+      }
+    }catch(e){ggbFail('('+e.message+')');}
+    }
+    const loader=document.createElement('script');
+    loader.src=OFFLINE?'/pack/deployggb.js':'https://www.geogebra.org/apps/deployggb.js';
+    loader.onload=startApplet;
+    document.head.append(loader);
+  </script>
+<script>
+/* Ponte B.4 do porte Tauri: a Summa Electron fala com o applet por
+   executeJavaScript na WebContentsView; aqui o pai é a casca em outro
+   documento (iframe), então os comandos vão por postMessage e as respostas
+   voltam com o mesmo id. Sem isto, o pai não alcançaria o applet no modo
+   offline (origem mesa-ggb: distinta da casca). O bloco principal acima é o
+   ggb.html da Summa sem alteração; esta ponte só acrescenta o canal. */
+(function () {
+  var ORIGEM_PAGINA = 'summa-ggb';
+  /* Origem-alvo explícita para o pai: a que o webview informa em
+     `ancestorOrigins` (o referrer vem vazio no WebKit entre esquemas
+     próprios, e fica de reserva), inclusive quando `URL.origin` devolve
+     `null` para o esquema customizado. Sem origem legível a mensagem não
+     sai: `*` aqui entregaria comandos e snapshots do quadro para qualquer
+     origem. */
+  /* Este bloco também é exercido isolado em VM; por isso carrega a sua
+     cópia mínima da serialização em vez de depender do script principal. */
+  function origemDeTexto(texto) {
+    try {
+      var u = new URL(String(texto));
+      if (u.origin && u.origin !== 'null') return u.origin;
+      var achado = /^([a-z][a-z0-9+.-]*):\/\/([^\/?#]+)/i.exec(u.href);
+      return achado ? achado[1].toLowerCase() + '://' + achado[2].toLowerCase() : '';
+    } catch (erro) { return ''; }
+  }
+  var PAIS = typeof location !== 'undefined' && location ? location.ancestorOrigins : null;
+  var ORIGEM_DO_PAI = origemDeTexto(PAIS && PAIS[0])
+    || origemDeTexto((typeof document !== 'undefined' && document.referrer) || '');
+  function postar(mensagem) {
+    if (!ORIGEM_DO_PAI) return;
+    window.parent.postMessage(Object.assign({origem: ORIGEM_PAGINA}, mensagem), ORIGEM_DO_PAI);
+  }
+  function apiPronta() {
+    return window.__ggbReady === true && !!window.ggbApplet;
+  }
+  function api() {
+    if (!apiPronta()) throw new Error('applet do GeoGebra ainda não está pronto');
+    return window.ggbApplet;
+  }
+  /* Resumo do quadro como o ggbSummary do host Electron: nomes com comando,
+     definição e valor, até 80 objetos. */
+  function nomesDosObjetos(applet) {
+    /* A Suíte atual devolve uma lista ("A,B,f" como texto) e a antiga separa
+       por quebra de linha. A 1.5.3 só conhecia a segunda: o tutor recebia um
+       objeto "A,B,f" sem valor, e limpar o quadro não apagava nada. Nome de
+       objeto do GeoGebra não leva vírgula. */
+    return String(applet.getAllObjectNames() || '').split(/[\n,]/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function resumo() {
+    var applet = api();
+    var nomes = nomesDosObjetos(applet);
+    var objetos = nomes.slice(0, 80).map(function (nome) {
+      return {
+        name: nome,
+        command: String(applet.getCommandString(nome) || ''),
+        definition: String(applet.getDefinitionString(nome) || ''),
+        value: String(applet.getValueString(nome) || ''),
+      };
+    });
+    /* A contagem é a do quadro todo: é dela que sai "mostrando 80 de N". */
+    return {objects: objetos, count: nomes.length};
+  }
+  /* Maior canvas visível do quadro: a captura do botão da barra. */
+  function captura() {
+    var raiz = document.getElementById('ggb') || document;
+    var melhor = null;
+    Array.prototype.forEach.call(raiz.querySelectorAll('canvas'), function (canvas) {
+      var retangulo = canvas.getBoundingClientRect();
+      var area = retangulo.width * retangulo.height;
+      if (area > 0 && (!melhor || area > melhor.area)) melhor = {canvas: canvas, area: area};
+    });
+    if (!melhor) return null;
+    try { return melhor.canvas.toDataURL('image/png'); } catch (erro) { return null; }
+  }
+  /* Guarda de link externo (R7/#81 — o guardPage da 1.5.3 no iframe): a
+     janela nova nunca abre daqui; o link https: pede a confirmação ao pai
+     (o diálogo da Mesa decide e o pai abre no navegador do sistema); a
+     navegação para outro documento é negada, como no will-navigate fiel.
+     O próprio documento com #fragmento passa, e os esquemas sem documento
+     (javascript:, data:, about:, blob:) seguem da página, como na fiel. */
+  function ehHttpsExterno(url) {
+    try { return new URL(url).protocol === 'https:'; } catch (erro) { return false; }
+  }
+  function documentoSemFragmento(url) {
+    try { var u = new URL(url); u.hash = ''; return u.href; } catch (erro) { return ''; }
+  }
+  function pedirConfirmacaoDeLink(url) { postar({tipo: 'summa-ggb-link-externo', url: url}); }
+  window.open = function (url) {
+    if (typeof url === 'string' && url) {
+      var absoluta = url;
+      try { absoluta = new URL(url, location.href).href; } catch (erro) { absoluta = url; }
+      if (ehHttpsExterno(absoluta)) pedirConfirmacaoDeLink(absoluta);
+    }
+    return null;
+  };
+  if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') {
+    document.addEventListener('click', function (evento) {
+      var alvo = evento.target;
+      var ancora = alvo && typeof alvo.closest === 'function' ? alvo.closest('a[href]') : null;
+      if (!ancora) return;
+      var href = ancora.href || '';
+      if (!href) return;
+      var aqui = documentoSemFragmento(location.href);
+      if (aqui && documentoSemFragmento(href) === aqui) return;
+      var protocolo = '';
+      try { protocolo = new URL(href).protocol; } catch (erro) { return; }
+      if (protocolo === 'javascript:' || protocolo === 'data:' || protocolo === 'about:' || protocolo === 'blob:') return;
+      evento.preventDefault();
+      if (protocolo === 'https:') pedirConfirmacaoDeLink(href);
+    }, true);
+  }
+  var sonda = setInterval(function () {
+    if (apiPronta()) {
+      clearInterval(sonda);
+      postar({tipo: 'summa-ggb-pronto'});
+    }
+  }, 250);
+  /* Recarga por resize (acima) perde o documento: antes de sair, o applet
+     entrega o desenho atual para o pai guardar em memória e restaurar. */
+  window.addEventListener('beforeunload', function () {
+    var b64 = null;
+    try { b64 = window.ggbApplet && typeof window.ggbApplet.getBase64 === 'function' ? window.ggbApplet.getBase64() : null; } catch (erro) { b64 = null; }
+    if (typeof b64 === 'string' && b64) postar({tipo: 'summa-ggb-quase-saindo', b64: b64});
+  });
+  window.addEventListener('message', function (evento) {
+    if (evento.source !== window.parent) return;
+    /* `source` sozinho não basta: o mesmo contentWindow continua o mesmo se
+       o documento navegar. A origem precisa ser exatamente a do pai real
+       desta plataforma (informada pelo webview, nunca uma literal de macOS). */
+    if (!ORIGEM_DO_PAI || evento.origin !== ORIGEM_DO_PAI) return;
+    var dados = evento.data;
+    if (!dados || dados.origem !== 'summa-ggb-pai' || typeof dados.id !== 'string') return;
+    try {
+      var resultado;
+      switch (dados.comando) {
+        case 'estado':
+          resultado = {pronto: apiPronta()};
+          break;
+        case 'base64': {
+          /* A época lida é a do documento (`geogebra-host.cjs:206`): sem
+             carimbo ainda, a emissão inicial grava a época corrente. */
+          if (window.__ggbEpoch === undefined) window.__ggbEpoch = dados.argumentos && dados.argumentos.epoca;
+          var b64 = api().getBase64();
+          resultado = {data: typeof b64 === 'string' && b64 ? b64 : null, epoch: window.__ggbEpoch};
+          break;
+        }
+        case 'restaurar':
+          /* O RESTORE_SCRIPT fiel (`geogebra-host.cjs:71`) carimba a época
+             antes do setBase64. */
+          if (dados.argumentos && typeof dados.argumentos.epoca === 'number') window.__ggbEpoch = dados.argumentos.epoca;
+          api().setBase64(dados.argumentos.b64);
+          resultado = {ok: true};
+          break;
+        case 'epoca':
+          /* O `resetRestored` fiel (`geogebra-host.cjs:496`) carimba a época
+             nova na página viva antes da próxima leitura. */
+          window.__ggbEpoch = dados.argumentos.epoca;
+          resultado = {ok: true};
+          break;
+        case 'comando':
+          resultado = {ok: !!api().evalCommand(dados.argumentos.comando)};
+          break;
+        case 'resumo':
+          resultado = resumo();
+          break;
+        case 'limpar': {
+          var applet = api();
+          nomesDosObjetos(applet).forEach(function (nome) { applet.deleteObject(nome); });
+          resultado = {ok: true};
+          break;
+        }
+        case 'captura':
+          resultado = {dataUrl: captura()};
+          break;
+        default:
+          throw new Error('comando da ponte desconhecido: ' + JSON.stringify(dados.comando));
+      }
+      postar({tipo: 'summa-ggb-resposta', id: dados.id, ok: true, resultado: resultado});
+    } catch (erro) {
+      postar({tipo: 'summa-ggb-resposta', id: dados.id, ok: false, erro: String(erro && erro.message || erro)});
+    }
+  });
+})();
+</script>
+</body>
+</html>

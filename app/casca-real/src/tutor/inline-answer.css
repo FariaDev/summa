@@ -1,0 +1,41 @@
+/* A resposta entre as linhas (`inline-answer.mjs`) e a página que se abre para
+   ela (`pdf/page-fold.mjs`). */
+.pdf-page.folded{align-items:flex-start;overflow:visible}
+.pdf-page.folded>.textLayer{overflow:visible}
+.textLayer .below{translate:var(--fold-shift)}
+.pdf-page>.page-tail{position:absolute;left:0;top:calc(var(--fold-cut) + var(--fold-gap,0px))}
+.fold-mark{
+ position:absolute;pointer-events:none;border-radius:var(--r-xs);
+ top:calc((100% - var(--fold-gap,0px)) * var(--y) - 2px);height:calc((100% - var(--fold-gap,0px)) * var(--h) + 6px);box-sizing:border-box;
+ background:color-mix(in oklab,var(--subject) 16%,transparent);border-bottom:2px solid var(--subject);
+}
+.page-fold{
+ --muted:var(--faint);/* a página troca o --muted pelo do papel (pdf-template.css) */
+ position:absolute;z-index:1;left:0;right:0;top:var(--fold-cut);
+ border-left:3px solid var(--subject);background:var(--nav);color:var(--fg);color-scheme:light dark;
+}
+:root[data-theme=light] .page-fold{color-scheme:only light}
+:root[data-theme=dark] .page-fold{color-scheme:only dark}
+/* Com zoom a página passa da folha; a faixa fica na parte à vista. */
+.inline-in{position:sticky;left:0;box-sizing:border-box;width:100%;max-width:min(100%,calc(var(--view-w,100%) - 3px));display:flex;flex-direction:column;gap:10px;padding:10px 16px 14px 24px}
+.inline-in>header{display:flex;align-items:flex-start;gap:2px}
+.inline-in>header strong{flex:1;min-width:0;max-height:4.5em;overflow:auto;padding:5px 0;font-size:var(--fs-lg);font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.inline-in .icon-btn{flex:none;width:32px;height:32px;padding:0;border-radius:var(--r-sm);color:var(--muted)}
+.inline-in .icon-btn:hover{background:var(--hover);color:var(--fg)}
+.inline-turns{display:flex;flex-direction:column;gap:var(--space-3);max-height:min(60vh,560px);overflow:auto;padding-right:8px}
+.inline-turns:empty{display:none}
+.inline-turns .message{margin:0;max-width:var(--reading-column)}
+.inline-turns .body>:first-child{margin-top:0}
+.inline-turns .body>:last-child{margin-bottom:0}
+.inline-note{margin:0;color:var(--muted)}
+.inline-mine{align-self:flex-end;max-width:86%;margin:0;padding:7px 14px;border-radius:var(--r-card);background:var(--selected);font-size:var(--reading-size);overflow-wrap:anywhere;white-space:pre-wrap}
+.inline-in>form{display:flex;align-items:flex-end;gap:2px;margin:0;padding:3px;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface)}
+.inline-in>form:focus-within{border-color:var(--fg)}
+.inline-in textarea{flex:1;min-width:0;min-height:0;height:34px;max-height:132px;padding:6px 10px;border:0;outline:0;resize:none;background:none;box-shadow:none;font-size:var(--reading-size);line-height:22px}
+.inline-in>form .icon-btn{width:34px;height:34px;background:var(--fg);color:var(--bg)}
+.inline-in>form .icon-btn:hover{background:var(--fg);color:var(--bg)}
+.inline-in>form .icon-btn:disabled{background:var(--raised);color:var(--muted)}
+/* Antes da pergunta a faixa é só o campo, com o fechar ao lado. */
+.inline-answer:not([data-asked]) .inline-in{flex-direction:row-reverse;align-items:center;padding-block:10px}
+.inline-answer:not([data-asked]) .inline-in>header strong{display:none}
+.inline-answer:not([data-asked]) .inline-in>form{flex:1;min-width:0}

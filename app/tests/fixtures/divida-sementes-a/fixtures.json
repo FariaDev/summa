@@ -1,0 +1,336 @@
+{
+  "b3-claro": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<RAIZ>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-estudo-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"<RAIZ>/Estudo (B.1)\",\n      \"folder\": \"<RAIZ>/Estudo (B.1)\",\n      \"workspaceId\": \"curso-estudo-b1\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-estudo-b1\": [\n        {\n          \"label\": \"Enunciado\",\n          \"document\": \"sintetico-1000.pdf\",\n          \"page\": 1\n        },\n        {\n          \"label\": \"Formulário & apoio\",\n          \"toggle\": \"Formulário\"\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"pdfs\": [\n    {\n      \"path\": \"<RAIZ>/Estudo (B.1)/sintetico-1000.pdf\",\n      \"page\": 1\n    }\n  ]\n}\n",
+      "Estudo (B.1)/sintetico-1000.pdf": "%PDF-1.4\n% fixture sintetica divida-sementes-a\n%%EOF\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-estudo-b1\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "Estudo (B.1)",
+      "config",
+      "conversations",
+      "home",
+      "tmp"
+    ],
+    "entrada": {
+      "pdfOrigem": "<BASE>/origem/sintetico-1000.pdf",
+      "tema": "claro"
+    }
+  },
+  "b4-escuro": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<RAIZ>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-estudo-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"<RAIZ>/Estudo (B.1)\",\n      \"folder\": \"<RAIZ>/Estudo (B.1)\",\n      \"workspaceId\": \"curso-estudo-b1\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-estudo-b1\": [\n        {\n          \"label\": \"Enunciado\",\n          \"document\": \"sintetico-1000.pdf\",\n          \"page\": 1\n        },\n        {\n          \"label\": \"Formulário & apoio\",\n          \"toggle\": \"Formulário\"\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"dark\",\n  \"uiLanguage\": \"pt-BR\",\n  \"pdfs\": [\n    {\n      \"path\": \"<RAIZ>/Estudo (B.1)/sintetico-1000.pdf\",\n      \"page\": 1\n    }\n  ]\n}\n",
+      "Estudo (B.1)/sintetico-1000.pdf": "%PDF-1.4\n% fixture sintetica divida-sementes-a\n%%EOF\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-estudo-b1\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "Estudo (B.1)",
+      "config",
+      "conversations",
+      "home",
+      "tmp"
+    ],
+    "entrada": {
+      "pdfOrigem": "<BASE>/origem/sintetico-1000.pdf",
+      "tema": "escuro"
+    }
+  },
+  "b5-claro": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<RAIZ>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-estudo-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"<RAIZ>/Estudo (B.1)\",\n      \"folder\": \"<RAIZ>/Estudo (B.1)\",\n      \"workspaceId\": \"curso-estudo-b1\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"chat\",\n            \"label\": \"Sessão\",\n            \"type\": \"chat\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-estudo-b1\": [\n        {\n          \"label\": \"Enunciado\",\n          \"empty\": true\n        },\n        {\n          \"label\": \"Formulário & apoio\",\n          \"toggle\": \"Formulário\"\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"pdfs\": []\n}\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-estudo-b1\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "Estudo (B.1)",
+      "config",
+      "conversations",
+      "home",
+      "tmp"
+    ],
+    "entrada": {
+      "tema": "claro"
+    }
+  },
+  "b6-claro-pt": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<RAIZ>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-estudo-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"<RAIZ>/Estudo (B.1)\",\n      \"folder\": \"<RAIZ>/Estudo (B.1)\",\n      \"workspaceId\": \"curso-estudo-b1\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-estudo-b1\": [\n        {\n          \"label\": \"Enunciado\",\n          \"document\": \"sintetico-1000.pdf\",\n          \"page\": 1\n        },\n        {\n          \"label\": \"Formulário & apoio\",\n          \"toggle\": \"Formulário\"\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"pdfs\": [\n    {\n      \"path\": \"<RAIZ>/Estudo (B.1)/sintetico-1000.pdf\",\n      \"page\": 1\n    }\n  ]\n}\n",
+      "Estudo (B.1)/sintetico-1000.pdf": "%PDF-1.4\n% fixture sintetica divida-sementes-a\n%%EOF\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-estudo-b1\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "Estudo (B.1)",
+      "config",
+      "conversations",
+      "home",
+      "tmp"
+    ],
+    "entrada": {
+      "pdfOrigem": "<BASE>/origem/sintetico-1000.pdf",
+      "pdfExiste": true,
+      "tema": "claro",
+      "idioma": "pt"
+    }
+  },
+  "b6-escuro-en": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<RAIZ>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-estudo-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"<RAIZ>/Estudo (B.1)\",\n      \"folder\": \"<RAIZ>/Estudo (B.1)\",\n      \"workspaceId\": \"curso-estudo-b1\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-estudo-b1\": [\n        {\n          \"label\": \"Enunciado\",\n          \"document\": \"sintetico-1000.pdf\",\n          \"page\": 1\n        },\n        {\n          \"label\": \"Formulário & apoio\",\n          \"toggle\": \"Formulário\"\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"dark\",\n  \"uiLanguage\": \"en\",\n  \"pdfs\": [\n    {\n      \"path\": \"<RAIZ>/Estudo (B.1)/sintetico-1000.pdf\",\n      \"page\": 1\n    }\n  ]\n}\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-estudo-b1\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "Estudo (B.1)",
+      "config",
+      "conversations",
+      "home",
+      "tmp"
+    ],
+    "entrada": {
+      "pdfOrigem": "<BASE>/origem/sintetico-1000.pdf",
+      "pdfExiste": false,
+      "tema": "escuro",
+      "idioma": "en"
+    }
+  },
+  "g4-claro-novidades": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<RAIZ>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-estudo-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"<RAIZ>/Estudo (B.1)\",\n      \"folder\": \"<RAIZ>/Estudo (B.1)\",\n      \"workspaceId\": \"curso-estudo-b1\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-estudo-b1\": [\n        {\n          \"label\": \"Enunciado\",\n          \"document\": \"sintetico-1000.pdf\",\n          \"page\": 1\n        },\n        {\n          \"label\": \"Formulário & apoio\",\n          \"toggle\": \"Formulário\"\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"releaseNotesSeen\": \"1.4.0\",\n  \"pdfs\": [\n    {\n      \"path\": \"<RAIZ>/Estudo (B.1)/sintetico-1000.pdf\",\n      \"page\": 1\n    }\n  ]\n}\n",
+      "Estudo (B.1)/sintetico-1000.pdf": "%PDF-1.4\n% fixture sintetica divida-sementes-a\n%%EOF\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-estudo-b1\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "Estudo (B.1)",
+      "config",
+      "conversations",
+      "home",
+      "tmp"
+    ],
+    "entrada": {
+      "pdfOrigem": "<BASE>/origem/sintetico-1000.pdf",
+      "tema": "claro",
+      "cenario": "novidades"
+    }
+  },
+  "g4-escuro-paleta": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<RAIZ>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-estudo-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"<RAIZ>/Estudo (B.1)\",\n      \"folder\": \"<RAIZ>/Estudo (B.1)\",\n      \"workspaceId\": \"curso-estudo-b1\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-estudo-b1\": [\n        {\n          \"label\": \"Enunciado\",\n          \"document\": \"sintetico-1000.pdf\",\n          \"page\": 1\n        },\n        {\n          \"label\": \"Formulário & apoio\",\n          \"toggle\": \"Formulário\"\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"dark\",\n  \"uiLanguage\": \"pt-BR\",\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": [\n    {\n      \"path\": \"<RAIZ>/Estudo (B.1)/sintetico-1000.pdf\",\n      \"page\": 1\n    }\n  ]\n}\n",
+      "Estudo (B.1)/sintetico-1000.pdf": "%PDF-1.4\n% fixture sintetica divida-sementes-a\n%%EOF\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-estudo-b1\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "Estudo (B.1)",
+      "config",
+      "conversations",
+      "home",
+      "tmp"
+    ],
+    "entrada": {
+      "pdfOrigem": "<BASE>/origem/sintetico-1000.pdf",
+      "tema": "escuro",
+      "cenario": "paleta"
+    }
+  },
+  "b9-novidades-claro": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<RAIZ>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b9\",\n      \"name\": \"Estudo (B.9)\",\n      \"path\": \"<RAIZ>/curso-b9\",\n      \"folder\": \"<RAIZ>/curso-b9\",\n      \"workspaceId\": \"curso-b9\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-b9\": [\n        {\n          \"label\": \"Enunciado\",\n          \"document\": \"sintetico-b9.pdf\",\n          \"page\": 1\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-b9\",\n  \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-b9\": {\n      \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"pdfs\": [\n    {\n      \"path\": \"<RAIZ>/curso-b9/sintetico-b9.pdf\",\n      \"page\": 1\n    }\n  ],\n  \"releaseNotesSeen\": \"1.4.0\"\n}\n",
+      "curso-b9/sintetico-b9.pdf": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n4 0 obj\n<< /Length 44 >>\nstream\nBT /F1 24 Tf 72 720 Td (B9) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000324 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n394\n%%EOF\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-b9\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "conversations",
+      "curso-b9"
+    ],
+    "soltado": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n4 0 obj\n<< /Length 44 >>\nstream\nBT /F1 24 Tf 72 720 Td (B9) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000324 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n394\n%%EOF\n",
+    "entrada": {
+      "tema": "claro",
+      "cenario": "novidades"
+    }
+  },
+  "b9-janela-escuro": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<RAIZ>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b9\",\n      \"name\": \"Estudo (B.9)\",\n      \"path\": \"<RAIZ>/curso-b9\",\n      \"folder\": \"<RAIZ>/curso-b9\",\n      \"workspaceId\": \"curso-b9\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-b9\": [\n        {\n          \"label\": \"Enunciado\",\n          \"document\": \"sintetico-b9.pdf\",\n          \"page\": 1\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-b9\",\n  \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-b9\": {\n      \"session\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<RAIZ>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"dark\",\n  \"uiLanguage\": \"pt-BR\",\n  \"pdfs\": [\n    {\n      \"path\": \"<RAIZ>/curso-b9/sintetico-b9.pdf\",\n      \"page\": 1\n    }\n  ],\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"bounds\": {\n    \"x\": 240,\n    \"y\": 120,\n    \"width\": 1300,\n    \"height\": 860\n  }\n}\n",
+      "curso-b9/sintetico-b9.pdf": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n4 0 obj\n<< /Length 44 >>\nstream\nBT /F1 24 Tf 72 720 Td (B9) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000324 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n394\n%%EOF\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-b9\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "conversations",
+      "curso-b9"
+    ],
+    "soltado": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n4 0 obj\n<< /Length 44 >>\nstream\nBT /F1 24 Tf 72 720 Td (B9) Tj ET\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000324 00000 n \ntrailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n394\n%%EOF\n",
+    "entrada": {
+      "tema": "escuro",
+      "cenario": "janela"
+    }
+  },
+  "b6-porte-virgem": {
+    "arquivos": {
+      "estado.json": "{\"uiLanguage\":\"pt-BR\"}\n",
+      "janela-limites.json": "{\"x\":40,\"y\":50,\"width\":1100,\"height\":700}\n",
+      "dados/sintetico-1000.pdf": "%PDF-1.4\n% fixture sintetica divida-sementes-a\n%%EOF\n"
+    },
+    "dirs": [
+      "dados"
+    ],
+    "entrada": {
+      "largura": 1100,
+      "pdfExiste": true
+    }
+  },
+  "b6-porte-config-minimo": {
+    "arquivos": {
+      "config.json": "{\"vaultPath\":\"\",\"runtimePath\":\"<RAIZ>\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"\",\"courses\":[{\"id\":\"curso-b6\",\"name\":\"Estudo (B.1)\",\"path\":\"<RAIZ>/curso-b6\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+      "estado.json": "{\"theme\":\"dark\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\",\"uiLanguage\":\"pt-BR\"}\n",
+      "dados/sintetico-1000.pdf": "%PDF-1.4\n% fixture sintetica divida-sementes-a\n%%EOF\n"
+    },
+    "dirs": [
+      "curso-b6",
+      "dados"
+    ],
+    "entrada": {
+      "tema": "escuro",
+      "marcador": "Estudo (B.1)",
+      "pdfExiste": true
+    }
+  },
+  "b6-porte-config-origem": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<ORIGEM>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-estudo-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"<ORIGEM>/Estudo (B.1)\",\n      \"folder\": \"<ORIGEM>/Estudo (B.1)\",\n      \"workspaceId\": \"curso-estudo-b1\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-estudo-b1\": [\n        {\n          \"label\": \"Enunciado\",\n          \"document\": \"sintetico-1000.pdf\",\n          \"page\": 1\n        },\n        {\n          \"label\": \"Formulário & apoio\",\n          \"toggle\": \"Formulário\"\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"pdfs\": [\n    {\n      \"path\": \"<ORIGEM>/Estudo (B.1)/sintetico-1000.pdf\",\n      \"page\": 1\n    }\n  ]\n}\n",
+      "estado.json": "{\"courseId\":\"curso-estudo-b1\",\"session\":\"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\"courseStates\":{\"curso-estudo-b1\":{\"session\":\"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\"sessions\":[{\"path\":\"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"}]}},\"theme\":\"light\",\"uiLanguage\":\"pt-BR\",\"pdfs\":[{\"path\":\"<ORIGEM>/Estudo (B.1)/sintetico-1000.pdf\",\"page\":1}]}\n",
+      "Estudo (B.1)/sintetico-1000.pdf": "%PDF-1.4\n% fixture sintetica divida-sementes-a\n%%EOF\n",
+      "dados/sintetico-1000.pdf": "%PDF-1.4\n% fixture sintetica divida-sementes-a\n%%EOF\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-estudo-b1\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "Estudo (B.1)",
+      "config",
+      "conversations",
+      "dados",
+      "home",
+      "tmp"
+    ],
+    "entrada": {
+      "tema": "claro",
+      "marcador": "Estudo (B.1)",
+      "pdfExiste": true
+    },
+    "origemFixture": "b6-claro-pt"
+  },
+  "b6-porte-config-origem-sem-desk": {
+    "arquivos": {
+      "config.json": "{\"marca\":\"sem-desk\"}\n"
+    },
+    "dirs": [
+      "dados"
+    ],
+    "entrada": {
+      "tema": "claro",
+      "marcador": "Estudo (B.1)",
+      "pdfExiste": false
+    },
+    "origemFixture": null
+  },
+  "b8-reset": {
+    "arquivos": {
+      "config.json": "{\"origem\":\"b7\"}\n",
+      "estado.json": "{\"uiLanguage\":\"pt-BR\"}\n",
+      "livros/a.txt": "livro\n",
+      "estudo/review.json": "{}\n"
+    },
+    "dirs": [
+      "estudo",
+      "livros"
+    ],
+    "entrada": {
+      "cenario": "turno",
+      "origem": "<ORIGEM_BASE>/virgem"
+    }
+  },
+  "b8-copia-inicial": {
+    "arquivos": {
+      "config.json": "{\"origem\":\"b7\"}\n",
+      "estado.json": "{\"uiLanguage\":\"pt-BR\"}\n",
+      "livros/a.txt": "livro\n",
+      "estudo/review.json": "{}\n"
+    },
+    "dirs": [
+      "estudo",
+      "livros"
+    ],
+    "entrada": {
+      "cenario": "retry",
+      "origem": "<ORIGEM_BASE>/virgem"
+    }
+  },
+  "b8-sem-copia": {
+    "arquivos": {
+      "config.json": "{\"proprio\":true}\n"
+    },
+    "dirs": [],
+    "entrada": {
+      "cenario": "explorar",
+      "origem": "<ORIGEM_BASE>/virgem"
+    }
+  },
+  "b8-origem": {
+    "arquivos": {
+      "config.json": "{\"origem\":\"b7\"}\n",
+      "estado.json": "{\"uiLanguage\":\"pt-BR\"}\n",
+      "livros/a.txt": "livro\n",
+      "estudo/review.json": "{}\n"
+    },
+    "dirs": [
+      "estudo",
+      "livros"
+    ]
+  },
+  "g4-porte-novidades-escuro": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<ORIGEM>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-estudo-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"<ORIGEM>/Estudo (B.1)\",\n      \"folder\": \"<ORIGEM>/Estudo (B.1)\",\n      \"workspaceId\": \"curso-estudo-b1\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-estudo-b1\": [\n        {\n          \"label\": \"Enunciado\",\n          \"document\": \"sintetico-1000.pdf\",\n          \"page\": 1\n        },\n        {\n          \"label\": \"Formulário & apoio\",\n          \"toggle\": \"Formulário\"\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"releaseNotesSeen\": \"1.4.0\",\n  \"pdfs\": [\n    {\n      \"path\": \"<ORIGEM>/Estudo (B.1)/sintetico-1000.pdf\",\n      \"page\": 1\n    }\n  ]\n}\n",
+      "estado.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"dark\",\n  \"uiLanguage\": \"pt-BR\",\n  \"releaseNotesSeen\": \"1.4.0\",\n  \"pdfs\": [\n    {\n      \"path\": \"<ORIGEM>/Estudo (B.1)/sintetico-1000.pdf\",\n      \"page\": 1\n    }\n  ]\n}\n",
+      "Estudo (B.1)/sintetico-1000.pdf": "%PDF-1.4\n% fixture sintetica divida-sementes-a\n%%EOF\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-estudo-b1\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "Estudo (B.1)",
+      "config",
+      "conversations",
+      "home",
+      "tmp"
+    ],
+    "entrada": {
+      "tema": "escuro",
+      "cenario": "novidades"
+    },
+    "origemFiel": "g4-claro-novidades"
+  },
+  "g4-porte-paleta-claro": {
+    "arquivos": {
+      "config.json": "{\n  \"vaultPath\": \"<ORIGEM>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-estudo-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"<ORIGEM>/Estudo (B.1)\",\n      \"folder\": \"<ORIGEM>/Estudo (B.1)\",\n      \"workspaceId\": \"curso-estudo-b1\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-estudo-b1\": [\n        {\n          \"label\": \"Enunciado\",\n          \"document\": \"sintetico-1000.pdf\",\n          \"page\": 1\n        },\n        {\n          \"label\": \"Formulário & apoio\",\n          \"toggle\": \"Formulário\"\n        }\n      ]\n    }\n  }\n}\n",
+      "desk.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"dark\",\n  \"uiLanguage\": \"pt-BR\",\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": [\n    {\n      \"path\": \"<ORIGEM>/Estudo (B.1)/sintetico-1000.pdf\",\n      \"page\": 1\n    }\n  ]\n}\n",
+      "estado.json": "{\n  \"courseId\": \"curso-estudo-b1\",\n  \"session\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-estudo-b1\": {\n      \"session\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<ORIGEM>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": [\n    {\n      \"path\": \"<ORIGEM>/Estudo (B.1)/sintetico-1000.pdf\",\n      \"page\": 1\n    }\n  ]\n}\n",
+      "Estudo (B.1)/sintetico-1000.pdf": "%PDF-1.4\n% fixture sintetica divida-sementes-a\n%%EOF\n",
+      "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-estudo-b1\",\"started\":1797260400000,\"preview\":\"\"}"
+    },
+    "dirs": [
+      "Estudo (B.1)",
+      "config",
+      "conversations",
+      "home",
+      "tmp"
+    ],
+    "entrada": {
+      "tema": "claro",
+      "cenario": "paleta"
+    },
+    "origemFiel": "g4-escuro-paleta"
+  }
+}

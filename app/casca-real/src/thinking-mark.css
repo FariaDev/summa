@@ -1,0 +1,73 @@
+/* Gerado por scripts/gerar-marca-pensando.mjs: mude lá e rode de novo.
+   Os seis desenhos do "Pensando…" (`thinking-mark.mjs`). Todos ocupam a mesma
+   caixa, 28 × 24 px, e só se mexem dentro de `[data-lamp=thinking]`; fora
+   dela, ou com movimento reduzido, ficam na pose de descanso. */
+.thinking-mark{display:block;flex:none;width:auto;height:24px;overflow:visible}
+.thinking-mark :is(.tm-line,.tm-ring){fill:none;stroke:var(--fg);stroke-width:2;stroke-linecap:round}
+.thinking-mark .tm-ink{fill:none;stroke:var(--subject);stroke-width:2.2;stroke-linecap:round}
+.thinking-mark .tm-fill{fill:var(--subject);stroke:none}
+.thinking-mark .tm-dot{fill:var(--fg)}
+.thinking-mark-integral{fill:var(--fg);stroke:var(--mark-ground,var(--bg));paint-order:stroke}
+.tm-bar{transform:scale(0)}
+.tm-area{transform:translate(0,50px)}
+.tm-tangent{transform:translate(8px,5.5px) rotate(0deg)}
+.tm-rod{transform:translate(14px,3px) rotate(24deg)}
+.tm-fit{transform:translate(14.2px,12px) rotate(-31deg)}
+.tm-side-1{transform:translate(5.34px,17.5px) rotate(-74.8deg) scaleX(14.2)}
+.tm-side-2{transform:translate(22.66px,17.5px) rotate(-134.8deg) scaleX(19.3)}
+.tm-vertex{transform:translate(9.07px,3.8px)}
+.thinking-mark :is(.tm-side-1,.tm-side-2){stroke-linecap:butt;vector-effect:non-scaling-stroke}
+
+[data-lamp="thinking"] .tm-bar{animation:6s var(--ease-move) infinite}
+[data-lamp="thinking"] .tm-bar:nth-of-type(1){animation-name:think-bar-1}
+[data-lamp="thinking"] .tm-bar:nth-of-type(2){animation-name:think-bar-2}
+[data-lamp="thinking"] .tm-bar:nth-of-type(3){animation-name:think-bar-3}
+[data-lamp="thinking"] .tm-bar:nth-of-type(4){animation-name:think-bar-4}
+[data-lamp="thinking"] .tm-bar:nth-of-type(5){animation-name:think-bar-5}
+[data-lamp="thinking"] .tm-bar:nth-of-type(6){animation-name:think-bar-6}
+[data-lamp="thinking"] .tm-bar:nth-of-type(7){animation-name:think-bar-7}
+[data-lamp="thinking"] .tm-bar:nth-of-type(8){animation-name:think-bar-8}
+[data-lamp="thinking"] .tm-area{animation:think-area 6s var(--ease-move) infinite}
+[data-lamp="thinking"] .tm-tangent{animation:think-tangent 3s linear infinite alternate}
+[data-lamp="thinking"] .tm-rod{animation:think-rod 1.5s ease-in-out infinite alternate}
+[data-lamp="thinking"] .tm-spin{animation:think-spin 3s linear infinite}
+[data-lamp="thinking"] .tm-wave{animation:think-wave 3s linear infinite}
+[data-lamp="thinking"] .tm-fit{animation:think-fit 6s var(--ease-move) infinite}
+[data-lamp="thinking"] .tm-side-1{animation:think-side-1 3s linear infinite alternate}
+[data-lamp="thinking"] .tm-side-2{animation:think-side-2 3s linear infinite alternate}
+[data-lamp="thinking"] .tm-vertex{animation:think-vertex 3s linear infinite alternate}
+
+/* A luz que passa pela frase: do `--muted` ao `--fg`, os dois legíveis. */
+.thinking-text{
+ color:transparent;-webkit-background-clip:text;background-clip:text;background-repeat:no-repeat;
+ background-image:linear-gradient(90deg,transparent,var(--fg) 50%,transparent),linear-gradient(var(--muted),var(--muted));
+ background-size:90px 100%,100% 100%;background-position:-90px 0,0 0;
+ animation:think-light 3s linear infinite;
+}
+@keyframes think-light{0%{background-position:-90px 0,0 0}70%,100%{background-position:300px 0,0 0}}
+
+@keyframes think-bar-1{0%,1%{transform:translate(-27.5px,50px) scale(10.56,0)}8%,18%{transform:translate(-27.5px,50px) scale(10.56,47.94)}24%,35%{transform:translate(-27.5px,50px) scale(10.56,26.37)}41%,58%{transform:translate(-27.5px,50px) scale(9.26,19.84)}63%,100%{transform:translate(-27.5px,50px) scale(9.26,0)}}
+@keyframes think-bar-2{0%,1%{transform:translate(-17.34px,50px) scale(10.96,0)}8%,18.45%{transform:translate(-17.34px,50px) scale(10.96,47.94)}24.45%,35.45%{transform:translate(-17.34px,50px) scale(9.26,26.37)}41.45%,58%{transform:translate(-15.64px,50px) scale(7.96,36)}63%,100%{transform:translate(-15.64px,50px) scale(7.96,0)}}
+@keyframes think-bar-3{0%,1%{transform:translate(-6.78px,50px) scale(10.96,0)}8%,18.9%{transform:translate(-6.78px,50px) scale(10.96,47.94)}24.9%,35.9%{transform:translate(-4.67px,50px) scale(8.86,70.77)}41.9%,58%{transform:translate(-5.08px,50px) scale(7.96,60.22)}63%,100%{transform:translate(-5.08px,50px) scale(7.96,0)}}
+@keyframes think-bar-4{0%,1%{transform:translate(3.79px,50px) scale(8.96,0)}8%,19.35%{transform:translate(3.79px,50px) scale(8.96,47.94)}25.35%,36.35%{transform:translate(3.79px,50px) scale(9.26,70.77)}42.35%,58%{transform:translate(5.49px,50px) scale(7.96,78.34)}63%,100%{transform:translate(5.49px,50px) scale(7.96,0)}}
+@keyframes think-bar-5{0%,3.8%{transform:translate(16.75px,50px) scale(8.56,0)}10.8%,19.8%{transform:translate(16.75px,50px) scale(8.56,85.3)}25.8%,36.8%{transform:translate(16.45px,50px) scale(8.86,85.3)}42.8%,58%{transform:translate(16.05px,50px) scale(7.96,85)}63%,100%{transform:translate(16.05px,50px) scale(7.96,0)}}
+@keyframes think-bar-6{0%,3.8%{transform:translate(24.91px,50px) scale(10.96,0)}10.8%,20.25%{transform:translate(24.91px,50px) scale(10.96,85.3)}26.25%,37.25%{transform:translate(24.91px,50px) scale(9.26,85.3)}43.25%,58%{transform:translate(26.61px,50px) scale(7.96,85.3)}63%,100%{transform:translate(26.61px,50px) scale(7.96,0)}}
+@keyframes think-bar-7{0%,3.8%{transform:translate(35.48px,50px) scale(10.96,0)}10.8%,20.7%{transform:translate(35.48px,50px) scale(10.96,85.3)}26.7%,37.7%{transform:translate(37.58px,50px) scale(8.86,85.3)}43.7%,58%{transform:translate(37.17px,50px) scale(7.96,85.3)}63%,100%{transform:translate(37.17px,50px) scale(7.96,0)}}
+@keyframes think-bar-8{0%,3.8%{transform:translate(46.04px,50px) scale(10.96,0)}10.8%,21.15%{transform:translate(46.04px,50px) scale(10.96,85.3)}27.15%,38.15%{transform:translate(46.04px,50px) scale(10.96,85.3)}44.15%,58%{transform:translate(47.74px,50px) scale(9.26,85.3)}63%,100%{transform:translate(47.74px,50px) scale(9.26,0)}}
+@keyframes think-area{0%,50%{opacity:0;transform:translate(0,50px) scaleY(1)}57%,84%{opacity:1;transform:translate(0,50px) scaleY(1)}93%{opacity:1;transform:translate(0,50px) scaleY(0)}93.1%,100%{opacity:0;transform:translate(0,50px) scaleY(0)}}
+@keyframes think-tangent{0%{transform:translate(4.5px,8.04px) rotate(-53.5deg)}5%{transform:translate(4.62px,7.89px) rotate(-52.8deg)}10%{transform:translate(4.96px,7.45px) rotate(-50.5deg)}15%{transform:translate(5.54px,6.81px) rotate(-45.7deg)}20%{transform:translate(6.31px,6.12px) rotate(-36deg)}25%{transform:translate(7.28px,5.61px) rotate(-17.6deg)}30%{transform:translate(8.42px,5.54px) rotate(10.5deg)}35%{transform:translate(9.69px,6.12px) rotate(36deg)}40%{transform:translate(11.06px,7.48px) rotate(50.7deg)}45%{transform:translate(12.51px,9.53px) rotate(57.6deg)}50%{transform:translate(14px,12px) rotate(59.6deg)}55%{transform:translate(15.49px,14.47px) rotate(57.6deg)}60%{transform:translate(16.94px,16.52px) rotate(50.7deg)}65%{transform:translate(18.31px,17.88px) rotate(36deg)}70%{transform:translate(19.58px,18.46px) rotate(10.5deg)}75%{transform:translate(20.72px,18.39px) rotate(-17.6deg)}80%{transform:translate(21.69px,17.88px) rotate(-36deg)}85%{transform:translate(22.46px,17.19px) rotate(-45.7deg)}90%{transform:translate(23.04px,16.55px) rotate(-50.5deg)}95%{transform:translate(23.38px,16.11px) rotate(-52.8deg)}100%{transform:translate(23.5px,15.96px) rotate(-53.5deg)}}
+@keyframes think-side-1{0%{transform:translate(5.34px,17.5px) rotate(-92.5deg) scaleX(9.23)}5%{transform:translate(5.34px,17.5px) rotate(-92.1deg) scaleX(9.36)}10%{transform:translate(5.34px,17.5px) rotate(-90.9deg) scaleX(9.72)}15%{transform:translate(5.34px,17.5px) rotate(-89deg) scaleX(10.31)}20%{transform:translate(5.34px,17.5px) rotate(-86.3deg) scaleX(11.1)}25%{transform:translate(5.34px,17.5px) rotate(-83deg) scaleX(12.04)}30%{transform:translate(5.34px,17.5px) rotate(-79.1deg) scaleX(13.09)}35%{transform:translate(5.34px,17.5px) rotate(-74.8deg) scaleX(14.2)}40%{transform:translate(5.34px,17.5px) rotate(-70deg) scaleX(15.31)}45%{transform:translate(5.34px,17.5px) rotate(-65.1deg) scaleX(16.37)}50%{transform:translate(5.34px,17.5px) rotate(-60deg) scaleX(17.32)}55%{transform:translate(5.34px,17.5px) rotate(-54.9deg) scaleX(18.14)}60%{transform:translate(5.34px,17.5px) rotate(-50deg) scaleX(18.8)}65%{transform:translate(5.34px,17.5px) rotate(-45.2deg) scaleX(19.3)}70%{transform:translate(5.34px,17.5px) rotate(-40.9deg) scaleX(19.64)}75%{transform:translate(5.34px,17.5px) rotate(-37deg) scaleX(19.85)}80%{transform:translate(5.34px,17.5px) rotate(-33.7deg) scaleX(19.96)}85%{transform:translate(5.34px,17.5px) rotate(-31deg) scaleX(20)}90%{transform:translate(5.34px,17.5px) rotate(-29.1deg) scaleX(20)}95%{transform:translate(5.34px,17.5px) rotate(-27.9deg) scaleX(19.99)}100%{transform:translate(5.34px,17.5px) rotate(-27.5deg) scaleX(19.98)}}
+@keyframes think-side-2{0%{transform:translate(22.66px,17.5px) rotate(-152.5deg) scaleX(19.98)}5%{transform:translate(22.66px,17.5px) rotate(-152.1deg) scaleX(19.99)}10%{transform:translate(22.66px,17.5px) rotate(-150.9deg) scaleX(20)}15%{transform:translate(22.66px,17.5px) rotate(-149deg) scaleX(20)}20%{transform:translate(22.66px,17.5px) rotate(-146.3deg) scaleX(19.96)}25%{transform:translate(22.66px,17.5px) rotate(-143deg) scaleX(19.85)}30%{transform:translate(22.66px,17.5px) rotate(-139.1deg) scaleX(19.64)}35%{transform:translate(22.66px,17.5px) rotate(-134.8deg) scaleX(19.3)}40%{transform:translate(22.66px,17.5px) rotate(-130deg) scaleX(18.8)}45%{transform:translate(22.66px,17.5px) rotate(-125.1deg) scaleX(18.14)}50%{transform:translate(22.66px,17.5px) rotate(-120deg) scaleX(17.32)}55%{transform:translate(22.66px,17.5px) rotate(-114.9deg) scaleX(16.37)}60%{transform:translate(22.66px,17.5px) rotate(-110deg) scaleX(15.31)}65%{transform:translate(22.66px,17.5px) rotate(-105.2deg) scaleX(14.2)}70%{transform:translate(22.66px,17.5px) rotate(-100.9deg) scaleX(13.09)}75%{transform:translate(22.66px,17.5px) rotate(-97deg) scaleX(12.04)}80%{transform:translate(22.66px,17.5px) rotate(-93.7deg) scaleX(11.1)}85%{transform:translate(22.66px,17.5px) rotate(-91deg) scaleX(10.31)}90%{transform:translate(22.66px,17.5px) rotate(-89.1deg) scaleX(9.72)}95%{transform:translate(22.66px,17.5px) rotate(-87.9deg) scaleX(9.36)}100%{transform:translate(22.66px,17.5px) rotate(-87.5deg) scaleX(9.23)}}
+@keyframes think-vertex{0%{transform:translate(4.94px,8.27px)}5%{transform:translate(5px,8.15px)}10%{transform:translate(5.19px,7.78px)}15%{transform:translate(5.53px,7.19px)}20%{transform:translate(6.06px,6.42px)}25%{transform:translate(6.81px,5.55px)}30%{transform:translate(7.82px,4.64px)}35%{transform:translate(9.07px,3.8px)}40%{transform:translate(10.57px,3.11px)}45%{transform:translate(12.23px,2.66px)}50%{transform:translate(14px,2.5px)}55%{transform:translate(15.77px,2.66px)}60%{transform:translate(17.43px,3.11px)}65%{transform:translate(18.93px,3.8px)}70%{transform:translate(20.18px,4.64px)}75%{transform:translate(21.19px,5.55px)}80%{transform:translate(21.94px,6.42px)}85%{transform:translate(22.47px,7.19px)}90%{transform:translate(22.81px,7.78px)}95%{transform:translate(23px,8.15px)}100%{transform:translate(23.06px,8.27px)}}
+@keyframes think-rod{from{transform:translate(14px,3px) rotate(32deg)}to{transform:translate(14px,3px) rotate(-32deg)}}
+@keyframes think-spin{to{transform:rotate(-360deg)}}
+@keyframes think-wave{to{transform:translate(15px,0)}}
+@keyframes think-fit{0%,100%{transform:translate(14.2px,12px) rotate(34deg)}28%{transform:translate(14.2px,12px) rotate(-44deg)}44%{transform:translate(14.2px,12px) rotate(-25deg)}56%,84%{transform:translate(14.2px,12px) rotate(-31deg)}}
+
+@media (prefers-reduced-motion:reduce){
+ .thinking-mark *{animation:none!important}
+ .thinking-text{color:var(--muted);background:none;animation:none}
+}
+:root[data-motion=reduce] .thinking-mark *{animation:none!important}
+:root[data-motion=reduce] .thinking-text{color:var(--muted);background:none;animation:none}
+@media (forced-colors:active){.thinking-text{color:CanvasText;background:none;animation:none}}

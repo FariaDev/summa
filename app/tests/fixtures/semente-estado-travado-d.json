@@ -1,0 +1,566 @@
+{
+  "gerado_antes_da_mudanca": true,
+  "instanteMs": 1797065820000,
+  "casos": {
+    "b11editor-fiel-claro": {
+      "dirs": [
+        "home",
+        "runtime",
+        "runtime/avulso",
+        "runtime/curso-b1",
+        "runtime/curso-b1/material"
+      ],
+      "links": {},
+      "arquivos": {
+        "runtime/avulso/livro-outline.pdf": {
+          "sha256": "69027222fc264a477ef5ce913339c87c653048b27d818cb6f703e2cec68f0d41",
+          "binario": "69027222fc264a477ef5ce913339c87c653048b27d818cb6f703e2cec68f0d41"
+        },
+        "runtime/config.json": {
+          "sha256": "6b8c17715fc889fe257334eb1ccfea5be6f4de34bbba5a5fa414885f0cd4a679",
+          "texto": "{\n \"vaultPath\": \"\",\n \"runtimePath\": \"{{RAIZ}}/runtime\",\n \"piPath\": \"\",\n \"claudePath\": \"\",\n \"xournalPath\": \"\",\n \"opencodePath\": \"/tmp/fake-opencode-fixture.mjs\",\n \"courses\": [\n  {\n   \"id\": \"curso-b1\",\n   \"name\": \"Curso B11 Sel\",\n   \"path\": \"{{RAIZ}}/runtime/curso-b1\",\n   \"color\": \"#graphite\"\n  }\n ],\n \"hiddenCourses\": []\n}\n",
+          "binario": false
+        },
+        "runtime/desk.json": {
+          "sha256": "d7a55e91a998c5ba741791a6228e00aea4af1b83f6700c3450d43ba08c6231c8",
+          "texto": "{\n \"theme\": \"light\",\n \"chatWidth\": 390,\n \"pdfSplit\": 0.5,\n \"passivityNotice\": true,\n \"releaseNotesSeen\": \"1.5.3\",\n \"bounds\": {\n  \"x\": 69,\n  \"y\": 49,\n  \"width\": 1191,\n  \"height\": 763\n }\n}\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "bc70d3e39833bf56b2f1d5bf9a57f2228c465e174bef970f79309bc8d6a5899a",
+          "texto": "{\n \"theme\": \"light\",\n \"chatWidth\": 390,\n \"pdfSplit\": 0.5,\n \"passivityNotice\": true,\n \"pdfs\": [],\n \"releaseNotesSeen\": \"1.5.3\"\n}\n",
+          "binario": false
+        },
+        "runtime/pdf-notes.json": {
+          "sha256": "c78f52b0dad8b5fb9916700eef34875ec1042776404a979dd05c7438704a0d76",
+          "texto": "{\"curso-b1\": []}\n",
+          "binario": false
+        }
+      }
+    },
+    "b11editor-fiel-escuro": {
+      "dirs": [
+        "home",
+        "runtime",
+        "runtime/avulso",
+        "runtime/curso-b1",
+        "runtime/curso-b1/material"
+      ],
+      "links": {},
+      "arquivos": {
+        "runtime/avulso/livro-outline.pdf": {
+          "sha256": "69027222fc264a477ef5ce913339c87c653048b27d818cb6f703e2cec68f0d41",
+          "binario": "69027222fc264a477ef5ce913339c87c653048b27d818cb6f703e2cec68f0d41"
+        },
+        "runtime/config.json": {
+          "sha256": "6b8c17715fc889fe257334eb1ccfea5be6f4de34bbba5a5fa414885f0cd4a679",
+          "texto": "{\n \"vaultPath\": \"\",\n \"runtimePath\": \"{{RAIZ}}/runtime\",\n \"piPath\": \"\",\n \"claudePath\": \"\",\n \"xournalPath\": \"\",\n \"opencodePath\": \"/tmp/fake-opencode-fixture.mjs\",\n \"courses\": [\n  {\n   \"id\": \"curso-b1\",\n   \"name\": \"Curso B11 Sel\",\n   \"path\": \"{{RAIZ}}/runtime/curso-b1\",\n   \"color\": \"#graphite\"\n  }\n ],\n \"hiddenCourses\": []\n}\n",
+          "binario": false
+        },
+        "runtime/desk.json": {
+          "sha256": "15619f1fcb01572e6130a055e843e062b427829d5b21954e9079bbaae4dd8b88",
+          "texto": "{\n \"theme\": \"dark\",\n \"chatWidth\": 390,\n \"pdfSplit\": 0.5,\n \"passivityNotice\": true,\n \"releaseNotesSeen\": \"1.5.3\",\n \"bounds\": {\n  \"x\": 69,\n  \"y\": 49,\n  \"width\": 1191,\n  \"height\": 763\n }\n}\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "ef58f1e0cd1fa7fd2fa3b48a849282d90e6625904c2b3076c8dd3cb2b35a89a7",
+          "texto": "{\n \"theme\": \"dark\",\n \"chatWidth\": 390,\n \"pdfSplit\": 0.5,\n \"passivityNotice\": true,\n \"pdfs\": [],\n \"releaseNotesSeen\": \"1.5.3\"\n}\n",
+          "binario": false
+        },
+        "runtime/pdf-notes.json": {
+          "sha256": "c78f52b0dad8b5fb9916700eef34875ec1042776404a979dd05c7438704a0d76",
+          "texto": "{\"curso-b1\": []}\n",
+          "binario": false
+        }
+      }
+    },
+    "b11editor-porte-claro": {
+      "dirs": [
+        "home",
+        "runtime",
+        "runtime/avulso",
+        "runtime/curso-b1",
+        "runtime/curso-b1/material",
+        "runtime/estudo"
+      ],
+      "links": {},
+      "arquivos": {
+        "runtime/avulso/livro-outline.pdf": {
+          "sha256": "69027222fc264a477ef5ce913339c87c653048b27d818cb6f703e2cec68f0d41",
+          "binario": "69027222fc264a477ef5ce913339c87c653048b27d818cb6f703e2cec68f0d41"
+        },
+        "runtime/config.json": {
+          "sha256": "40c48567b83aabafe827b42f722ffaa8e1e6b4e407319861e79099920b85e95c",
+          "texto": "{\n \"language\": \"pt-BR\",\n \"vaultPath\": \"\",\n \"runtimePath\": \"{{RAIZ}}/runtime\",\n \"piPath\": \"\",\n \"claudePath\": \"\",\n \"xournalPath\": \"\",\n \"opencodePath\": \"/tmp/fake-opencode-fixture.mjs\",\n \"courses\": [\n  {\n   \"id\": \"curso-b1\",\n   \"name\": \"Curso B11 Sel\",\n   \"path\": \"{{RAIZ}}/runtime/curso-b1\",\n   \"color\": \"#graphite\"\n  }\n ],\n \"hiddenCourses\": []\n}\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "c050a929cb15ac03a807d05f77aa5b760c44a5eaf6dbbb1f07a109d8a0570168",
+          "texto": "{\n \"uiLanguage\": \"pt-BR\",\n \"theme\": \"light\",\n \"releaseNotesSeen\": \"1.5.3\",\n \"pdfSplit\": 0.5,\n \"chatWidth\": 390,\n \"passivityNotice\": true,\n \"bounds\": {\n  \"x\": 69,\n  \"y\": 49,\n  \"width\": 1191,\n  \"height\": 763\n }\n}\n",
+          "binario": false
+        },
+        "runtime/estudo/pdf-notes.json": {
+          "sha256": "c78f52b0dad8b5fb9916700eef34875ec1042776404a979dd05c7438704a0d76",
+          "texto": "{\"curso-b1\": []}\n",
+          "binario": false
+        }
+      }
+    },
+    "b11editor-porte-escuro": {
+      "dirs": [
+        "home",
+        "runtime",
+        "runtime/avulso",
+        "runtime/curso-b1",
+        "runtime/curso-b1/material",
+        "runtime/estudo"
+      ],
+      "links": {},
+      "arquivos": {
+        "runtime/avulso/livro-outline.pdf": {
+          "sha256": "69027222fc264a477ef5ce913339c87c653048b27d818cb6f703e2cec68f0d41",
+          "binario": "69027222fc264a477ef5ce913339c87c653048b27d818cb6f703e2cec68f0d41"
+        },
+        "runtime/config.json": {
+          "sha256": "40c48567b83aabafe827b42f722ffaa8e1e6b4e407319861e79099920b85e95c",
+          "texto": "{\n \"language\": \"pt-BR\",\n \"vaultPath\": \"\",\n \"runtimePath\": \"{{RAIZ}}/runtime\",\n \"piPath\": \"\",\n \"claudePath\": \"\",\n \"xournalPath\": \"\",\n \"opencodePath\": \"/tmp/fake-opencode-fixture.mjs\",\n \"courses\": [\n  {\n   \"id\": \"curso-b1\",\n   \"name\": \"Curso B11 Sel\",\n   \"path\": \"{{RAIZ}}/runtime/curso-b1\",\n   \"color\": \"#graphite\"\n  }\n ],\n \"hiddenCourses\": []\n}\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "ac4cfc5f3cec1fb1270fd2b7ffdc4ee888ce6113c87207cf27435e06a65f1c81",
+          "texto": "{\n \"uiLanguage\": \"pt-BR\",\n \"theme\": \"dark\",\n \"releaseNotesSeen\": \"1.5.3\",\n \"pdfSplit\": 0.5,\n \"chatWidth\": 390,\n \"passivityNotice\": true,\n \"bounds\": {\n  \"x\": 69,\n  \"y\": 49,\n  \"width\": 1191,\n  \"height\": 763\n }\n}\n",
+          "binario": false
+        },
+        "runtime/estudo/pdf-notes.json": {
+          "sha256": "c78f52b0dad8b5fb9916700eef34875ec1042776404a979dd05c7438704a0d76",
+          "texto": "{\"curso-b1\": []}\n",
+          "binario": false
+        }
+      }
+    },
+    "b11porte-export-claro": {
+      "dirs": [
+        "casca",
+        "casca/curso-b1",
+        "casca/curso-b1/material",
+        "casca/estudo"
+      ],
+      "links": {},
+      "arquivos": {
+        "casca/config.json": {
+          "sha256": "f26845bd8c474c8984ccdcc0a4abfee7d5ebef5b1ff15a21404e5d383531f030",
+          "texto": "{\"vaultPath\":\"\",\"runtimePath\":\"{{RAIZ}}/casca\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"/tmp/fake-opencode-fixture.mjs\",\"uiLanguage\":\"pt-BR\",\"courses\":[{\"id\":\"curso-b1\",\"name\":\"Estudo (B.1)\",\"path\":\"{{RAIZ}}/casca/curso-b1\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+          "binario": false
+        },
+        "casca/estado.json": {
+          "sha256": "967d875343f51be59f2573d405ed6f4dfde93a18b08945af0a91c1b9f753542e",
+          "texto": "{\"theme\":\"light\",\"uiLanguage\":\"pt-BR\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763}}\n",
+          "binario": false
+        },
+        "casca/estudo/tutor-sessoes.json": {
+          "sha256": "15dd7e90624b19a0fe452ae5fa671aed5778abba4d8c3d5104298eeff57536bf",
+          "texto": "{\"counter\":2,\"current\":\"ses_local_1\",\"sessions\":[{\"id\":\"ses_local_1\",\"path\":\"tutor/ses_local_1\",\"label\":\"12/12, 05:57\",\"preview\":\"Como faço fração?\",\"started\":1797065820000,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\"},{\"id\":\"ses_local_2\",\"path\":\"tutor/ses_local_2\",\"label\":\"12/12, 06:02\",\"preview\":\"Treino de equações\",\"started\":1797066120000,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\"}],\"selecao\":null,\"resumos\":{}}\n",
+          "binario": false
+        }
+      }
+    },
+    "b11porte-mini-escuro": {
+      "dirs": [
+        "casca",
+        "casca/curso-b1",
+        "casca/curso-b1/material",
+        "casca/estudo"
+      ],
+      "links": {},
+      "arquivos": {
+        "casca/config.json": {
+          "sha256": "f26845bd8c474c8984ccdcc0a4abfee7d5ebef5b1ff15a21404e5d383531f030",
+          "texto": "{\"vaultPath\":\"\",\"runtimePath\":\"{{RAIZ}}/casca\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"/tmp/fake-opencode-fixture.mjs\",\"uiLanguage\":\"pt-BR\",\"courses\":[{\"id\":\"curso-b1\",\"name\":\"Estudo (B.1)\",\"path\":\"{{RAIZ}}/casca/curso-b1\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+          "binario": false
+        },
+        "casca/estado.json": {
+          "sha256": "9445fdbe69dbc096b2b6ba1b974762a8b00ff81bc34cf0895005163e099e56f4",
+          "texto": "{\"theme\":\"dark\",\"uiLanguage\":\"pt-BR\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763}}\n",
+          "binario": false
+        },
+        "casca/estudo/tutor-sessoes.json": {
+          "sha256": "b942da2550d11086e0d3bc637ae399ab1c201277f915684eb3efc9cb8b312c77",
+          "texto": "{\"counter\":2,\"current\":\"ses_local_1\",\"sessions\":[{\"id\":\"ses_local_1\",\"path\":\"tutor/ses_local_1\",\"label\":\"12/12, 05:58\",\"preview\":\"Como faço fração?\",\"started\":1797065880000,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\"},{\"id\":\"ses_local_2\",\"path\":\"tutor/ses_local_2\",\"label\":\"12/12, 06:03\",\"preview\":\"Treino de equações\",\"started\":1797066180000,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\"}],\"selecao\":null,\"resumos\":{}}\n",
+          "binario": false
+        }
+      }
+    },
+    "ambitus-gui-claro": {
+      "dirs": [
+        "runtime",
+        "runtime/curso-b1"
+      ],
+      "links": {},
+      "arquivos": {
+        "runtime/caderno-sintetico-ambitus.xopp": {
+          "sha256": "d9ae367216c7a38f2ffed70a62649107d8f51b2b897870aa287852c75bd63c56",
+          "texto": "xopp sintético da prova B.11 Ambitus GUI — só a existência importa\n",
+          "binario": false
+        },
+        "runtime/config.json": {
+          "sha256": "4917168c1a2dee591be0251f81fb8446dcd3a9091bd595cc99a032e30d2a1821",
+          "texto": "{\n  \"vaultPath\": \"\",\n  \"runtimePath\": \"{{RAIZ}}/runtime\",\n  \"piPath\": \"\",\n  \"claudePath\": \"\",\n  \"xournalPath\": \"\",\n  \"opencodePath\": \"/tmp/fake-opencode-fixture.mjs\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b1\",\n      \"name\": \"Curso Sintetico Ambitus B11\",\n      \"path\": \"{{RAIZ}}/runtime/curso-b1\",\n      \"color\": \"#graphite\"\n    }\n  ],\n  \"hiddenCourses\": []\n}\n",
+          "binario": false
+        },
+        "runtime/desk.json": {
+          "sha256": "44704234979241cdf01113fd04e574177e7887e6ecc43bc9084bc84ddc8946ff",
+          "texto": "{\n  \"uiLanguage\": \"pt-BR\",\n  \"theme\": \"light\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"passivityNotice\": true,\n  \"releaseNotesSeen\": \"1.5.3\"\n}\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "1fc8b52e14f32aef66eb90c5ebe24d3c00e663d085adf03d9774195b8b2795a5",
+          "texto": "{\n  \"uiLanguage\": \"pt-BR\",\n  \"theme\": \"light\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"passivityNotice\": true,\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"courseId\": \"curso-b1\",\n  \"activeCourseId\": \"curso-b1\",\n  \"inkReading\": true,\n  \"modelDefault\": {\n    \"provider\": \"opencode\",\n    \"id\": \"gpt-5.5\"\n  },\n  \"bounds\": {\n    \"x\": 69,\n    \"y\": 49,\n    \"width\": 1191,\n    \"height\": 763\n  },\n  \"study\": {\n    \"title\": \"Curso Sintetico Ambitus B11\",\n    \"xopp\": \"\"\n  }\n}\n",
+          "binario": false
+        }
+      }
+    },
+    "ambitus-gui-escuro": {
+      "dirs": [
+        "runtime",
+        "runtime/curso-b1"
+      ],
+      "links": {},
+      "arquivos": {
+        "runtime/caderno-sintetico-ambitus.xopp": {
+          "sha256": "d9ae367216c7a38f2ffed70a62649107d8f51b2b897870aa287852c75bd63c56",
+          "texto": "xopp sintético da prova B.11 Ambitus GUI — só a existência importa\n",
+          "binario": false
+        },
+        "runtime/config.json": {
+          "sha256": "4917168c1a2dee591be0251f81fb8446dcd3a9091bd595cc99a032e30d2a1821",
+          "texto": "{\n  \"vaultPath\": \"\",\n  \"runtimePath\": \"{{RAIZ}}/runtime\",\n  \"piPath\": \"\",\n  \"claudePath\": \"\",\n  \"xournalPath\": \"\",\n  \"opencodePath\": \"/tmp/fake-opencode-fixture.mjs\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b1\",\n      \"name\": \"Curso Sintetico Ambitus B11\",\n      \"path\": \"{{RAIZ}}/runtime/curso-b1\",\n      \"color\": \"#graphite\"\n    }\n  ],\n  \"hiddenCourses\": []\n}\n",
+          "binario": false
+        },
+        "runtime/desk.json": {
+          "sha256": "ef9c6b764ccce8204619983f856bbf84447a3ccc29054b4d13a7a3ebda75ebbf",
+          "texto": "{\n  \"uiLanguage\": \"pt-BR\",\n  \"theme\": \"dark\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"passivityNotice\": true,\n  \"releaseNotesSeen\": \"1.5.3\"\n}\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "ebbc7454d2b955d9c0920f6c18f61cd7f17dec16976b5e07335c79f903dd7177",
+          "texto": "{\n  \"uiLanguage\": \"pt-BR\",\n  \"theme\": \"dark\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"passivityNotice\": true,\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"courseId\": \"curso-b1\",\n  \"activeCourseId\": \"curso-b1\",\n  \"inkReading\": true,\n  \"modelDefault\": {\n    \"provider\": \"opencode\",\n    \"id\": \"gpt-5.5\"\n  },\n  \"bounds\": {\n    \"x\": 69,\n    \"y\": 49,\n    \"width\": 1191,\n    \"height\": 763\n  },\n  \"study\": {\n    \"title\": \"Curso Sintetico Ambitus B11\",\n    \"xopp\": \"\"\n  }\n}\n",
+          "binario": false
+        }
+      }
+    },
+    "b11-copia-inicial": {
+      "dirs": [
+        "estudo",
+        "livros",
+        "livros/livro-1"
+      ],
+      "links": {},
+      "arquivos": {
+        "config.json": {
+          "sha256": "bdf0e4532bb4c3f8d6fe6fc4cdc3bd82a3d738417bb1a06f5a76bb83603cf315",
+          "texto": "{\"vaultPath\":\"origem\"}\n",
+          "binario": false
+        },
+        "estudo/review.json": {
+          "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+          "texto": "{}\n",
+          "binario": false
+        },
+        "livros/livro-1/indice.json": {
+          "sha256": "087f89cf9c8fa41fadc2512303ff4a83fc807e95b3bb4a14243d8302963d34c9",
+          "texto": "{\"titulo\":\"Sintetico\"}\n",
+          "binario": false
+        },
+        "sobra.txt": {
+          "sha256": "7988683f33402667c4078196894d6ee73b202ad931ef2191eb6fda38189316ad",
+          "texto": "apagar",
+          "binario": false
+        }
+      }
+    },
+    "b11-copia-reset": {
+      "dirs": [
+        "estudo",
+        "livros",
+        "livros/livro-1"
+      ],
+      "links": {},
+      "arquivos": {
+        "config.json": {
+          "sha256": "bdf0e4532bb4c3f8d6fe6fc4cdc3bd82a3d738417bb1a06f5a76bb83603cf315",
+          "texto": "{\"vaultPath\":\"origem\"}\n",
+          "binario": false
+        },
+        "estudo/review.json": {
+          "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+          "texto": "{}\n",
+          "binario": false
+        },
+        "livros/livro-1/indice.json": {
+          "sha256": "087f89cf9c8fa41fadc2512303ff4a83fc807e95b3bb4a14243d8302963d34c9",
+          "texto": "{\"titulo\":\"Sintetico\"}\n",
+          "binario": false
+        }
+      }
+    },
+    "capturar-153-cdp-claro": {
+      "dirs": [
+        "runtime",
+        "runtime/curso-b1"
+      ],
+      "links": {},
+      "arquivos": {
+        "fake-opencode.mjs": {
+          "sha256": "4876a232170f3308f3aa17391b452887964571682a18cc7c22b21a406318175e",
+          "texto": "// fake fixture\n",
+          "binario": false
+        },
+        "runtime/config.json": {
+          "sha256": "a46e779556269a625c3655ba05fc084e058d4cd5b7c3972c7784c87f15ea710b",
+          "texto": "{\n  \"vaultPath\": \"\",\n  \"runtimePath\": \"{{RAIZ}}/runtime\",\n  \"piPath\": \"\",\n  \"claudePath\": \"\",\n  \"xournalPath\": \"\",\n  \"opencodePath\": \"{{RAIZ}}/fake-opencode.mjs\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b1\",\n      \"name\": \"Cálculo ILucas\",\n      \"path\": \"{{RAIZ}}/runtime/curso-b1\",\n      \"color\": \"#graphite\"\n    }\n  ],\n  \"hiddenCourses\": []\n}\n",
+          "binario": false
+        },
+        "runtime/desk.json": {
+          "sha256": "022fe955a58dd6d390012a165609ad22b465ba49712df537fb9e30b1e8284426",
+          "texto": "{\n  \"theme\": \"light\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"passivityNotice\": true,\n  \"releaseNotesSeen\": \"1.5.3\"\n}\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "da7e972abf6cc09136d0f94933ae7fb73b83f09c307e284400521b4b95300de4",
+          "texto": "{\n  \"theme\": \"light\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"passivityNotice\": true,\n  \"pdfs\": [],\n  \"releaseNotesSeen\": \"1.5.3\"\n}\n",
+          "binario": false
+        }
+      }
+    },
+    "capturar-153-cdp-escuro": {
+      "dirs": [
+        "runtime",
+        "runtime/curso-b1"
+      ],
+      "links": {},
+      "arquivos": {
+        "fake-opencode.mjs": {
+          "sha256": "4876a232170f3308f3aa17391b452887964571682a18cc7c22b21a406318175e",
+          "texto": "// fake fixture\n",
+          "binario": false
+        },
+        "runtime/config.json": {
+          "sha256": "a46e779556269a625c3655ba05fc084e058d4cd5b7c3972c7784c87f15ea710b",
+          "texto": "{\n  \"vaultPath\": \"\",\n  \"runtimePath\": \"{{RAIZ}}/runtime\",\n  \"piPath\": \"\",\n  \"claudePath\": \"\",\n  \"xournalPath\": \"\",\n  \"opencodePath\": \"{{RAIZ}}/fake-opencode.mjs\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b1\",\n      \"name\": \"Cálculo ILucas\",\n      \"path\": \"{{RAIZ}}/runtime/curso-b1\",\n      \"color\": \"#graphite\"\n    }\n  ],\n  \"hiddenCourses\": []\n}\n",
+          "binario": false
+        },
+        "runtime/desk.json": {
+          "sha256": "fad76625b7b02cb0b15b7a774d5d5f03123f39c2d6fe1760fdef8723033391a6",
+          "texto": "{\n  \"theme\": \"dark\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"passivityNotice\": true,\n  \"releaseNotesSeen\": \"1.5.3\"\n}\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "acffa632d3a885d95ab897a562ad190bc4b14e7d581d8dca4d58cf25863b750b",
+          "texto": "{\n  \"theme\": \"dark\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"passivityNotice\": true,\n  \"pdfs\": [],\n  \"releaseNotesSeen\": \"1.5.3\"\n}\n",
+          "binario": false
+        }
+      }
+    },
+    "capturar-153-cdp-sem-fake": {
+      "dirs": [
+        "runtime",
+        "runtime/curso-b1"
+      ],
+      "links": {},
+      "arquivos": {
+        "runtime/config.json": {
+          "sha256": "74f72b2433dffdd422d851c44a02ff962bef168473c13fd0587fd4e7b3cb5965",
+          "texto": "{\n  \"vaultPath\": \"\",\n  \"runtimePath\": \"{{RAIZ}}/runtime\",\n  \"piPath\": \"\",\n  \"claudePath\": \"\",\n  \"xournalPath\": \"\",\n  \"opencodePath\": \"\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b1\",\n      \"name\": \"Cálculo ILucas\",\n      \"path\": \"{{RAIZ}}/runtime/curso-b1\",\n      \"color\": \"#graphite\"\n    }\n  ],\n  \"hiddenCourses\": []\n}\n",
+          "binario": false
+        },
+        "runtime/desk.json": {
+          "sha256": "022fe955a58dd6d390012a165609ad22b465ba49712df537fb9e30b1e8284426",
+          "texto": "{\n  \"theme\": \"light\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"passivityNotice\": true,\n  \"releaseNotesSeen\": \"1.5.3\"\n}\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "da7e972abf6cc09136d0f94933ae7fb73b83f09c307e284400521b4b95300de4",
+          "texto": "{\n  \"theme\": \"light\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"passivityNotice\": true,\n  \"pdfs\": [],\n  \"releaseNotesSeen\": \"1.5.3\"\n}\n",
+          "binario": false
+        }
+      }
+    },
+    "fatia-janela-claro": {
+      "dirs": [
+        "runtime",
+        "runtime/config",
+        "runtime/curso-sintetico"
+      ],
+      "links": {
+        "runtime/geogebra": "/tmp/pack938-fixture"
+      },
+      "arquivos": {
+        "runtime/config.json": {
+          "sha256": "9773e755dd737ff843722e2008f1c40147a4f7b3f0cc0ccfc5568607df7b89d9",
+          "texto": "{\n  \"vaultPath\": \"{{RAIZ}}/runtime\",\n  \"runtimePath\": \"{{RAIZ}}/runtime\",\n  \"opencodePath\": \"/tmp/fake-opencode-fixture.mjs\",\n  \"courses\": [\n    {\n      \"id\": \"curso-sintetico\",\n      \"name\": \"Cálculo ILucas\",\n      \"path\": \"{{RAIZ}}/runtime/curso-sintetico\"\n    }\n  ]\n}\n",
+          "binario": false
+        },
+        "runtime/desk.json": {
+          "sha256": "b29623df9a043819c8593a5764b831a6443923f39a2243816bfe83c21b05328a",
+          "texto": "{\n  \"courseId\": \"curso-sintetico\",\n  \"session\": \"{{RAIZ}}/runtime/conversations/opencode-00000000-0000-4000-8000-000000000042.json\",\n  \"courseStates\": {\n    \"curso-sintetico\": {\n      \"session\": \"{{RAIZ}}/runtime/conversations/opencode-00000000-0000-4000-8000-000000000042.json\",\n      \"sessions\": [\n        {\n          \"path\": \"{{RAIZ}}/runtime/conversations/opencode-00000000-0000-4000-8000-000000000042.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"bounds\": {\n    \"x\": 40,\n    \"y\": 50,\n    \"width\": 1100,\n    \"height\": 700\n  },\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": []\n}\n",
+          "binario": false
+        }
+      }
+    },
+    "fatia-janela-escuro": {
+      "dirs": [
+        "runtime",
+        "runtime/config",
+        "runtime/curso-sintetico"
+      ],
+      "links": {
+        "runtime/geogebra": "/tmp/pack938-fixture"
+      },
+      "arquivos": {
+        "runtime/config.json": {
+          "sha256": "9773e755dd737ff843722e2008f1c40147a4f7b3f0cc0ccfc5568607df7b89d9",
+          "texto": "{\n  \"vaultPath\": \"{{RAIZ}}/runtime\",\n  \"runtimePath\": \"{{RAIZ}}/runtime\",\n  \"opencodePath\": \"/tmp/fake-opencode-fixture.mjs\",\n  \"courses\": [\n    {\n      \"id\": \"curso-sintetico\",\n      \"name\": \"Cálculo ILucas\",\n      \"path\": \"{{RAIZ}}/runtime/curso-sintetico\"\n    }\n  ]\n}\n",
+          "binario": false
+        },
+        "runtime/desk.json": {
+          "sha256": "99dbd364e47c6388a706b49c82d413a04fd177acc89e3d0f38140378be145c6d",
+          "texto": "{\n  \"courseId\": \"curso-sintetico\",\n  \"session\": \"{{RAIZ}}/runtime/conversations/opencode-00000000-0000-4000-8000-000000000042.json\",\n  \"courseStates\": {\n    \"curso-sintetico\": {\n      \"session\": \"{{RAIZ}}/runtime/conversations/opencode-00000000-0000-4000-8000-000000000042.json\",\n      \"sessions\": [\n        {\n          \"path\": \"{{RAIZ}}/runtime/conversations/opencode-00000000-0000-4000-8000-000000000042.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"dark\",\n  \"uiLanguage\": \"pt-BR\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"bounds\": {\n    \"x\": 40,\n    \"y\": 50,\n    \"width\": 1100,\n    \"height\": 700\n  },\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": []\n}\n",
+          "binario": false
+        }
+      }
+    },
+    "nota-markdown-claro": {
+      "dirs": [
+        "runtime",
+        "runtime/curso-notas",
+        "runtime/curso-notas/Notas",
+        "runtime/estudo"
+      ],
+      "links": {},
+      "arquivos": {
+        "runtime/config.json": {
+          "sha256": "29bde0064db8979440009f6720ab370791576fa21e3a47df8fe0e2a73944bbf5",
+          "texto": "{\"vaultPath\":\"\",\"runtimePath\":\"{{RAIZ}}/runtime\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"\",\"courses\":[{\"id\":\"curso-notas\",\"name\":\"Curso Sintético Notas\",\"path\":\"{{RAIZ}}/runtime/curso-notas\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+          "binario": false
+        },
+        "runtime/curso-notas/Notas/Aula 1 — nota da matéria.md": {
+          "sha256": "0a0f745117731b53ff66607eba12d50a588f7fa4e7af407659043f83f44413ba",
+          "texto": "# Aula 1 — nota da matéria\n\nFunções contínuas, limites e o teorema do valor intermediário.\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "c3064ec8732ccd0e8c21c71340072ef07eadf2ab9071e9f321057534b54516d1",
+          "texto": "{\"theme\":\"light\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\"}\n",
+          "binario": false
+        },
+        "runtime/estudo/cards.json": {
+          "sha256": "456251b031b1039ba05ed8fb0408a30bb07a23a0f825bb5e483dbe1b76dd7918",
+          "texto": "{\"sessions\":{\"685c88e47a0f05d4fe36ab38a1cac8ad7fafab14\":{\"session\":\"summa-nativo-b3\",\"cards\":[{\"schemaVersion\":1,\"id\":\"card-11111111-2222-4333-8444-555555555555\",\"kind\":\"note\",\"session\":\"summa-nativo-b3\",\"createdAt\":1797065820000,\"state\":{\"$\":\"NoteStatus.Pending\"},\"title\":\"Nota nova: síntese\",\"content\":\"# Nova nota sintética\\n\\nResumo para a prova de janela.\\n\"}]}}}",
+          "binario": false
+        },
+        "runtime/estudo/tutor-sessoes.json": {
+          "sha256": "0d63d347d07b04678aab2753428dd9275e6b8665e61c2ed474cae4ce170ef762",
+          "texto": "{\"counter\":1,\"current\":\"ses_sumnativo-b3\",\"sessions\":[{\"id\":\"ses_sumnativo-b3\",\"path\":\"summa-nativo-b3\",\"label\":\"Conversa sintética de notas\",\"engine\":\"opencode\",\"started\":1797065820000}],\"selecao\":null,\"resumos\":{}}",
+          "binario": false
+        }
+      }
+    },
+    "nota-markdown-escuro": {
+      "dirs": [
+        "runtime",
+        "runtime/curso-notas",
+        "runtime/curso-notas/Notas",
+        "runtime/estudo"
+      ],
+      "links": {},
+      "arquivos": {
+        "runtime/config.json": {
+          "sha256": "29bde0064db8979440009f6720ab370791576fa21e3a47df8fe0e2a73944bbf5",
+          "texto": "{\"vaultPath\":\"\",\"runtimePath\":\"{{RAIZ}}/runtime\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"\",\"courses\":[{\"id\":\"curso-notas\",\"name\":\"Curso Sintético Notas\",\"path\":\"{{RAIZ}}/runtime/curso-notas\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+          "binario": false
+        },
+        "runtime/curso-notas/Notas/Aula 1 — nota da matéria.md": {
+          "sha256": "0a0f745117731b53ff66607eba12d50a588f7fa4e7af407659043f83f44413ba",
+          "texto": "# Aula 1 — nota da matéria\n\nFunções contínuas, limites e o teorema do valor intermediário.\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "481222a87865c743568420007d06548a6c086c2f6c0d7a2397806c118e8867fc",
+          "texto": "{\"theme\":\"dark\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\"}\n",
+          "binario": false
+        },
+        "runtime/estudo/cards.json": {
+          "sha256": "456251b031b1039ba05ed8fb0408a30bb07a23a0f825bb5e483dbe1b76dd7918",
+          "texto": "{\"sessions\":{\"685c88e47a0f05d4fe36ab38a1cac8ad7fafab14\":{\"session\":\"summa-nativo-b3\",\"cards\":[{\"schemaVersion\":1,\"id\":\"card-11111111-2222-4333-8444-555555555555\",\"kind\":\"note\",\"session\":\"summa-nativo-b3\",\"createdAt\":1797065820000,\"state\":{\"$\":\"NoteStatus.Pending\"},\"title\":\"Nota nova: síntese\",\"content\":\"# Nova nota sintética\\n\\nResumo para a prova de janela.\\n\"}]}}}",
+          "binario": false
+        },
+        "runtime/estudo/tutor-sessoes.json": {
+          "sha256": "0d63d347d07b04678aab2753428dd9275e6b8665e61c2ed474cae4ce170ef762",
+          "texto": "{\"counter\":1,\"current\":\"ses_sumnativo-b3\",\"sessions\":[{\"id\":\"ses_sumnativo-b3\",\"path\":\"summa-nativo-b3\",\"label\":\"Conversa sintética de notas\",\"engine\":\"opencode\",\"started\":1797065820000}],\"selecao\":null,\"resumos\":{}}",
+          "binario": false
+        }
+      }
+    },
+    "provar-pdf-escala": {
+      "dirs": [
+        "runtime",
+        "runtime/curso-b1",
+        "runtime/curso-b1/material",
+        "runtime/free",
+        "runtime/free/s1",
+        "runtime/free/s1/materials"
+      ],
+      "links": {},
+      "arquivos": {
+        "runtime/config.json": {
+          "sha256": "90f78c97a391f7a792d7e130734bcd85e647a07e78bdfb5ba34bd30b8c1ea5bd",
+          "texto": "{\"vaultPath\":\"\",\"runtimePath\":\"{{RAIZ}}/runtime\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"\",\"courses\":[{\"id\":\"curso-b1\",\"name\":\"Cálculo ILucas\",\"path\":\"{{RAIZ}}/runtime/curso-b1\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+          "binario": false
+        },
+        "runtime/estado.json": {
+          "sha256": "d700e923c07e4eca19e9a71d794688f3db866a0d1ae1e19992f8f10018f47ca9",
+          "texto": "{\"theme\":\"light\",\"uiLanguage\":\"pt-BR\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763},\"courseId\":\"mesa-free\",\"activeCourseId\":\"mesa-free\",\"activeSession\":\"tutor/ses_local_s1\",\"courseStates\":{\"mesa-free\":{}},\"pdfs\":[],\"free\":{\"activeId\":\"s1\",\"sessions\":{},\"workspaces\":{\"s1\":{\"version\":2,\"id\":\"s1\",\"title\":\"Sessão livre\",\"draft\":\"\",\"nativePath\":\"tutor/ses_local_s1\",\"materials\":[{\"id\":\"materials/Aula-base.pdf\",\"name\":\"Aula-base.pdf\",\"path\":\"{{RAIZ}}/runtime/free/s1/materials/Aula-base.pdf\",\"kind\":\"generated\",\"bytes\":50,\"sha256\":\"061c506fb1efde82ceb39e5c05ba469067795bf3a7dcd3e08489871ceb2423ea\",\"addedAt\":\"2026-12-12T08:57:00.000Z\"}],\"promotion\":null,\"rev\":1,\"createdAt\":\"2026-12-12T08:57:00.000Z\",\"updatedAt\":\"2026-12-12T08:57:00.000Z\"}}}}\n",
+          "binario": false
+        },
+        "runtime/free/s1/materials/Aula-base.pdf": {
+          "sha256": "061c506fb1efde82ceb39e5c05ba469067795bf3a7dcd3e08489871ceb2423ea",
+          "texto": "%PDF-1.7 aula-base sintética da prova pdf-escala\n",
+          "binario": false
+        }
+      }
+    },
+    "provar-mediabox-n37": {
+      "dirs": [
+        "casca",
+        "casca/curso-b1",
+        "casca/free",
+        "casca/free/s1",
+        "casca/free/s1/materials"
+      ],
+      "links": {},
+      "arquivos": {
+        "casca/config.json": {
+          "sha256": "27304c5e6ba65dfea1a6eb493fcef968cdff6ded4bbe10f952a87fbaf005b3f3",
+          "texto": "{\"vaultPath\":\"\",\"runtimePath\":\"{{RAIZ}}/casca\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"\",\"courses\":[{\"id\":\"curso-b1\",\"name\":\"Cálculo ILucas\",\"path\":\"{{RAIZ}}/casca/curso-b1\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+          "binario": false
+        },
+        "casca/estado.json": {
+          "sha256": "6d1c8cdfac5c0dd448509873dfe8a50e25c7f4dbfc6eb63c073f019304a377b0",
+          "texto": "{\"theme\":\"light\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763},\"courseId\":\"mesa-free\",\"activeCourseId\":\"mesa-free\",\"activeSession\":\"tutor/ses_local_s1\",\"courseStates\":{\"mesa-free\":{}},\"pdfs\":[],\"free\":{\"activeId\":\"s1\",\"sessions\":{},\"workspaces\":{\"s1\":{\"version\":2,\"id\":\"s1\",\"title\":\"Sessão livre\",\"draft\":\"\",\"nativePath\":\"tutor/ses_local_s1\",\"materials\":[{\"id\":\"materials/Aula-base.pdf\",\"name\":\"Aula-base.pdf\",\"path\":\"{{RAIZ}}/casca/free/s1/materials/Aula-base.pdf\",\"kind\":\"generated\",\"bytes\":43,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"addedAt\":\"2026-12-12T08:57:00.000Z\"}],\"promotion\":null,\"rev\":1,\"createdAt\":\"2026-12-12T08:57:00.000Z\",\"updatedAt\":\"2026-12-12T08:57:00.000Z\"}}}}\n",
+          "binario": false
+        },
+        "casca/free/s1/materials/Aula-base.pdf": {
+          "sha256": "514fd9ec0cb6e88daf4b09ae9f717c11da6c89e2626b2e9bf41a95db9a734fba",
+          "texto": "%PDF-1.7 aula-base sintética da prova n37\n",
+          "binario": false
+        }
+      }
+    }
+  },
+  "binarios": {
+    "69027222fc264a477ef5ce913339c87c653048b27d818cb6f703e2cec68f0d41": {
+      "bytes": 29652,
+      "base64": "JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgL091dGxpbmVzIDUyIDAgUiA+PgplbmRvYmoKMiAwIG9iago8PCAvVHlwZSAvUGFnZXMgL0tpZHMgWzUgMCBSIDcgMCBSIDkgMCBSIDExIDAgUiAxMyAwIFIgMTUgMCBSIDE3IDAgUiAxOSAwIFIgMjEgMCBSIDIzIDAgUiAyNSAwIFIgMjcgMCBSIDI5IDAgUiAzMSAwIFIgMzMgMCBSIDM1IDAgUiAzNyAwIFIgMzkgMCBSIDQxIDAgUiA0MyAwIFIgNDUgMCBSIDQ3IDAgUiA0OSAwIFIgNTEgMCBSXSAvQ291bnQgMjQgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nID4+CmVuZG9iago0IDAgb2JqCjw8IC9MZW5ndGggOTY4ID4+CnN0cmVhbQpCVAovRjEgMTYgVGYKNTYgNzkwIFRkCihDYXBpdHVsbyAxIEZ1bmRhbWVudG9zIC0gcGFnaW5hIGZpc2ljYSAxKSBUagovRjEgMTEgVGYKMCAtMjggVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKRVQKMC4yIDAuNCAwLjggUkcgMS41IHcKNTYgNTAgbSA1NDAgNTAgbCBTCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NSA4NDJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDMgMCBSID4+ID4+IC9Db250ZW50cyA0IDAgUiA+PgplbmRvYmoKNiAwIG9iago8PCAvTGVuZ3RoIDk2OCA+PgpzdHJlYW0KQlQKL0YxIDE2IFRmCjU2IDc5MCBUZAooQ2FwaXR1bG8gMSBGdW5kYW1lbnRvcyAtIHBhZ2luYSBmaXNpY2EgMikgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjcgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAzIDAgUiA+PiA+PiAvQ29udGVudHMgNiAwIFIgPj4KZW5kb2JqCjggMCBvYmoKPDwgL0xlbmd0aCA5NjggPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDEgRnVuZGFtZW50b3MgLSBwYWdpbmEgZmlzaWNhIDMpIFRqCi9GMSAxMSBUZgowIC0yOCBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZApFVAowLjIgMC40IDAuOCBSRyAxLjUgdwo1NiA1MCBtIDU0MCA1MCBsIFMKZW5kc3RyZWFtCmVuZG9iago5IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDggMCBSID4+CmVuZG9iagoxMCAwIG9iago8PCAvTGVuZ3RoIDk2OCA+PgpzdHJlYW0KQlQKL0YxIDE2IFRmCjU2IDc5MCBUZAooQ2FwaXR1bG8gMSBGdW5kYW1lbnRvcyAtIHBhZ2luYSBmaXNpY2EgNCkgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjExIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDEwIDAgUiA+PgplbmRvYmoKMTIgMCBvYmoKPDwgL0xlbmd0aCA5NjggPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDEgRnVuZGFtZW50b3MgLSBwYWdpbmEgZmlzaWNhIDUpIFRqCi9GMSAxMSBUZgowIC0yOCBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZApFVAowLjIgMC40IDAuOCBSRyAxLjUgdwo1NiA1MCBtIDU0MCA1MCBsIFMKZW5kc3RyZWFtCmVuZG9iagoxMyAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NSA4NDJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDMgMCBSID4+ID4+IC9Db250ZW50cyAxMiAwIFIgPj4KZW5kb2JqCjE0IDAgb2JqCjw8IC9MZW5ndGggOTY4ID4+CnN0cmVhbQpCVAovRjEgMTYgVGYKNTYgNzkwIFRkCihDYXBpdHVsbyAxIEZ1bmRhbWVudG9zIC0gcGFnaW5hIGZpc2ljYSA2KSBUagovRjEgMTEgVGYKMCAtMjggVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKRVQKMC4yIDAuNCAwLjggUkcgMS41IHcKNTYgNTAgbSA1NDAgNTAgbCBTCmVuZHN0cmVhbQplbmRvYmoKMTUgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAzIDAgUiA+PiA+PiAvQ29udGVudHMgMTQgMCBSID4+CmVuZG9iagoxNiAwIG9iago8PCAvTGVuZ3RoIDk2OCA+PgpzdHJlYW0KQlQKL0YxIDE2IFRmCjU2IDc5MCBUZAooQ2FwaXR1bG8gMSBGdW5kYW1lbnRvcyAtIHBhZ2luYSBmaXNpY2EgNykgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjE3IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDE2IDAgUiA+PgplbmRvYmoKMTggMCBvYmoKPDwgL0xlbmd0aCA5NjggPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDEgRnVuZGFtZW50b3MgLSBwYWdpbmEgZmlzaWNhIDgpIFRqCi9GMSAxMSBUZgowIC0yOCBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZApFVAowLjIgMC40IDAuOCBSRyAxLjUgdwo1NiA1MCBtIDU0MCA1MCBsIFMKZW5kc3RyZWFtCmVuZG9iagoxOSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NSA4NDJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDMgMCBSID4+ID4+IC9Db250ZW50cyAxOCAwIFIgPj4KZW5kb2JqCjIwIDAgb2JqCjw8IC9MZW5ndGggOTY4ID4+CnN0cmVhbQpCVAovRjEgMTYgVGYKNTYgNzkwIFRkCihDYXBpdHVsbyAxIEZ1bmRhbWVudG9zIC0gcGFnaW5hIGZpc2ljYSA5KSBUagovRjEgMTEgVGYKMCAtMjggVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKRVQKMC4yIDAuNCAwLjggUkcgMS41IHcKNTYgNTAgbSA1NDAgNTAgbCBTCmVuZHN0cmVhbQplbmRvYmoKMjEgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAzIDAgUiA+PiA+PiAvQ29udGVudHMgMjAgMCBSID4+CmVuZG9iagoyMiAwIG9iago8PCAvTGVuZ3RoIDk2OSA+PgpzdHJlYW0KQlQKL0YxIDE2IFRmCjU2IDc5MCBUZAooQ2FwaXR1bG8gMSBGdW5kYW1lbnRvcyAtIHBhZ2luYSBmaXNpY2EgMTApIFRqCi9GMSAxMSBUZgowIC0yOCBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZApFVAowLjIgMC40IDAuOCBSRyAxLjUgdwo1NiA1MCBtIDU0MCA1MCBsIFMKZW5kc3RyZWFtCmVuZG9iagoyMyAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NSA4NDJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDMgMCBSID4+ID4+IC9Db250ZW50cyAyMiAwIFIgPj4KZW5kb2JqCjI0IDAgb2JqCjw8IC9MZW5ndGggOTY5ID4+CnN0cmVhbQpCVAovRjEgMTYgVGYKNTYgNzkwIFRkCihDYXBpdHVsbyAxIEZ1bmRhbWVudG9zIC0gcGFnaW5hIGZpc2ljYSAxMSkgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjI1IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDI0IDAgUiA+PgplbmRvYmoKMjYgMCBvYmoKPDwgL0xlbmd0aCA5NjcgPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDIgRGVyaXZhZGFzIC0gcGFnaW5hIGZpc2ljYSAxMikgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjI3IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDI2IDAgUiA+PgplbmRvYmoKMjggMCBvYmoKPDwgL0xlbmd0aCA5NjcgPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDIgRGVyaXZhZGFzIC0gcGFnaW5hIGZpc2ljYSAxMykgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjI5IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDI4IDAgUiA+PgplbmRvYmoKMzAgMCBvYmoKPDwgL0xlbmd0aCA5NjcgPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDIgRGVyaXZhZGFzIC0gcGFnaW5hIGZpc2ljYSAxNCkgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjMxIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDMwIDAgUiA+PgplbmRvYmoKMzIgMCBvYmoKPDwgL0xlbmd0aCA5NjcgPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDIgRGVyaXZhZGFzIC0gcGFnaW5hIGZpc2ljYSAxNSkgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjMzIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDMyIDAgUiA+PgplbmRvYmoKMzQgMCBvYmoKPDwgL0xlbmd0aCA5NjcgPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDIgRGVyaXZhZGFzIC0gcGFnaW5hIGZpc2ljYSAxNikgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjM1IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDM0IDAgUiA+PgplbmRvYmoKMzYgMCBvYmoKPDwgL0xlbmd0aCA5NjcgPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDIgRGVyaXZhZGFzIC0gcGFnaW5hIGZpc2ljYSAxNykgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCihPIHRlb3JlbWEgZ2FyYW50ZSBhIGV4aXN0ZW5jaWEgZGUgdW0gcG9udG8gYyB0YWwgcXVlIGZcKGNcKSA9IDAuKSBUagowIC0xNiBUZAooQSBkZXJpdmFkYSBtZWRlIGEgdGF4YSBkZSB2YXJpYWNhbyBpbnN0YW50YW5lYSBkYSBmdW5jYW8uKSBUagowIC0xNiBUZAooVW1hIHNlcXVlbmNpYSBsaW1pdGFkYSBlIG1vbm90b25hIGNvbnZlcmdlLikgVGoKMCAtMTYgVGQKKFNlamEgZiB1bWEgZnVuY2FvIGNvbnRpbnVhIG5vIGludGVydmFsbyBmZWNoYWRvIFthLCBiXS4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjM3IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDM2IDAgUiA+PgplbmRvYmoKMzggMCBvYmoKPDwgL0xlbmd0aCA5NjcgPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDIgRGVyaXZhZGFzIC0gcGFnaW5hIGZpc2ljYSAxOCkgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjM5IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDM4IDAgUiA+PgplbmRvYmoKNDAgMCBvYmoKPDwgL0xlbmd0aCA5NjcgPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDIgRGVyaXZhZGFzIC0gcGFnaW5hIGZpc2ljYSAxOSkgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjQxIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDQwIDAgUiA+PgplbmRvYmoKNDIgMCBvYmoKPDwgL0xlbmd0aCA5NjcgPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDIgRGVyaXZhZGFzIC0gcGFnaW5hIGZpc2ljYSAyMCkgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjQzIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDQyIDAgUiA+PgplbmRvYmoKNDQgMCBvYmoKPDwgL0xlbmd0aCA5NjggPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDMgRXhlcmNpY2lvcyAtIHBhZ2luYSBmaXNpY2EgMjEpIFRqCi9GMSAxMSBUZgowIC0yOCBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZApFVAowLjIgMC40IDAuOCBSRyAxLjUgdwo1NiA1MCBtIDU0MCA1MCBsIFMKZW5kc3RyZWFtCmVuZG9iago0NSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NSA4NDJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDMgMCBSID4+ID4+IC9Db250ZW50cyA0NCAwIFIgPj4KZW5kb2JqCjQ2IDAgb2JqCjw8IC9MZW5ndGggOTY4ID4+CnN0cmVhbQpCVAovRjEgMTYgVGYKNTYgNzkwIFRkCihDYXBpdHVsbyAzIEV4ZXJjaWNpb3MgLSBwYWdpbmEgZmlzaWNhIDIyKSBUagovRjEgMTEgVGYKMCAtMjggVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKKEEgZGVyaXZhZGEgbWVkZSBhIHRheGEgZGUgdmFyaWFjYW8gaW5zdGFudGFuZWEgZGEgZnVuY2FvLikgVGoKMCAtMTYgVGQKKFVtYSBzZXF1ZW5jaWEgbGltaXRhZGEgZSBtb25vdG9uYSBjb252ZXJnZS4pIFRqCjAgLTE2IFRkCihTZWphIGYgdW1hIGZ1bmNhbyBjb250aW51YSBubyBpbnRlcnZhbG8gZmVjaGFkbyBbYSwgYl0uKSBUagowIC0xNiBUZAooTyB0ZW9yZW1hIGdhcmFudGUgYSBleGlzdGVuY2lhIGRlIHVtIHBvbnRvIGMgdGFsIHF1ZSBmXChjXCkgPSAwLikgVGoKMCAtMTYgVGQKRVQKMC4yIDAuNCAwLjggUkcgMS41IHcKNTYgNTAgbSA1NDAgNTAgbCBTCmVuZHN0cmVhbQplbmRvYmoKNDcgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAzIDAgUiA+PiA+PiAvQ29udGVudHMgNDYgMCBSID4+CmVuZG9iago0OCAwIG9iago8PCAvTGVuZ3RoIDk2OCA+PgpzdHJlYW0KQlQKL0YxIDE2IFRmCjU2IDc5MCBUZAooQ2FwaXR1bG8gMyBFeGVyY2ljaW9zIC0gcGFnaW5hIGZpc2ljYSAyMykgVGoKL0YxIDExIFRmCjAgLTI4IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCkVUCjAuMiAwLjQgMC44IFJHIDEuNSB3CjU2IDUwIG0gNTQwIDUwIGwgUwplbmRzdHJlYW0KZW5kb2JqCjQ5IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDQ4IDAgUiA+PgplbmRvYmoKNTAgMCBvYmoKPDwgL0xlbmd0aCA5NjggPj4Kc3RyZWFtCkJUCi9GMSAxNiBUZgo1NiA3OTAgVGQKKENhcGl0dWxvIDMgRXhlcmNpY2lvcyAtIHBhZ2luYSBmaXNpY2EgMjQpIFRqCi9GMSAxMSBUZgowIC0yOCBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZAooU2VqYSBmIHVtYSBmdW5jYW8gY29udGludWEgbm8gaW50ZXJ2YWxvIGZlY2hhZG8gW2EsIGJdLikgVGoKMCAtMTYgVGQKKE8gdGVvcmVtYSBnYXJhbnRlIGEgZXhpc3RlbmNpYSBkZSB1bSBwb250byBjIHRhbCBxdWUgZlwoY1wpID0gMC4pIFRqCjAgLTE2IFRkCihBIGRlcml2YWRhIG1lZGUgYSB0YXhhIGRlIHZhcmlhY2FvIGluc3RhbnRhbmVhIGRhIGZ1bmNhby4pIFRqCjAgLTE2IFRkCihVbWEgc2VxdWVuY2lhIGxpbWl0YWRhIGUgbW9ub3RvbmEgY29udmVyZ2UuKSBUagowIC0xNiBUZApFVAowLjIgMC40IDAuOCBSRyAxLjUgdwo1NiA1MCBtIDU0MCA1MCBsIFMKZW5kc3RyZWFtCmVuZG9iago1MSAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDU5NSA4NDJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDMgMCBSID4+ID4+IC9Db250ZW50cyA1MCAwIFIgPj4KZW5kb2JqCjUyIDAgb2JqCjw8IC9UeXBlIC9PdXRsaW5lcyAvRmlyc3QgNTMgMCBSIC9MYXN0IDU2IDAgUiAvQ291bnQgNCA+PgplbmRvYmoKNTMgMCBvYmoKPDwgL1RpdGxlIChDYXBpdHVsbyAxIEZ1bmRhbWVudG9zKSAvUGFyZW50IDUyIDAgUiAvRGVzdCBbNyAwIFIgL1hZWiA1NiA4MDAgMF0gL05leHQgNTUgMCBSIC9GaXJzdCA1NCAwIFIgL0xhc3QgNTQgMCBSIC9Db3VudCAxID4+CmVuZG9iago1NCAwIG9iago8PCAvVGl0bGUgKDEuMSBMaW1pdGVzKSAvUGFyZW50IDUzIDAgUiAvRGVzdCBbOSAwIFIgL1hZWiA1NiA4MDAgMF0gPj4KZW5kb2JqCjU1IDAgb2JqCjw8IC9UaXRsZSAoQ2FwaXR1bG8gMiBEZXJpdmFkYXMpIC9QYXJlbnQgNTIgMCBSIC9EZXN0IFsyNyAwIFIgL1hZWiA1NiA4MDAgMF0gL1ByZXYgNTMgMCBSIC9OZXh0IDU2IDAgUiA+PgplbmRvYmoKNTYgMCBvYmoKPDwgL1RpdGxlIChDYXBpdHVsbyAzIEV4ZXJjaWNpb3MpIC9QYXJlbnQgNTIgMCBSIC9EZXN0IFs0NSAwIFIgL1hZWiA1NiA4MDAgMF0gL1ByZXYgNTUgMCBSID4+CmVuZG9iagp4cmVmCjAgNTcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAwODEgMDAwMDAgbiAKMDAwMDAwMDI5OCAwMDAwMCBuIAowMDAwMDAwMzk1IDAwMDAwIG4gCjAwMDAwMDE0MTMgMDAwMDAgbiAKMDAwMDAwMTUzOSAwMDAwMCBuIAowMDAwMDAyNTU3IDAwMDAwIG4gCjAwMDAwMDI2ODMgMDAwMDAgbiAKMDAwMDAwMzcwMSAwMDAwMCBuIAowMDAwMDAzODI3IDAwMDAwIG4gCjAwMDAwMDQ4NDYgMDAwMDAgbiAKMDAwMDAwNDk3NCAwMDAwMCBuIAowMDAwMDA1OTkzIDAwMDAwIG4gCjAwMDAwMDYxMjEgMDAwMDAgbiAKMDAwMDAwNzE0MCAwMDAwMCBuIAowMDAwMDA3MjY4IDAwMDAwIG4gCjAwMDAwMDgyODcgMDAwMDAgbiAKMDAwMDAwODQxNSAwMDAwMCBuIAowMDAwMDA5NDM0IDAwMDAwIG4gCjAwMDAwMDk1NjIgMDAwMDAgbiAKMDAwMDAxMDU4MSAwMDAwMCBuIAowMDAwMDEwNzA5IDAwMDAwIG4gCjAwMDAwMTE3MjkgMDAwMDAgbiAKMDAwMDAxMTg1NyAwMDAwMCBuIAowMDAwMDEyODc3IDAwMDAwIG4gCjAwMDAwMTMwMDUgMDAwMDAgbiAKMDAwMDAxNDAyMyAwMDAwMCBuIAowMDAwMDE0MTUxIDAwMDAwIG4gCjAwMDAwMTUxNjkgMDAwMDAgbiAKMDAwMDAxNTI5NyAwMDAwMCBuIAowMDAwMDE2MzE1IDAwMDAwIG4gCjAwMDAwMTY0NDMgMDAwMDAgbiAKMDAwMDAxNzQ2MSAwMDAwMCBuIAowMDAwMDE3NTg5IDAwMDAwIG4gCjAwMDAwMTg2MDcgMDAwMDAgbiAKMDAwMDAxODczNSAwMDAwMCBuIAowMDAwMDE5NzUzIDAwMDAwIG4gCjAwMDAwMTk4ODEgMDAwMDAgbiAKMDAwMDAyMDg5OSAwMDAwMCBuIAowMDAwMDIxMDI3IDAwMDAwIG4gCjAwMDAwMjIwNDUgMDAwMDAgbiAKMDAwMDAyMjE3MyAwMDAwMCBuIAowMDAwMDIzMTkxIDAwMDAwIG4gCjAwMDAwMjMzMTkgMDAwMDAgbiAKMDAwMDAyNDMzOCAwMDAwMCBuIAowMDAwMDI0NDY2IDAwMDAwIG4gCjAwMDAwMjU0ODUgMDAwMDAgbiAKMDAwMDAyNTYxMyAwMDAwMCBuIAowMDAwMDI2NjMyIDAwMDAwIG4gCjAwMDAwMjY3NjAgMDAwMDAgbiAKMDAwMDAyNzc3OSAwMDAwMCBuIAowMDAwMDI3OTA3IDAwMDAwIG4gCjAwMDAwMjc5ODEgMDAwMDAgbiAKMDAwMDAyODEyNyAwMDAwMCBuIAowMDAwMDI4MjEzIDAwMDAwIG4gCjAwMDAwMjgzMzUgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA1NyAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKMjg0NDUKJSVFT0YK"
+    }
+  }
+}

@@ -1,25 +1,14 @@
-Mesa de Estudos.app/
-# Conversa aposentada na #50: instalações antigas ainda têm esses restos no disco,
-# e eles continuam ignorados para não aparecerem como arquivo novo no git.
-Conversa.app/
-desk/node_modules/
-desk/out/
-desk/.runtime/
-desk/.pi-local/
-desk/.update-manifest.json
-chat/node_modules/
-chat/.runtime/
-chat/.test-runtime-*/
-desk/.commandcode/
-/.commandcode/
-desk/.design-test-*/
-desk/.help-shot-*/
-desk/.installed-test-*/
-desk/.test-runtime-*/
-desk/*.png
-docs/archive/
-visual-check/windows
 .DS_Store
 .grok/
+/.commandcode/
+docs/archive/
 # Saída do build do site (site/build.mjs).
 site/dist/
+# Restos da versão antiga (Electron) em clones que já existiam.
+/desk/
+/chat/
+/visual-check/
+# Fotos e medições que os scripts geram.
+/app/capturas*/
+/app/provas-*/
+/app/pdf-escala-medicao/

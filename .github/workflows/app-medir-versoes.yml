@@ -1,0 +1,93 @@
+# Memória e tamanho da 1.5.3 publicada contra a 2.0.0 dos instaladores do CI, no
+# Windows e no Linux: os números das Novidades de cada sistema saem daqui
+# (`app/scripts/medicao/versoes.mjs`). Só material inventado.
+name: app-medir-versoes
+
+on:
+  workflow_dispatch:
+    inputs:
+      execucao:
+        description: Execução do app-instaladores com a 2.0.0
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  EXECUCAO: ${{ inputs.execucao }}
+  ANTIGA: https://github.com/FariaDev/summa/releases/download/v1.5.3
+
+jobs:
+  medir:
+    name: medir (${{ matrix.rotulo }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, rotulo: windows, rodadas: 7, espera: 30, ambiente: ''}
+          # Parada por mais tempo: o Windows vai tirando da memória o que o app não usa.
+          - {os: windows-latest, rotulo: windows-parado, rodadas: 3, espera: 120, ambiente: ''}
+          - {os: ubuntu-24.04, rotulo: linux, rodadas: 7, espera: 30, ambiente: ''}
+          # O runner não tem placa de vídeo e a 2.0.0 desliga o compositor sozinha:
+          # aqui ele fica ligado, como em quem tem placa.
+          - {os: ubuntu-24.04, rotulo: linux-compositor, rodadas: 7, espera: 30, ambiente: 'WEBKIT_DISABLE_COMPOSITING_MODE=0'}
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: summa-nativo-tauri-${{ runner.os == 'Windows' && 'windows' || 'linux' }}
+          run-id: ${{ env.EXECUCAO }}
+          github-token: ${{ github.token }}
+          path: app/nova
+      - name: Dependências da janela
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfuse2t64 xvfb openbox imagemagick libegl1 libgl1 libgles2 fonts-dejavu-core libgtk-3-0t64 libnss3 libasound2t64
+      - run: npm ci --no-audit --no-fund
+      - name: PDF de mil páginas
+        run: python3 -I ./comum/gerar_pdf.py mil.pdf 1000 || python -I ./comum/gerar_pdf.py mil.pdf 1000
+      - name: Medir no Linux
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL -o antiga.AppImage "$ANTIGA/Summa-1.5.3-x86_64.AppImage"
+          nova="$(find nova -name '*.AppImage')"
+          chmod +x antiga.AppImage "$nova"
+          stat -c 'TAMANHO %s %n' antiga.AppImage "$nova"
+          ls -l /dev/dri || echo 'sem placa de vídeo'
+          Xvfb :99 -screen 0 1440x900x24 & export DISPLAY=:99
+          sleep 2; openbox &
+          node scripts/medicao/versoes.mjs --antes antiga.AppImage --agora "$nova" --pdf mil.pdf --rodadas ${{ matrix.rodadas }} --espera ${{ matrix.espera }} --env '${{ matrix.ambiente }}' --foto fotos
+      - name: Instalar as duas no Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          curl.exe -fsSL -o antiga.exe "$env:ANTIGA/Summa-Setup-1.5.3.exe"
+          $nova = (Get-ChildItem nova -Recurse -Filter *.exe | Select-Object -First 1).FullName
+          foreach ($i in @((Resolve-Path antiga.exe).Path, $nova)) {
+            "TAMANHO $((Get-Item $i).Length) $i"
+            Start-Process $i -ArgumentList '/S' -Wait
+          }
+          foreach ($p in @("$env:LOCALAPPDATA\Programs\Summa", "$env:LOCALAPPDATA\Summa")) {
+            "NO DISCO $((Get-ChildItem $p -Recurse -Force -File | Measure-Object Length -Sum).Sum) $p"
+            Get-ChildItem $p -Filter *.exe | ForEach-Object { "  $($_.Name) $($_.Length)" }
+          }
+          Get-CimInstance Win32_VideoController | ForEach-Object { "VIDEO $($_.Name)" }
+      - name: Medir no Windows
+        if: runner.os == 'Windows'
+        run: |
+          nova="$(find "$(cygpath "$LOCALAPPDATA")/Summa" -maxdepth 1 -name '*.exe' ! -iname 'uninstall*' | head -1)"
+          node scripts/medicao/versoes.mjs --antes "$LOCALAPPDATA/Programs/Summa/electron.exe" --agora "$(cygpath -w "$nova")" --pdf mil.pdf --rodadas ${{ matrix.rodadas }} --espera ${{ matrix.espera }} --foto fotos ${{ matrix.rotulo == 'windows' && '--minimizada' || '' }}
+      - name: Fotos da rodada de aquecimento
+        if: always()
+        run: for f in fotos/*.jpg; do echo "FOTO $(basename "$f") $(base64 < "$f" | tr -d '\r\n')"; done

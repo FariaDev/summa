@@ -1,0 +1,197 @@
+[package]
+name = "summa-nativo-tauri"
+version = "2.0.0"
+description = "Protótipo Tauri 2 da fatia da Summa (fase 0 de summa-nativo)"
+authors = ["Experimentos"]
+edition = "2021"
+
+[lib]
+name = "summa_nativo_tauri_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[features]
+atualizador = ["dep:tauri-plugin-updater"]
+# Build de teste do updater: inclui os grupos de prova que o harness lê por
+# env (ATUALIZADOR/ATUALIZAR_INSTALAR/DEBUG/CASCA/TEMA). Produção segue com
+# `--features atualizador` (ou sem feature nos instaladores).
+atualizador-teste = ["atualizador", "prova-boot", "prova-sondas"]
+
+# Leafs estreitas. Nenhuma entra em default.
+prova-zen = []
+prova-relogio = []
+prova-phone = []
+
+# Grupos da costura de prova.
+# `prova-dialogos` também é a costura headless do diálogo nativo de
+# confirmação da restauração (S2-F): só com esta feature
+# `confirmacao_nativa` lê a resposta de prova
+# `SUMMA_NATIVO_CASCA_CONFIRMAR`; o build normal/release não lê a env nem
+# embute o nome da variável (devolve `None`). Desligada por padrão.
+prova-dialogos = []
+prova-motores = ["prova-zen"]
+prova-sondas = ["prova-relogio"]
+prova-boot = []
+prova-dispositivo = ["prova-phone"]
+
+# Canal de medição de desempenho (`medicao.rs`), com o isolamento e o tutor
+# de mentira das outras costuras. Nunca vai no build entregue.
+prova-medicao = ["prova-harness"]
+
+# Meta-feature operacional dos harnesses ponta-a-ponta.
+prova-harness = [
+  "prova-dialogos",
+  "prova-motores",
+  "prova-sondas",
+  "prova-boot",
+  "prova-dispositivo",
+]
+
+[dependencies]
+flate2 = "1"
+# Foto do celular (B.11 phone, DECISÃO D23): token/nonce aleatórios e a
+# enumeração das interfaces de rede. `getrandom` 0.3 e `base64` 0.23 já
+# estavam no grafo via Tauri/wry (só viram dependências diretas); a única
+# crate nova é `if-addrs`, minúscula, porque o std não lista interfaces.
+getrandom = { version = "0.3", features = ["std"] }
+base64 = { version = "0.23", features = ["std"] }
+if-addrs = "0.14"
+# Caminho canônico sem o prefixo `\\?\` do Windows; já no grafo via Tauri.
+dunce = "1"
+# PNG/ICO dos ícones integrais (decodificação já no grafo via tauri-utils).
+ico = "0.6"
+tauri = { version = "2", features = [] }
+# Trava async da janela única de impressão; tokio já está no grafo via Tauri.
+tokio = { version = "1", features = ["sync"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+# Normalização NFC da identidade das matérias ocultas (`desk/courses.cjs:21-23`,
+# `identityOf`/`hiddenPath`): a regra da 1.5.3 normaliza NFC em darwin/win32.
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
+tauri-plugin-updater = { version = "2", optional = true }
+tauri-plugin-dialog = "2.9.0"
+# Trava de instância única (`requestSingleInstanceLock` da 1.5.3).
+tauri-plugin-single-instance = "2"
+# Atalho global do Conferir no Windows (P0-1): RegisterHotKey do sistema,
+# o equivalente do Carbon do macOS; o registro é só do Rust, sem comando JS.
+tauri-plugin-global-shortcut = "2"
+# Notificação fora do macOS (B.11 fatia 4, B9#5): no Mac a entrega segue pelo
+# UNUserNotificationCenter de `notificacao.rs`; no Linux e no Windows, pelo
+# `notify-rust` direto. Do plugin só resta o registro em `lib.rs`.
+tauri-plugin-notification = "2"
+# arXiv (B.11 fatia 3): download do PDF e título do paper em Rust, como o
+# host Electron fazia em Node. Mesmo grafo do updater (rustls sem provedor
+# embutido; o provedor ring é instalado pelo comando, igual ao updater.rs).
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "charset"] }
+rustls = { version = "0.23", features = ["ring"] }
+# Obtenção do pacote do GeoGebra (GGB-04): SHA-256 do zip fixado e leitor
+# de zip da extração sem bsdtar. Mesmos crates e versões do grafo já
+# travado (rustls/updater), nenhuma versão nova.
+sha2 = "0.11"
+# O pacote npm do OpenCode (`opencode_instalar.rs`); versão do updater.
+tar = { version = "0.4", default-features = false }
+# Sem as features padrão (bzip2/zstd/xz fora do cache e do grafo): só o
+# deflate de que o Math Apps Bundle precisa, como o updater pede.
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+
+# Conferir (B.5): ScreenCaptureKit/WindowServer pelo objc2 já transitivo
+# do wry/tao (mesmas versões do Cargo.lock, sem crate nova de captura).
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+block2 = "0.6"
+objc2-core-foundation = "0.3"
+# Notificação do SO (B.9): UNUserNotificationCenter; já no grafo via wry.
+objc2-foundation = "0.3"
+objc2-user-notifications = "0.3"
+# Impressão nativa do executor (B.11 fatia 11, nº 6): WKWebView escondida +
+# takeSnapshot p/ PNG da figura/prévia; já no grafo via wry.
+objc2-web-kit = { version = "0.3", features = ["WKPDFConfiguration", "block2", "WKWebView", "WKNavigation"] }
+objc2-app-kit = "0.3"
+# Confirmação nativa (casca_confirmar, DECISÃO nº 35): o
+# `tauri-plugin-dialog 2.9.0` remapeia `rfd::MessageDialogResult::Cancel`
+# (Esc/fechar) para `Custom(2º botão)` — com a ordem fiel [cancelar,
+# confirmar] isso é `Custom(confirmar)` — e Esc/fechar confirmava o
+# destrutivo. Falamos com o `rfd` 0.18 direto (já no grafo via o plugin,
+# mesma versão do Cargo.lock, sem crate nova): no macOS o
+# `AsyncMessageDialog` (UserAlert) devolve `Custom(rótulo)` no clique e
+# `Cancel` em Esc/fechar.
+rfd = { version = "0.18", default-features = false }
+
+# Vista do GeoGebra sem permissão (GGB-03): o snapshot da própria webview
+# fora do macOS — CapturePreview do WebView2 (Windows) e snapshot do
+# WebKitGTK (Linux); os dois já no grafo via wry/tauri (mesmas versões).
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3.6", default-features = false, features = ["windows-native"] }
+webview2-com = "0.39"
+# Toast com o AUMID do atalho do Iniciar: o plugin manda o `identifier`. Já no
+# grafo pelo `tauri-plugin-notification`, mesma versão do Cargo.lock.
+notify-rust = "4.19.0"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_Storage_Xps",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_JobObjects",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Variant",
+    "Win32_System_Console",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+# Confirmação nativa (DECISÃO nº 35): rfd 0.18 direto (já no grafo via
+# `tauri-plugin-dialog`, mesma versão do Cargo.lock, sem crate nova). O
+# `common-controls-v6` mantém o TaskDialogIndirect com os rótulos
+# custom, como o plugin o liga; nele `IDCANCEL` (Esc/fechar) é `Cancel`.
+rfd = { version = "0.18", default-features = false, features = ["common-controls-v6"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Notificação direta só no Linux (fatia notificacao-linux-appname):
+# `notify-rust` já está no grafo via `tauri-plugin-notification`; declarado
+# direto para mandar `appname("Summa")` (a fiel: `desk/main.cjs:72`) sem
+# passar pelo plugin, que não expõe `appname`. Mesma versão do Cargo.lock
+# (4.19.0), sem bump.
+notify-rust = "4.19.0"
+dbus-secret-service = { version = "4.1", features = ["crypto-rust", "vendored"] }
+# Suspend/resume pelo org.freedesktop.login1.PrepareForSleep e ociosidade por
+# D-Bus (Mutter IdleMonitor/Freedesktop ScreenSaver): `dbus` 0.9.12 já está
+# no grafo via dbus-secret-service (mesma versão do Cargo.lock, sem bump).
+dbus = "0.9.12"
+webkit2gtk = { version = "3", features = ["v2_38"] }
+gtk = "0.19"
+# Copiar sem depender do foco nem do clique que o GTK 3 lembra (`area_transferencia.rs`).
+arboard = { version = "3.7", features = ["wayland-data-control"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+tempfile = "3"
+# `Surface::write_to_png` do snapshot do WebKitGTK (vista.rs) vive atrás
+# da feature `png` do cairo-rs já transitivo do webkit2gtk (mesma versão
+# do lock; sem crate nova — CI Linux 49047668851 E0599 sem a feature).
+cairo-rs = { version = "0.22", features = ["png"] }
+# Só os tipos de resposta da confirmação nativa (DECISÃO nº 35): no Linux o
+# diálogo é o `gtk::MessageDialog` na thread principal (`confirmacao_nativa.rs`).
+# A feature acompanha o `tauri-plugin-dialog`, que abre os seletores de arquivo.
+rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
+
+# Testes em todas as plataformas (geometria.rs do PR #7 usa
+# `tempfile::tempdir()`; no Linux o crate também é dependência
+# de produção, na seção por SO acima).
+[dev-dependencies]
+tauri = { version = "2", features = ["test"] }
+tempfile = "3"
+
+# O `panic` segue em unwind: as travas soltas no `Drop` contam com ele.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true

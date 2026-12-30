@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- CSP frouxa só do protótipo: o applet do GeoGebra (iframe) e o wasm do
+       pdf.js precisam dela; a Summa de verdade usa o CSP fechado do
+       index.html dela. Não portar assim. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval' blob: data:; worker-src * blob:; frame-src * blob:; img-src * data: blob:; connect-src * blob: data: ipc:">
+  <title>Summa Nativo (Tauri) — protótipo</title>
+  <link rel="stylesheet" href="/src/estilo.css">
+</head>
+<body>
+  <header id="barra">
+    <strong>Summa Nativo — Tauri 2</strong>
+    <span id="barra-tema" class="barra-tema"></span>
+    <span id="barra-estado" class="barra-estado" role="status">abrindo…</span>
+  </header>
+  <main id="corpo">
+    <section id="leitor" aria-label="Leitor de PDF">
+      <div id="leitor-barra">
+        <label>
+          Página impressa
+          <input id="impressa-input" type="text" inputmode="numeric" size="6" placeholder="700" aria-label="Número impresso da página">
+        </label>
+        <button id="impressa-ir" type="button">Ir</button>
+        <span id="pagina-atual" aria-live="polite"></span>
+        <span class="separador"></span>
+        <label>
+          Buscar
+          <input id="busca-input" type="search" size="14" placeholder="quaterniao" aria-label="Buscar neste PDF">
+        </label>
+        <button id="busca-ir" type="button">Buscar</button>
+        <span id="busca-contador" aria-live="polite"></span>
+        <button id="busca-proximo" type="button">Próximo</button>
+        <button id="busca-anterior" type="button">Anterior</button>
+      </div>
+      <div id="leitor-viewport" tabindex="0" aria-label="Páginas do PDF">
+        <div id="leitor-documento"></div>
+      </div>
+    </section>
+    <aside id="lateral">
+      <div id="abas" role="tablist" aria-label="Painéis laterais">
+        <button id="aba-chat" type="button" role="tab" aria-selected="true">Chat</button>
+        <button id="aba-geogebra" type="button" role="tab" aria-selected="false">GeoGebra</button>
+      </div>
+      <section id="painel-chat" role="tabpanel" aria-labelledby="aba-chat">
+        <div id="chat-mensagens">
+          <article id="chat-bolha" class="chat-bolha" aria-live="polite" aria-label="Resposta do tutor em streaming"></article>
+        </div>
+        <p id="chat-legenda" class="chat-legenda">Streaming fixo: pedaços de ~20 caracteres a cada 30 ms, pelo mesmo pipeline markdown + KaTeX da Summa.</p>
+      </section>
+      <section id="painel-geogebra" role="tabpanel" aria-labelledby="aba-geogebra" hidden>
+        <!-- Mesmo ggb.html da Summa (online) acrescido da ponte B.4: o applet
+             é um iframe em vez da WebContentsView nativa. Ver README. -->
+        <iframe id="ggb-quadro" title="GeoGebra" data-src="./ggb.html"></iframe>
+      </section>
+    </aside>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

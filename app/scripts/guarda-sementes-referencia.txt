@@ -1,0 +1,117 @@
+# Referência do teto da allowlist (Duet 17/12 02:25, condição a).
+# Uma chave `caminho::simbolo` por linha; esta lista só pode ENCOLHER.
+# Remover linha da allowlist não exige editar aqui; acrescentar entrada
+# nova exige editar explicitamente este arquivo e falha se a referência
+# ganhar linha em relação a origin/main (quando o ref e o
+# arquivo existem nele; no checkout raso do CI a comparação é pulada).
+casca-real/apoio-shim.mjs::gravarLojaSessoes
+casca-real/cartao-atividades-shim.mjs::gravarAtividades
+casca-real/config-shim.mjs::sementeConfig
+casca-real/estudo-shim.mjs::gravarAgendaStore
+casca-real/estudo-shim.mjs::gravarReviewStore
+casca-real/estudo-shim.mjs::gravarStoreStats
+casca-real/estudo-shim.mjs::persistirNotas
+casca-real/shim-boot.mjs::backupPreguicoso
+casca-real/shim-boot.mjs::definirSelecaoTutor
+casca-real/shim-boot.mjs::gravarLojaTutorRetomada
+scripts/capturar-153-atualizador-local.mjs::semearRuntime
+scripts/capturar-153-b11attach.mjs::semear
+scripts/capturar-153-b11d2d3.mjs::semearRuntime
+scripts/capturar-153-b11editor.mjs::semearRuntime
+scripts/capturar-153-b11f10.mjs::semearRuntime
+scripts/capturar-153-b11f12.mjs::semearRuntime
+scripts/capturar-153-b11f14.mjs::semearRuntime
+scripts/capturar-153-b11f15.mjs::sementeLeitor
+scripts/capturar-153-b11f16.mjs::semearRuntime
+scripts/capturar-153-b11f19.mjs::semearRuntime
+scripts/capturar-153-b11f3.mjs::semearRuntime
+scripts/capturar-153-b11f5.mjs::semearRuntime
+scripts/capturar-153-b11f6.mjs::preparar
+scripts/capturar-153-b11f8.mjs::semearRuntime
+scripts/capturar-153-b11follow.mjs::semearRuntime
+scripts/capturar-153-b11follow.mjs::sementeServidor
+scripts/capturar-153-b11pend.mjs::semear
+scripts/capturar-153-b11r2.mjs::semearRuntime
+scripts/capturar-153-b11r5.mjs::semearRuntime
+scripts/capturar-153-b11r5menu.mjs::semearRuntime
+scripts/capturar-153-b11sel.mjs::semearRuntime
+scripts/capturar-153-b3.mjs::semearRuntime
+scripts/capturar-153-b4.mjs::semearRuntime
+scripts/capturar-153-b5.mjs::semearRuntime
+scripts/capturar-153-b6.mjs::semearRuntime
+scripts/capturar-153-b7.mjs::planoSemeado
+scripts/capturar-153-b7.mjs::semearRuntime
+scripts/capturar-153-b9.mjs::deskSeed
+scripts/capturar-153-caderno-anotacoes.mjs::planoSemeado
+scripts/capturar-153-caderno-anotacoes.mjs::semearRuntime
+scripts/capturar-153-cdp.mjs::semearRuntime
+scripts/capturar-153-exportwhere.mjs::semear
+scripts/capturar-153-fatia-janela.mjs::semearRuntime
+scripts/capturar-153-fullscreen.mjs::planoSemeado
+scripts/capturar-153-fullscreen.mjs::semearRuntime
+scripts/capturar-153-g4.mjs::semearRuntime
+scripts/capturar-153-opencode-estrutural.mjs::semearRuntime
+scripts/capturar-153-opencode-popover-rolagem.mjs::semearRuntime
+scripts/capturar-153-openimage.mjs::semear
+scripts/capturar-153-phone-sonda-fonte.mjs::semear
+scripts/capturar-153-phonepar.mjs::semear
+scripts/capturar-153-r3par.mjs::semear
+scripts/capturar-153-tutormesa.mjs::semearRuntime
+scripts/capturar-153-tutorreal.mjs::semearRuntime
+scripts/capturar-fiel-153-opencode-rotulos.mjs::semearRuntime
+scripts/isolamento-captura.mjs::ARQUIVOS_DA_SEMENTE
+scripts/isolamento-captura.mjs::conferirSementeSintetica
+scripts/medir-acessibilidade-mac.mjs::semearRuntime
+scripts/prova-instalador-windows.mjs::semearRuntimeIsolado
+scripts/prova-isolamento-webview.mjs::semearCasca
+scripts/provar-atualizador-local.mjs::(nível do módulo)
+scripts/provar-fiel-opencode-catalogo.mjs::semearRuntime
+scripts/provar-fiel-opencode-real-copia.mjs::semearRuntime
+scripts/provar-fiel-xournal-e2e.mjs::semearRuntime
+scripts/provar-fix-livros-progresso.mjs::semearConfigSintetica
+scripts/provar-mediabox-n37.mjs::semearPorte
+scripts/provar-opencode-real-copia.mjs::(nível do módulo)
+scripts/provar-pdf-escala.mjs::semearRuntime
+scripts/provar-tauri-anotacao-remover.mjs::semeadaNoDisco
+scripts/provar-tauri-anotacao-remover.mjs::semearRuntime
+scripts/provar-tauri-b11-ambitus-gui.mjs::semear
+scripts/provar-tauri-b11.mjs::(nível do módulo)
+scripts/provar-tauri-b11.mjs::resetarSemente
+scripts/provar-tauri-b11attach.mjs::semear
+scripts/provar-tauri-b11d23phone.mjs::semear
+scripts/provar-tauri-b11editor.mjs::semearRuntime
+scripts/provar-tauri-b11f10.mjs::(nível do módulo)
+scripts/provar-tauri-b11f12.mjs::(nível do módulo)
+scripts/provar-tauri-b11f4.mjs::(nível do módulo)
+scripts/provar-tauri-b11f5.mjs::(nível do módulo)
+scripts/provar-tauri-b11f8.mjs::estadoSemente
+scripts/provar-tauri-b11follow.mjs::(nível do módulo)
+scripts/provar-tauri-b11pend.mjs::(nível do módulo)
+scripts/provar-tauri-b11porte.mjs::(nível do módulo)
+scripts/provar-tauri-b11porte.mjs::conferirSementeSintetica
+scripts/provar-tauri-b11r2.mjs::(nível do módulo)
+scripts/provar-tauri-b11r5menu.mjs::semearRuntime
+scripts/provar-tauri-b11sel.mjs::semearRuntime
+scripts/provar-tauri-b6.mjs::(nível do módulo)
+scripts/provar-tauri-b7.mjs::semearConfigB7
+scripts/provar-tauri-b8.mjs::(nível do módulo)
+scripts/provar-tauri-b8.mjs::resetarSemente
+scripts/provar-tauri-caderno-anotacoes.mjs::semearPorte
+scripts/provar-tauri-exportwhere.mjs::semear
+scripts/provar-tauri-g4.mjs::semear
+scripts/provar-tauri-nota-markdown.mjs::semearRuntime
+scripts/provar-tauri-opencode-catalogo.mjs::(nível do módulo)
+scripts/provar-tauri-opencode-estrutural.mjs::lojaSemeada
+scripts/provar-tauri-opencode-estrutural.mjs::semear
+scripts/provar-tauri-opencode-popover-rolagem.mjs::semear
+scripts/provar-tauri-openimage.mjs::semear
+scripts/provar-tauri-phone-sonda-fonte.mjs::semear
+scripts/provar-tauri-phonepar.mjs::semear
+scripts/provar-tauri-r3par.mjs::semear
+scripts/provar-tauri-tutormesa.mjs::(nível do módulo)
+scripts/provar-tauri-tutorreal.mjs::(nível do módulo)
+scripts/provar-tauri-xournal-e2e.mjs::(nível do módulo)
+scripts/retrato-dados-reais.mjs::semearSentinelasSinteticas
+src-tauri/src/estudo.rs::quarentena_preserva_corrompido_com_carimbo_fiel
+src-tauri/src/estudo.rs::quarentena_renomeia_diretorio_no_lugar_da_loja
+src-tauri/src/migracao_testes.rs::semear

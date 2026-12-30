@@ -1,0 +1,19 @@
+# Checkout Windows preserva LF, como no repo fiel: sem isto, o checkout
+# com autocrlf converte a cópia fiel, o casca.html e as fontes Bend para
+# CRLF (o verificador de fidelidade hasheia os bytes crus).
+casca-real/src/** text=auto eol=lf
+casca-real/*.mjs text=auto eol=lf
+casca.html text=auto eol=lf
+scripts/provas-bend/** text=auto eol=lf
+# O teste compara byte a byte o metadado gerado com o versionado; sem LF fixo o
+# checkout Windows traz CRLF e o teste falha (CI 50069553260).
+fixtures-capturas/*.json text=auto eol=lf
+# A fixture da fiel 1.5.3 é cópia byte a byte conferida por md5; sem LF fixo o
+# checkout Windows traz CRLF e o md5 muda (CI 50168847196).
+testes-fakes/fiel-1.5.3/** text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.icns binary
+*.woff2 binary
+*.pdf binary

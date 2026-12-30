@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fragmento WiX do instalador MSI (bundle.windows.wix.fragmentPaths):
+     depois de instalar os arquivos, troca o AppUserModelID dos atalhos
+     (o bundle identifier, via ShortcutProperty do template) pelo
+     WINDOWS_APP_ID da fiel 1.5.3, rodando o script que viaja como
+     recurso do bundle (resources\ na pasta instalada) com a saída no
+     log definir-aumid.log. Return=ignore: falha aqui nunca derruba a
+     instalação; na desinstalação o script já saiu e nada roda. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <CustomAction Id="DefinirAumidAtalhoSumma"
+                  Directory="INSTALLDIR"
+                  ExeCommand="cmd.exe /c powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;[INSTALLDIR]resources\definir-aumid-atalho.ps1&quot; &gt;&gt; &quot;[INSTALLDIR]definir-aumid.log&quot; 2&gt;&amp;1"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="DefinirAumidAtalhoSumma" After="CreateShortcuts" />
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>

@@ -1,0 +1,66 @@
+/* Um menu só no app inteiro: a mesma borda, o mesmo fundo, a mesma sombra e a mesma
+   linha, venha ele do PDF, das abas, do tutor, de um ⋯ ou de um seletor. Este
+   arquivo é o último, para valer sobre o desenho antigo de cada um; o lugar e a
+   largura continuam com quem abre. */
+:is(.chat-pop,.attach-pop,.material-pop,.row-menu,#conversations-pop,#context-dock){
+ padding:6px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised);box-shadow:var(--shadow-pop);
+}
+:is(.chat-pop,.attach-pop,.row-menu)>button,#tabs :is(#tabs-add-pop,#tabs-more-pop) button:not(.tab-close){font-size:var(--fs-lg);font-weight:400;transition:background var(--t-fast) var(--ease-out)}
+
+/* O ⋯ de uma linha e a lista de um seletor (`study/row-menu.mjs`, `select-menu.mjs`). */
+.row-menu{opacity:0;transform:var(--motion-from,none);transition:opacity var(--t-fast) var(--ease-out),transform var(--t-fast) var(--ease-out),display var(--t-fast) allow-discrete,overlay var(--t-fast) allow-discrete}
+.row-menu:is(:popover-open,:not([popover])){opacity:1;transform:none;transition-duration:var(--t-base)}
+@starting-style{.row-menu:popover-open{opacity:0;transform:var(--motion-from,none)}}
+.row-menu.select-menu{max-width:min(420px,calc(100vw - 16px));scrollbar-width:thin}
+.row-menu .menu-group{margin:0;padding:8px 10px 4px;font-size:var(--fs-sm);color:var(--muted)}
+.row-menu button:disabled{opacity:max(.5,var(--dim-min,0));background:none}
+.row-menu button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-menu .icon{flex:none}
+
+/* O seletor fechado, igual em todo lugar. */
+select:not([multiple],[size],[hidden],.pdf-select){
+ appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:36px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23808080' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-position:right 14px center;background-size:12px 12px;background-repeat:no-repeat;
+}
+select[aria-expanded=true]{background-color:var(--selected)}
+
+/* ---------- o botão e o menu dele, uma peça só (`menu-join.mjs`) ----------
+   Aberto, o botão passa à cor do menu e os dois dividem um contorno: o menu abre a
+   borda na largura do botão, e do lado em que ele segue além do botão a ligação é
+   uma curva. O `#_` nunca existe: só dá ao seletor o peso para vencer o desenho de
+   cada botão e de cada menu, sem `!important`. */
+:is([data-joined],#_#_#_)[aria-expanded]{transition:background var(--t-fast) var(--ease-out),color var(--t-fast) var(--ease-out),box-shadow var(--t-fast) var(--ease-out),border-radius var(--t-fast) var(--ease-out)}
+:is([data-joined],#_#_#_)[aria-expanded=true]{z-index:13;background-color:var(--raised);color:var(--fg)}
+:is([data-joined=down],#_#_#_)[aria-expanded=true]{border-radius:var(--r-sm) var(--r-sm) 0 0;box-shadow:var(--edge-open-down)}
+:is([data-joined=up],#_#_#_)[aria-expanded=true]{border-radius:0 0 var(--r-sm) var(--r-sm);box-shadow:var(--edge-open-up)}
+/* As duas curvas do encontro, com 8px (o `FOOT` do módulo) mais a borda. Só existem
+   com o menu aberto: apagando aos poucos, o WebKit as deixava na tela depois de fechar. */
+:is([data-joined],#_#_#_)[aria-expanded=true]::before,
+:is([data-joined],#_#_#_)[aria-expanded=true]::after{
+ content:"";position:absolute;width:9px;height:9px;margin:0;border:0;border-radius:0;pointer-events:none;
+}
+:is([data-joined],#_#_#_)[aria-expanded=true]::before{right:calc(100% + var(--join-b,0px));left:auto;--foot-x:0}
+:is([data-joined],#_#_#_)[aria-expanded=true]::after{left:calc(100% + var(--join-b,0px));right:auto;--foot-x:100%}
+:is([data-joined=down],#_#_#_)[aria-expanded=true]::before,
+:is([data-joined=down],#_#_#_)[aria-expanded=true]::after{top:auto;bottom:calc(-1px - var(--join-b,0px));background:radial-gradient(circle at var(--foot-x) 0,transparent 7.5px,var(--border) 8px 8.5px,var(--raised) 9px)}
+:is([data-joined=up],#_#_#_)[aria-expanded=true]::before,
+:is([data-joined=up],#_#_#_)[aria-expanded=true]::after{bottom:auto;top:calc(-1px - var(--join-b,0px));background:radial-gradient(circle at var(--foot-x) 100%,transparent 7.5px,var(--border) 8px 8.5px,var(--raised) 9px)}
+:is([data-joined],#_#_#_)[aria-expanded=true][data-flush-left]::before,
+:is([data-joined],#_#_#_)[aria-expanded=true][data-flush-right]::after{content:none}
+
+/* A borda do menu vira fundo, para poder abrir na largura do botão; a sombra
+   não passa por cima dele. */
+:is([data-joined],#_#_#_):is(.chat-pop,.attach-pop,.row-menu,.livros-pop,#conversations-pop){
+ --join-y:0%;border-color:transparent;clip-path:polygon(-40px -40px,var(--join-x) -40px,var(--join-x) 0,calc(var(--join-x) + var(--join-w)) 0,calc(var(--join-x) + var(--join-w)) -40px,calc(100% + 40px) -40px,calc(100% + 40px) calc(100% + 48px),-40px calc(100% + 48px));
+ background:
+  linear-gradient(var(--raised),var(--raised)) var(--join-x) var(--join-y)/var(--join-w) 1px no-repeat border-box,
+  linear-gradient(var(--raised),var(--raised)) padding-box,
+  linear-gradient(var(--border),var(--border)) border-box;
+}
+:is([data-joined=up],#_#_#_):is(.chat-pop,.attach-pop,.row-menu,.livros-pop,#conversations-pop){--join-y:100%;box-shadow:var(--shadow-pop-up);clip-path:polygon(-40px -40px,calc(100% + 40px) -40px,calc(100% + 40px) calc(100% + 48px),calc(var(--join-x) + var(--join-w)) calc(100% + 48px),calc(var(--join-x) + var(--join-w)) 100%,var(--join-x) 100%,var(--join-x) calc(100% + 48px),-40px calc(100% + 48px))}
+:is([data-joined=down],#_#_#_)[data-flush-left]:not([aria-expanded]){border-top-left-radius:0}
+:is([data-joined=down],#_#_#_)[data-flush-right]:not([aria-expanded]){border-top-right-radius:0}
+:is([data-joined=up],#_#_#_)[data-flush-left]:not([aria-expanded]){border-bottom-left-radius:0}
+:is([data-joined=up],#_#_#_)[data-flush-right]:not([aria-expanded]){border-bottom-right-radius:0}
+@media (forced-colors:active){:is([data-joined],#_#_#_):is(.chat-pop,.attach-pop,.row-menu,.livros-pop,#conversations-pop){border-color:CanvasText;clip-path:none}}

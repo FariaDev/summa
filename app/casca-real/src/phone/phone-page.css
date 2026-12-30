@@ -1,0 +1,164 @@
+/* A página que o celular abre pelo QR code (#36). Mock P1 de docs/design/marca/celular.html, com o
+   símbolo do redesenho e "Summa" em STIX no topo. Não é carregada pela Mesa: `phone-cast.cjs` a junta ao trio.css e o
+   host serve tudo inline, com nonce. As cores de base e o acento vêm do
+   `:root` de `phone-look.cjs`; daqui saem a camada, o forte e a marca. */
+
+*{box-sizing:border-box}
+/* A página não carrega o style.css: os dois raios e a camada nascem aqui, com
+   14px nos blocos. As cores da marca vêm do phone-look. */
+:root{--r-sm:14px;--r-round:50%;--layer:color-mix(in srgb,var(--line) 40%,var(--bg));--fg-strong:var(--fg)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:"Wix Madefor Text","Segoe UI",system-ui,sans-serif;font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+p{margin:0;color:var(--muted)}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+svg.icon{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- a página: topo, título e coluna ---------- */
+.phone-main{max-width:480px;min-height:100vh;margin:0 auto;padding:28px 20px 26px;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;align-items:center;gap:8px;min-height:24px}
+.mark{display:flex;flex:none}
+.mark svg{width:auto;height:24px;overflow:visible}
+.mark path{fill:var(--fg)}
+.mark path:first-child{fill:var(--brand)}
+/* 21px com a base de 16px, sem abrir valor novo na exceção de tokens. */
+.wordmark{font-family:"STIX Two Text",Georgia,serif;font-weight:400;font-size:1.3125em;line-height:1;letter-spacing:.005em;color:var(--fg-strong)}
+h1{margin:0;font-size:30px;line-height:1.12;font-weight:600;letter-spacing:-.015em;color:var(--fg-strong)}
+.lead{font-size:16px;line-height:1.45}
+.phone-main[data-state=sending]{gap:14px}
+/* 24px no envio, pela mesma base. */
+.phone-main[data-state=sending] h1{font-size:1.5em}
+.phone-main:not([data-state=start]) :is(.lead,.tips){display:none}
+
+/* A matéria aberta na Summa: o nome e a cor dela, no alto, à direita da marca. */
+.subject{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto;color:var(--fg);font-size:15px;font-weight:600;line-height:1.3}
+.subject i{flex:none;width:12px;height:12px;border-radius:var(--r-round);background:var(--subject)}
+.subject span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* A Summa parou de receber, ou a rede caiu. */
+.notice{padding:14px 16px;border:1px solid color-mix(in srgb,var(--bad) 38%,var(--line));border-radius:var(--r-sm);background:var(--layer);color:var(--bad);font-weight:600}
+.phone-main[data-link=parou] :is(.lead,.tips,.actions,.offline,#progress,#view-resend,#view-status:not(.bad)){display:none}
+.phone-main[data-link=rede][data-state=offline]>.notice{display:none}
+
+/* ---------- botões ---------- */
+.actions{display:grid;gap:10px}
+/* As peças do app: o principal é cheio, na cor da matéria com letra branca (sem
+   matéria, Grafite); o secundário é contorno; cinza cheio é só o desligado. */
+:root{--primary:var(--accent);--on-primary:var(--on-accent)}
+:root[data-fill]{--primary:var(--subject-fill);--on-primary:#fff}
+.btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border:1px solid var(--edge);border-radius:999px;background:var(--card);color:var(--fg);font-size:17px;font-weight:600;line-height:1;cursor:pointer}
+.btn.primary{min-height:64px;border-color:var(--primary);background:var(--primary);color:var(--on-primary);font-size:18px}
+label.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.phone-main[data-state=sending] .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.phone-main[data-state=sending] .btn{min-height:52px;padding:0 8px;gap:8px;font-size:16px;line-height:1.15}
+.phone-main[data-state=offline] .actions{display:none}
+
+/* ---------- dica ---------- */
+.tips{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:var(--r-sm);background:var(--layer)}
+.tips h2{margin:0;font-size:16px;line-height:1.3;font-weight:600;color:var(--fg)}
+.tips ol{display:flex;flex-direction:column;gap:4px;margin:0;padding-left:20px;color:var(--muted);font-size:15px;line-height:1.4}
+
+/* ---------- enviando: barra e contagem ---------- */
+#progress{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:var(--r-sm);background:var(--layer)}
+.phone-main:not([data-state=sending]) #progress{display:none}
+.progress-line{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#status{font-size:16px;font-weight:600}
+#status.bad{color:var(--bad)}
+#ready{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--fg) 9%,var(--bg));overflow:hidden}
+#bar-fill{display:block;width:100%;height:100%;border-radius:var(--r-sm);background:var(--accent);transform-origin:left;transform:scaleX(var(--done,0))}
+
+/* ---------- sem conexão ---------- */
+.offline{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 20px 24px;border:1px solid color-mix(in srgb,var(--bad) 38%,var(--line));border-radius:var(--r-sm);background:var(--layer);text-align:center}
+.phone-main:not([data-state=offline]) .offline{display:none}
+.offline strong{font-size:22px;line-height:1.2;font-weight:600;color:var(--bad)}
+.offline p{margin:0;color:var(--muted);font-size:15px}
+.offline .btn{width:100%;margin-top:4px}
+
+/* ---------- enviadas desta vez ---------- */
+.sent-title{margin:4px 0 0;font-size:18px;line-height:1.2;font-weight:600;color:var(--fg)}
+#sent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#sent:empty{display:none}
+.sent-hint{margin-top:-14px;font-size:15px}
+.thumb{position:relative;margin:0;padding:0;font:inherit;cursor:pointer;aspect-ratio:3/4;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.thumb[data-estado=enviando]{opacity:.55}
+.thumb[data-estado=falhou]{border-color:var(--bad)}
+.thumb[data-estado=falhou] img{opacity:.55}
+.thumb :is(.done,.missed){position:absolute;right:6px;bottom:6px;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:var(--r-round);background:var(--accent);color:var(--on-accent)}
+.thumb .done .icon{width:12px;height:12px;stroke-width:3.2}
+.thumb .missed{background:var(--bad);color:var(--bg);font-size:14px;font-weight:700;line-height:1}
+.thumb:not([data-estado=enviada]) .done,.thumb:not([data-estado=falhou]) .missed{display:none}
+/* O visto é riscado quando a Summa confirma, só no primeiro de uma leva. */
+.thumb.riscar .done path{stroke-dasharray:1 2;animation:riscar .2s cubic-bezier(.4,.1,.6,1) backwards}
+@keyframes riscar{from{stroke-dashoffset:1}}
+/* Cópia da foto que passa por cima da tela (movimento.js). */
+.encoberta{opacity:0}
+.solta{position:fixed;z-index:2;margin:0;border-radius:4px;transform-origin:0 0;pointer-events:none;will-change:transform,opacity}
+/* ---------- rodapé ---------- */
+.privacy{display:flex;align-items:flex-start;gap:10px;margin:auto 0 0;font-size:14px;line-height:1.4}
+.privacy .icon{width:16px;height:16px;margin-top:1px}
+
+/* ---------- revisão da foto: enviar, cortar e digitalizar ---------- */
+.review{display:none}
+.phone-main[data-review=on]{height:100vh;height:100dvh;min-height:0;padding:14px 20px 18px}
+.phone-main[data-review=on]>:not(.review,.notice){display:none!important}
+.phone-main[data-review=on] .review{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.review.busy{cursor:progress}
+.review button:disabled{opacity:.65}
+.review .btn.primary:disabled{border-color:transparent;background:var(--line);color:var(--fg)}
+.review-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.review-head h2{margin:0;font-size:20px;line-height:1.2;font-weight:600;color:var(--fg-strong);outline:none}
+.link{min-height:44px;padding:0 4px;border:0;background:none;color:var(--fg);font:inherit;font-size:16px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* A foto cabe inteira no espaço que sobra; a folga em volta deixa pegar o canto na borda. */
+.review-room{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size}
+#review-stage{position:relative;display:flex}
+#review-view{display:block;width:auto;height:auto;max-width:100%;max-height:60vh;max-width:100cqw;max-height:100cqh;border-radius:4px}
+.review[data-mode=corners] #review-view{max-width:calc(100cqw - 20px);max-height:calc(100cqh - 28px)}
+.review[data-mode=corners] #review-stage{touch-action:none;-webkit-user-select:none;user-select:none}
+#review-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#review-frame path{fill:rgb(0 0 0/.45);stroke:var(--brand);stroke-width:2;vector-effect:non-scaling-stroke}
+.corner{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;pointer-events:none}
+.corner::before{content:"";position:absolute;inset:11px;border:3px solid var(--brand);border-radius:var(--r-round);background:rgb(255 255 255/.85)}
+.corner:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:var(--r-round)}
+#review-loupe{display:none;position:absolute;top:8px;left:8px;width:116px;height:116px;border:3px solid var(--card);border-radius:var(--r-round);pointer-events:none}
+#review-loupe.right{left:auto;right:8px}
+.dragging #review-loupe{display:block}
+#review-hint{min-height:1.45em;text-align:center;font-size:15px}
+.review:not([data-mode=corners]) :is(#review-frame,.corner,#review-hint,#review-back,#review-done,#review-whole){display:none}
+.review[data-mode=corners] :is(#review-scan,#review-send,#review-drop){display:none}
+.review:not([data-mode=result]) :is(.clean,#review-original){display:none}
+.review [hidden]{display:none}
+.review-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.review-actions .btn{min-height:56px;padding:0 10px;font-size:16px;line-height:1.2;font-family:inherit}
+.review-links{display:flex;justify-content:center;min-height:44px}
+.clean{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:16px}
+.clean input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:52px;height:32px;margin:0;border:1px solid var(--line);border-radius:16px;background:var(--layer);cursor:pointer}
+.clean input::before{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:var(--r-round);background:var(--muted);transition:transform var(--t-fast) var(--ease-out)}
+.clean input:checked{border-color:var(--accent);background:var(--accent)}
+.clean input:checked::before{background:var(--on-accent);transform:translateX(20px)}
+.clean input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- a foto grande ---------- */
+.view{display:none}
+.phone-main[data-view=on]{height:100vh;height:100dvh;min-height:0;padding:14px 20px 18px}
+.phone-main[data-view=on]>:not(.view,.notice){display:none!important}
+.phone-main[data-view=on] .view{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+#view-photo{display:block;max-width:100%;max-height:60vh;max-width:100cqw;max-height:100cqh;border-radius:4px}
+#view-status{text-align:center;font-size:15px}
+#view-status.bad{color:var(--bad)}
+.view .btn{font-family:inherit}
+
+/* ---------- endereço curto: o código de seis números ---------- */
+.code-form{display:flex;flex-direction:column;gap:10px}
+.code-field{display:flex;flex-direction:column;gap:6px}
+#code{width:100%;min-height:64px;padding:0 16px;border:1px solid var(--edge);border-radius:var(--r-sm);background:var(--card);color:var(--fg);font:inherit;font-size:30px;font-variant-numeric:tabular-nums;letter-spacing:.3em;text-align:center}
+#code:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+#code[aria-invalid=true]{border-color:var(--bad);outline:2px solid var(--bad);outline-offset:-1px}
+#code:disabled{background:var(--layer)}
+/* A linha do aviso existe mesmo vazia: o botão não desce quando ele chega. */
+#code-error{min-height:1.45em;color:var(--bad);font-size:15px;font-weight:600}
+.code-form .btn{font-family:inherit}
+.code-form .btn:disabled{border-color:var(--layer);background:var(--layer);color:var(--muted);cursor:default}
+/* Teclado aberto em tela pequena: o botão continua à vista. */
+@media (max-height:420px){.phone-main.code-page{padding-top:12px;gap:10px}}

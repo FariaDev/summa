@@ -1,0 +1,83 @@
+/* A tira de abas e a folha (redesenho, fatia 4): `#tabs` em cima, `#stage`
+   embaixo. A aba aberta tem o fundo da folha e se abre nela em curva, com uma linha
+   só em volta das duas; as outras ficam soltas na tira, separadas por um traço, e só
+   ganham fundo com o mouse. O peso do nome não muda ao abrir, para a aba não mudar
+   de largura. A cor da matéria fica no ícone; lado a lado, só no da folha
+   em foco. */
+#references{display:flex;flex-direction:column;min-width:0;overflow:hidden;padding:0 0 10px 10px;background:var(--bg);contain:inline-size style}
+#tabs{position:relative;flex:none;height:46px;display:flex;align-items:flex-end;gap:2px;padding:8px 6px 0 28px;background:var(--bg);z-index:7}
+#tabs-list{display:flex;align-items:flex-end;gap:2px;min-width:0}
+/* As abas encolhem até 168px (`TAB_MIN`); daí em diante vão para o menu `#tabs-more`. */
+#tabs-list.measuring{flex:1 1 0}
+#tabs-list.measuring>.tab{flex:none}
+.tab{position:relative;flex:0 1 auto;min-width:0;box-sizing:border-box;height:30px;margin-bottom:var(--space-1);display:flex;align-items:center;border-radius:var(--r-inner);color:var(--muted);border:solid transparent;border-width:0 1px}
+.tab[hidden]{display:none}
+.tab:hover{color:var(--fg);background:var(--hover)}
+.tab.shown{color:var(--fg)}
+/* O topo é o do fundo com o mouse. Embaixo, 1px por cima da folha: cobre a linha dela,
+   e os pés a continuam. O recorte anda 1px para dentro: a largura da aba é quebrada, e
+   sobraria um fio da borda reta. */
+.tab.on{height:35px;margin-bottom:-1px;padding-bottom:6px;background:var(--surface);color:var(--fg);border-color:var(--sheet-edge);border-top-width:1px;border-radius:var(--r-sm) var(--r-sm) 0 0}
+/* A ferramenta aberta não encolhe: o nome dela é curto, e a conta das abas já o prevê. */
+.tab.on.tab-tool{flex-shrink:0}
+.tab.on::before,.tab.on::after{
+ content:"";position:absolute;bottom:0;box-sizing:border-box;width:17px;height:17px;border:solid var(--sheet-edge);
+ box-shadow:0 0 0 8px var(--surface);pointer-events:none;
+}
+.tab.on::before{right:100%;clip-path:inset(0 -1px 0 1px);border-width:0 1px 1px 0;border-bottom-right-radius:var(--r-card)}
+.tab.on::after{left:100%;clip-path:inset(0 1px 0 -1px);border-width:0 0 1px 1px;border-bottom-left-radius:var(--r-card)}
+.tab:not(.on,.shown)+.tab:not(.on,.shown)::before{content:"";position:absolute;left:-2px;top:8px;bottom:8px;width:1px;background:var(--border)}
+.tab.on .tab-open>.icon{color:var(--subject)}
+.tab-open>.icon{transition:color var(--t-fast) var(--ease-out)}
+.tab-open{height:100%;flex:0 1 auto;min-width:0;gap:8px;max-width:240px;padding:0 14px;border:0;border-radius:inherit;background:none;box-shadow:none;color:inherit;font-size:var(--fs-lg);font-weight:400}
+.tab-open:hover,.tab-open:active{background:none}
+.tab-open:focus-visible{outline-offset:-3px}
+.tab-open .icon{flex:none;width:16px;height:16px}
+.tab-open>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* O nome encolhe pelo meio: o fim é o que diferencia duas provas. */
+.tab-open>.tab-name{display:flex;white-space:pre}
+.tab-name>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tab-name>:first-child{flex-shrink:9999}
+.tab-close{flex:none;display:grid;place-items:center;width:24px;height:24px;margin:0 7px 0 -8px;padding:0;border:0;border-radius:var(--r-xs);background:none;box-shadow:none;color:var(--muted)}
+.tab-close:hover{background:var(--selected);color:var(--fg)}
+.tab-close .icon{width:14px;height:14px}
+/* O × tem lugar próprio em toda aba e nunca cobre o nome; fora da aberta, só
+   aparece com o mouse ou o foco. */
+.tab:not(.tab-tool)>.tab-close{margin:0 5px 0 -10px}
+.tab:not(.on,.shown)>.tab-close{opacity:0}
+.tab:is(:hover,:focus-within)>.tab-close{opacity:1}
+#tabs>.icon-btn{flex:none;width:32px;height:32px;margin-bottom:3px;padding:0;color:var(--muted)}
+#tabs>.icon-btn:is(:hover,[aria-expanded=true],[aria-pressed=true]){background:var(--hover);color:var(--fg)}
+#tabs>#tabs-more{width:auto;min-width:32px;gap:2px;padding:0 6px 0 9px;font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+#tabs-more[hidden]{display:none}
+#tabs-more .icon{width:14px;height:14px}
+#tabs :is(#tabs-add-pop,#tabs-more-pop){top:42px;right:auto;width:264px}
+#tabs :is(#tabs-add-pop,#tabs-more-pop){overflow-y:auto;outline:0}
+#tabs :is(#tabs-add-pop,#tabs-more-pop) :is(button,.more-row,hr){flex:none}
+#tabs-more-pop .more-row{position:relative;display:flex}
+#tabs-more-pop .more-row>:first-child{flex:1;min-width:0;padding-right:38px}
+#tabs-more-pop .more-row>.tab-close{position:absolute;right:6px;top:50%;width:26px;height:26px;min-height:0;margin:0;translate:0 -50%;justify-content:center}
+#tabs-more-pop button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tabs-add-pop .menu-title{margin:0;padding:6px 10px 4px;font-size:var(--fs-sm);color:var(--muted)}
+#tabs :is(#tabs-add-pop,#tabs-more-pop) hr{width:auto;margin:5px 10px;border:0;border-top:1px solid var(--border)}
+#tabs-add-pop :is(#tabs-add-course,#free-bar,#tabs-add-tools):not([hidden]){display:flex;flex-direction:column}
+#tabs>.material-pop{top:42px;left:14px;max-height:min(60vh,420px)}
+/* Coluna estreita: a ferramenta aberta em segundo plano fica só com o ícone. */
+:where(#references[data-upto~="560"]) .tab-tool:not(.on) .tab-open>span,:where(#references[data-upto~="560"]) .tab-tool:not(.on)>.tab-close{display:none}
+#stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--sheet-edge);border-radius:var(--r-md)}
+/* Os leitores continuam montados, na largura certa, atrás de qualquer ferramenta.
+   `data-livros` vem do `livros-estante.mjs`: perguntar com `:has()` refazia o
+   estilo da janela a cada mudança na conversa, no Windows. */
+#references:is(.ggb,.review) #pdf-grid,#stage.panel>#pdf-grid,#stage#stage[data-livros]>#pdf-grid{visibility:hidden;position:absolute;inset:0}
+#stage.panel>:not(#study-plan-pop,#settings-dialog,#help-dialog,#sidechat-stage,#pdf-grid),#stage#stage[data-livros]>:not(#livros-shelf,#pdf-grid){display:none!important}
+/* Arrastar a aba de um PDF para um lado (`tab-drag.mjs`): a metade onde vai cair. */
+body.dragging-tab,body.dragging-tab *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.tab.dragging{opacity:.5}
+/* Sobre um quadro (GeoGebra) o ponteiro sumiria da janela. */
+body.dragging-tab iframe{pointer-events:none}
+.tab-drop{position:fixed;z-index:30;box-sizing:border-box;display:grid;place-items:center;padding:var(--space-5);pointer-events:none;border:2px solid var(--subject);border-radius:var(--r-md);background:color-mix(in oklab,var(--subject) 18%,transparent);transition:transform .15s ease-out;animation:tab-drop-in .12s ease-out}
+.tab-drop[data-side=right]{transform:translateX(100%)}
+.tab-drop>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 14px;border-radius:var(--r-inner);background:var(--fg);color:var(--bg);font-size:var(--fs-lg);font-weight:600}
+@keyframes tab-drop-in{from{opacity:0}}
+:root[data-motion=reduce] .tab-drop{transition:none;animation:none}
+@media (prefers-reduced-motion:reduce){.tab-drop{transition:none;animation:none}}

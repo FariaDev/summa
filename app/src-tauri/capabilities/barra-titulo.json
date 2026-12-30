@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "barra-titulo",
+  "description": "Arrastar e maximizar com duplo clique na barra própria da janela principal.",
+  "platforms": ["linux", "macOS", "windows"],
+  "windows": ["principal"],
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
+  ]
+}

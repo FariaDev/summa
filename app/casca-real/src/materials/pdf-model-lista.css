@@ -1,0 +1,71 @@
+/* Modelo Lista: enunciados "01)" em negrito, itens "1)" em colunas e gabarito
+   com a mesma numeração. */
+
+@page lista{
+  size:A4;
+  margin:27mm 16mm 22mm;
+  @top-left{
+    width:50%;
+    font:9pt "STIX Two Text","Latin Modern Roman","CMU Serif",Palatino,"Palatino Linotype","Times New Roman",serif;
+    color:#111;
+    text-align:left;
+    border-bottom:.5pt solid #111;
+    vertical-align:bottom;
+    padding-bottom:1.6mm;
+    margin-bottom:5mm;
+  }
+  @top-right{
+    width:50%;
+    font:9pt "STIX Two Text","Latin Modern Roman","CMU Serif",Palatino,"Palatino Linotype","Times New Roman",serif;
+    color:#111;
+    text-align:right;
+    border-bottom:.5pt solid #111;
+    vertical-align:bottom;
+    padding-bottom:1.6mm;
+    margin-bottom:5mm;
+  }
+  @bottom-left{
+    width:75%;
+    font:9pt "STIX Two Text","Latin Modern Roman","CMU Serif",Palatino,"Palatino Linotype","Times New Roman",serif;
+    color:#111;
+    text-align:left;
+    vertical-align:top;
+    padding-top:2.5mm;
+  }
+  @bottom-right{
+    width:25%;
+    font:9pt "STIX Two Text","Latin Modern Roman","CMU Serif",Palatino,"Palatino Linotype","Times New Roman",serif;
+    color:#111;
+    text-align:right;
+    vertical-align:top;
+    padding-top:2.5mm;
+  }
+}
+
+.pdf-doc .pdf-model[data-model="lista"]{page:lista}
+
+/* Enunciados: lista numerada de nível 1. O `start` do Markdown vale. */
+.pdf-doc .pdf-model[data-model="lista"]>ol{padding-left:2.4em;margin:.6em 0}
+.pdf-doc .pdf-model[data-model="lista"]>ol>li{margin:0 0 4.5mm;padding-left:.2em}
+.pdf-doc .pdf-model[data-model="lista"]>ol>li{list-style-type:pdf-zero}
+.pdf-doc .pdf-model[data-model="lista"]>ol>li::marker{font-weight:700}
+
+/* Itens: lista numerada de nível 2, em colunas (`data-cols`). */
+.pdf-doc .pdf-model[data-model="lista"] li>ol{
+  margin:.35em 0 0;
+  padding-left:1.7em;
+  column-gap:var(--col-gap);
+}
+.pdf-doc .pdf-model[data-model="lista"] li>ol>li{margin:0 0 .3em;break-inside:avoid}
+.pdf-doc .pdf-model[data-model="lista"] li>ol>li{list-style-type:pdf-parentese}
+.pdf-doc .pdf-model[data-model="lista"] li>ol>li::marker{font-weight:400}
+.pdf-doc .pdf-model[data-model="lista"][data-cols="1"] li>ol{columns:1}
+.pdf-doc .pdf-model[data-model="lista"][data-cols="2"] li>ol{columns:2}
+.pdf-doc .pdf-model[data-model="lista"][data-cols="3"] li>ol{columns:3}
+.pdf-doc .pdf-model[data-model="lista"][data-cols="auto"] li>ol{columns:1}
+
+/* O gabarito repete o "01)" dos enunciados, para achar a questão de relance. */
+.pdf-doc .pdf-model[data-model="lista"] .pdf-gabarito>ol{padding-left:2.4em}
+.pdf-doc .pdf-model[data-model="lista"] .pdf-gabarito>ol>li{margin:0 0 .6em;padding-left:.2em}
+.pdf-doc .pdf-model[data-model="lista"] .pdf-gabarito>ol>li{list-style-type:pdf-zero}
+.pdf-doc .pdf-model[data-model="lista"] .pdf-gabarito>ol>li::marker{font-weight:700}

@@ -1,0 +1,61 @@
+{
+  "origem": "fixtures geradas do código antigo de scripts/capturar-153-b11attach.mjs antes da migração (divida-sementes-b)",
+  "passos": {
+    "seed": {
+      "dirs": [
+        "curso-sintetico",
+        "home",
+        "runtime",
+        "runtime/anexo-sintetico",
+        "tmp",
+        "user-data",
+        "vault-sintetico",
+        "vault-sintetico/Summa",
+        "xdg-config",
+        "xdg-data"
+      ],
+      "arquivos": {
+        "runtime/pi-__INICIO__.jsonl": "",
+        "user-data/config.json": "{\n \"vaultPath\": \"__BASE__/vault-sintetico\",\n \"runtimePath\": \"__BASE__/runtime\",\n \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n \"courses\": [\n  {\n   \"id\": \"curso-b1\",\n   \"name\": \"Estudo (B.1)\",\n   \"path\": \"__BASE__/curso-sintetico\"\n  }\n ]\n}"
+      }
+    },
+    "tema-claro": {
+      "dirs": [
+        "curso-sintetico",
+        "home",
+        "runtime",
+        "runtime/anexo-sintetico",
+        "tmp",
+        "user-data",
+        "vault-sintetico",
+        "vault-sintetico/Summa",
+        "xdg-config",
+        "xdg-data"
+      ],
+      "arquivos": {
+        "runtime/desk.json": "{\"courseStates\":{\"curso-b1\":{\"session\":\"__BASE__/runtime/pi-__INICIO__.jsonl\",\"sessions\":[{\"path\":\"__BASE__/runtime/pi-__INICIO__.jsonl\",\"started\":__INICIO__,\"preview\":\"sessão\"}]}},\"theme\":\"light\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763},\"uiLanguage\":\"pt-BR\",\"releaseNotesSeen\":\"1.5.3\",\"chatWidth\":390,\"pdfSplit\":0.5}",
+        "runtime/pi-__INICIO__.jsonl": "",
+        "user-data/config.json": "{\n \"vaultPath\": \"__BASE__/vault-sintetico\",\n \"runtimePath\": \"__BASE__/runtime\",\n \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n \"courses\": [\n  {\n   \"id\": \"curso-b1\",\n   \"name\": \"Estudo (B.1)\",\n   \"path\": \"__BASE__/curso-sintetico\"\n  }\n ]\n}"
+      }
+    },
+    "tema-escuro": {
+      "dirs": [
+        "curso-sintetico",
+        "home",
+        "runtime",
+        "runtime/anexo-sintetico",
+        "tmp",
+        "user-data",
+        "vault-sintetico",
+        "vault-sintetico/Summa",
+        "xdg-config",
+        "xdg-data"
+      ],
+      "arquivos": {
+        "runtime/desk.json": "{\"courseStates\":{\"curso-b1\":{\"session\":\"__BASE__/runtime/pi-__INICIO__.jsonl\",\"sessions\":[{\"path\":\"__BASE__/runtime/pi-__INICIO__.jsonl\",\"started\":__INICIO__,\"preview\":\"sessão\"}]}},\"theme\":\"dark\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763},\"uiLanguage\":\"pt-BR\",\"releaseNotesSeen\":\"1.5.3\",\"chatWidth\":390,\"pdfSplit\":0.5}",
+        "runtime/pi-__INICIO__.jsonl": "",
+        "user-data/config.json": "{\n \"vaultPath\": \"__BASE__/vault-sintetico\",\n \"runtimePath\": \"__BASE__/runtime\",\n \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n \"courses\": [\n  {\n   \"id\": \"curso-b1\",\n   \"name\": \"Estudo (B.1)\",\n   \"path\": \"__BASE__/curso-sintetico\"\n  }\n ]\n}"
+      }
+    }
+  }
+}

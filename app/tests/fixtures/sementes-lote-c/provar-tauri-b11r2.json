@@ -1,0 +1,33 @@
+{
+  "origem": "fixtures geradas do código antigo de scripts/provar-tauri-b11r2.mjs antes da migração (divida-sementes-c)",
+  "passos": {
+    "claro": {
+      "dirs": [
+        "casca",
+        "casca/curso-b1",
+        "casca/curso-b1/material",
+        "casca/estudo"
+      ],
+      "arquivos": {
+        "casca/config.json": "{\"vaultPath\":\"\",\"runtimePath\":\"__BASE__/casca\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"__REPO__/testes-fakes/fake-opencode.mjs\",\"courses\":[{\"id\":\"curso-b1\",\"name\":\"Estudo (B.1)\",\"path\":\"__BASE__/casca/curso-b1\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+        "casca/estado.json": "{\"theme\":\"light\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763}}\n",
+        "casca/estudo/chat-library.json": "{\"version\":1,\"items\":{\"[\\\"curso-b1\\\",\\\"tutor/ses_local_2\\\"]\":{\"title\":\"Equações — treino\",\"topic\":\"Equação\",\"favorite\":true}}}\n",
+        "casca/estudo/tutor-sessoes.json": "{\"counter\":2,\"current\":\"ses_local_1\",\"sessions\":[{\"id\":\"ses_local_1\",\"path\":\"tutor/ses_local_1\",\"label\":\"Conversa 1\",\"preview\":\"Como faço fração?\",\"started\":__T1__,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\"},{\"id\":\"ses_local_2\",\"path\":\"tutor/ses_local_2\",\"label\":\"Conversa 2\",\"preview\":\"Treino de equações\",\"started\":__T2__,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\"}],\"selecao\":null,\"resumos\":{}}\n"
+      }
+    },
+    "escuro": {
+      "dirs": [
+        "casca",
+        "casca/curso-b1",
+        "casca/curso-b1/material",
+        "casca/estudo"
+      ],
+      "arquivos": {
+        "casca/config.json": "{\"vaultPath\":\"\",\"runtimePath\":\"__BASE__/casca\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"__REPO__/testes-fakes/fake-opencode.mjs\",\"courses\":[{\"id\":\"curso-b1\",\"name\":\"Estudo (B.1)\",\"path\":\"__BASE__/casca/curso-b1\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+        "casca/estado.json": "{\"theme\":\"dark\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763}}\n",
+        "casca/estudo/chat-library.json": "{\"version\":1,\"items\":{\"[\\\"curso-b1\\\",\\\"tutor/ses_local_2\\\"]\":{\"title\":\"Equações — treino\",\"topic\":\"Equação\",\"favorite\":true}}}\n",
+        "casca/estudo/tutor-sessoes.json": "{\"counter\":2,\"current\":\"ses_local_1\",\"sessions\":[{\"id\":\"ses_local_1\",\"path\":\"tutor/ses_local_1\",\"label\":\"Conversa 1\",\"preview\":\"Como faço fração?\",\"started\":__T1__,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\"},{\"id\":\"ses_local_2\",\"path\":\"tutor/ses_local_2\",\"label\":\"Conversa 2\",\"preview\":\"Treino de equações\",\"started\":__T2__,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\"}],\"selecao\":null,\"resumos\":{}}\n"
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "origem": "fixtures geradas do código antigo de scripts/capturar-153-b11f19.mjs antes da migração (divida-sementes-c)",
+  "passos": {
+    "claro": {
+      "dirs": [
+        "runtime",
+        "runtime/config",
+        "runtime/conversations",
+        "runtime/curso-sintetico"
+      ],
+      "arquivos": {
+        "runtime/config.json": "{\n  \"vaultPath\": \"__BASE__/runtime\",\n  \"runtimePath\": \"__BASE__/runtime\",\n  \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n  \"courses\": [\n    {\n      \"id\": \"curso-sintetico\",\n      \"name\": \"Cálculo ILucas\",\n      \"path\": \"__BASE__/runtime/curso-sintetico\"\n    }\n  ]\n}\n",
+        "runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-sintetico\",\"started\":__INICIO__,\"preview\":\"\"}",
+        "runtime/desk.json": "{\n  \"courseId\": \"curso-sintetico\",\n  \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-sintetico\": {\n      \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"bounds\": {\n    \"x\": 69,\n    \"y\": 49,\n    \"width\": 1191,\n    \"height\": 763\n  },\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": []\n}\n"
+      }
+    },
+    "escuro": {
+      "dirs": [
+        "runtime",
+        "runtime/config",
+        "runtime/conversations",
+        "runtime/curso-sintetico"
+      ],
+      "arquivos": {
+        "runtime/config.json": "{\n  \"vaultPath\": \"__BASE__/runtime\",\n  \"runtimePath\": \"__BASE__/runtime\",\n  \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n  \"courses\": [\n    {\n      \"id\": \"curso-sintetico\",\n      \"name\": \"Cálculo ILucas\",\n      \"path\": \"__BASE__/runtime/curso-sintetico\"\n    }\n  ]\n}\n",
+        "runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-sintetico\",\"started\":__INICIO__,\"preview\":\"\"}",
+        "runtime/desk.json": "{\n  \"courseId\": \"curso-sintetico\",\n  \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-sintetico\": {\n      \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"dark\",\n  \"uiLanguage\": \"pt-BR\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"bounds\": {\n    \"x\": 69,\n    \"y\": 49,\n    \"width\": 1191,\n    \"height\": 763\n  },\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": []\n}\n"
+      }
+    }
+  }
+}

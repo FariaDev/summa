@@ -1,0 +1,14 @@
+[[permission]]
+identifier = "allow-casca-lado-prova"
+description = "Libera o comando de prova casca_lado_prova."
+commands.allow = ["casca_lado_prova"]
+
+[[permission]]
+identifier = "allow-casca-relogio-prova"
+description = "Libera o comando de prova casca_relogio_prova."
+commands.allow = ["casca_relogio_prova"]
+
+[[permission]]
+identifier = "allow-casca-storage-prova"
+description = "Libera o comando de prova casca_storage_prova."
+commands.allow = ["casca_storage_prova"]

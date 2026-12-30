@@ -1,0 +1,14 @@
+node_modules/
+dist/
+src-tauri/target/
+public/pdfjs-dist/
+public/pdfjs-worker/
+updater-teste/saida/
+atualizador-teste.key
+atualizador-teste.key.pub
+
+.tear-failures/
+public/assets/
+.npm-cache/
+src-tauri/gen/schemas/
+src-tauri/permissions/

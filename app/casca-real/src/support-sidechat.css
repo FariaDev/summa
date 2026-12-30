@@ -1,0 +1,104 @@
+/* O segundo PDF ao lado e a conversa à parte. */
+#support-slot{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}
+#support-body{flex:1;min-height:0;min-width:0;display:flex}
+#support-body>.pdf-panel{flex:1 1 0}
+
+/* ---------- a conversa à parte na folha (sidechat.mjs) ----------
+   A folha inteira: frase de abertura, falas e caixa na mesma coluna de leitura.
+   A barra só existe na janela solta; na aba sobra o ⋯, no canto. */
+#sidechat-stage{flex:1;min-height:0;display:flex}
+#sidechat-stage[hidden]{display:none}
+#sidechat{--sidechat-col:660px;position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#sidechat[hidden]{display:none}
+.sidechat-head{position:absolute;z-index:3;top:var(--space-3);right:var(--space-3)}
+/* Dois seletores: num :is() só, o id venceria a regra da janela solta. */
+.sidechat-head-title,.sidechat-head :is(#sidechat-always-on-top,#sidechat-return){display:none}
+.sidechat-head .icon-btn{width:var(--ctl);height:var(--ctl);border-radius:var(--r-sm);color:var(--muted)}
+.sidechat-head .icon-btn:is(:hover,[aria-expanded=true]){background:var(--hover);color:var(--fg)}
+#sidechat .chat-pop{min-width:252px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised);box-shadow:var(--shadow-pop)}
+#sidechat-more-pop{top:calc(var(--space-3) + var(--ctl) + var(--space-1));right:var(--space-3);left:auto}
+#sidechat-context-pop{
+ position:absolute;z-index:4;top:calc(var(--space-3) + var(--ctl) + var(--space-1));right:var(--space-3);width:min(340px,calc(100% - 2 * var(--space-3)));max-height:60%;overflow:auto;
+ padding:var(--space-5);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--raised);box-shadow:var(--shadow-pop);
+}
+#sidechat-context-pop[hidden]{display:none}
+#sidechat-context-pop p{margin:0 0 var(--space-2)}
+#sidechat-context-pop .dialog-actions{padding:0}
+#sidechat-messages{flex:1;min-height:0;overflow:auto;padding:30px 32px var(--space-5);display:flex;flex-direction:column;gap:var(--space-5)}
+#sidechat #sidechat-messages>*{box-sizing:border-box;width:100%;max-width:min(var(--sidechat-col),var(--reading-column));margin:0 auto;font-size:var(--reading-size)}
+.sidechat-intro{padding-right:var(--space-7);line-height:1.55;color:var(--muted)}
+#sidechat-messages .message-actions{justify-content:flex-start;margin-top:var(--space-2)}
+/* O Copiar da pergunta cai no vão, sem abrir espaço para ele. */
+#sidechat-messages .message.user .message-actions{position:absolute;top:100%;right:0;margin:0}
+/* Aqui as ações ficam à vista: levar a resposta é o que a conversa tem de seu. */
+#sidechat-messages .message:not(.user) .message-actions button{opacity:1;pointer-events:auto}
+#sidechat-messages .message-actions .msg-copy{width:32px;height:32px;border-radius:var(--r-sm)}
+#sidechat-messages .message-actions .sidechat-to-main{
+ width:auto;height:32px;padding:0 10px;border-radius:var(--r-sm);color:var(--fg);font-size:var(--fs-lg);font-weight:600;
+ text-decoration:underline;text-decoration-color:var(--subject);text-decoration-thickness:2px;text-underline-offset:4px;
+}
+/* Falha do motor (achado 1): uma notícia por turno, com ícone de alerta e a
+   cor de erro; as ações de resposta ("Levar à sessão principal") não entram. */
+.sidechat-error-row{display:flex;align-items:flex-start;gap:var(--space-2)}
+.sidechat-error-icon{flex:none;display:inline-flex;padding-top:2px;color:var(--danger-text)}
+.sidechat-error-icon .icon{width:14px;height:14px}
+.sidechat-error .sidechat-body{color:var(--danger-text)}
+.thinking-line{display:inline-flex;align-items:center;gap:var(--space-3);color:var(--muted)}
+.sidechat-warn{color:var(--warn-text)}
+.chat-empty{margin:auto;text-align:center;font-size:var(--fs-sm);color:var(--muted);max-width:34ch}
+
+/* ---------- a caixa ---------- */
+#sidechat-composer{position:relative;flex:none;box-sizing:border-box;width:100%;max-width:calc(var(--sidechat-col) + 64px);margin:0 auto;padding:0 32px var(--space-5)}
+#sidechat-box{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-1);padding:6px;border:1px solid var(--border-strong);border-radius:var(--r-xl);background:var(--raised)}
+#sidechat-box:focus-within{border-color:var(--fg)}
+#sidechat-box>#sidechat-attachments{flex:1 0 100%;padding:var(--space-2)}
+#sidechat-box>#sidechat-prompt{flex:1;min-width:0;min-height:36px;max-height:calc(8lh + 14px);padding:7px var(--space-2);overflow:auto;field-sizing:content;line-height:1.5}
+#sidechat-box>:is(#sidechat-attach,#sidechat-send,#sidechat-stop){flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;border-radius:var(--r-round);box-shadow:none}
+#sidechat-box>#sidechat-stop[hidden],#sidechat-box>#sidechat-stop:not([hidden])+#sidechat-send{display:none}
+#sidechat-box>#sidechat-attach{background:transparent;color:var(--muted)}
+#sidechat-box>#sidechat-attach:is(:hover,[aria-expanded=true]){background:var(--hover);color:var(--fg)}
+#sidechat-box>#sidechat-attach span,#sidechat-send>span{display:none}
+#sidechat-box>:is(#sidechat-send,#sidechat-stop){background:var(--fg);color:var(--bg);opacity:1}
+/* O modelo desta conversa, no mesmo lugar do tutor: embaixo da caixa, à direita. */
+.sidechat-model{position:relative;display:flex;align-items:center;justify-content:flex-end;height:32px;padding:0 12px}
+.sidechat-model[hidden]{display:none}
+.sidechat-model :is(.mi-caret,.model-indicator:not([data-offline]) .mi-dot){display:none}
+.sidechat-model>.model-indicator{height:24px;padding:0;border-color:transparent;background:transparent;box-shadow:none;font-size:var(--fs-sm)}
+.sidechat-model>.model-indicator:is(:hover,[aria-expanded="true"]){background:transparent;color:var(--fg)}
+#sidechat-composer:has(.sidechat-model:not([hidden])){padding-bottom:var(--space-1)}
+#sidechat-composer .attach-pop{left:32px;bottom:calc(100% - var(--space-2))}
+#sidechat-composer[hidden],#sidechat-new[hidden]{display:none}
+#sidechat[data-state="unavailable"] #sidechat-composer{opacity:max(.5,var(--dim-min,0));pointer-events:none}
+
+/* ---------- a janela solta: barra de 46px, conversa e caixa ---------- */
+body.sidechat-window #sidechat{--sidechat-col:760px;background:var(--side)}
+body.sidechat-window .sidechat-head{position:static;box-sizing:border-box;flex:none;display:flex;align-items:center;gap:2px;height:46px;padding:0 var(--space-3) 0 var(--space-5);user-select:none}
+body.sidechat-window.mac-lights:not(.tela-cheia) .sidechat-head{padding-left:82px}
+body.sidechat-window .sidechat-head-title{display:block;flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-lg);font-weight:600;color:var(--fg)}
+body.sidechat-window .sidechat-head-actions{margin:0;gap:2px}
+body.sidechat-window .sidechat-head :is(#sidechat-always-on-top,#sidechat-return){display:inline-flex}
+body.sidechat-window #sidechat-always-on-top[aria-pressed=true]{background:transparent;color:var(--subject)}
+body.sidechat-window #sidechat-always-on-top[aria-pressed=true] .icon{fill:currentColor}
+body.sidechat-window #sidechat-detach{display:none}
+body.sidechat-window #sidechat-messages{padding:14px 22px 20px}
+body.sidechat-window #sidechat-composer{padding:0 10px 10px}
+body.sidechat-window #sidechat-composer:has(.sidechat-model:not([hidden])){padding-bottom:var(--space-1)}
+body.sidechat-window #sidechat-composer .attach-pop{left:10px}
+@media (max-width:720px){#sidechat-stage #sidechat-messages{padding-inline:22px}#sidechat-stage #sidechat-composer{padding-inline:14px}}
+/* Pedidos/permissões do lateral: cartão no próprio canal, nunca no #pi-dialog. */
+.sidechat-request{
+ display:flex;flex-direction:column;gap:var(--space-2);margin-top:var(--space-3);
+ padding:var(--space-3);border:1px solid var(--warn);border-radius:var(--r-sm);background:var(--code);
+}
+.sidechat-request-title{margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--warn-text)}
+.sidechat-request-text{margin:0;font-size:var(--fs-sm)}
+/* A confirmação do tutor (#78) traz o comando com quebras de linha: sem isto
+   elas colapsam numa linha só e o aluno não vê o que está aprovando. */
+.sidechat-request-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.sidechat-request-error{margin:0;color:var(--warn-text);font-size:var(--fs-sm)}
+.sidechat-request-actions{display:flex;gap:var(--space-2)}
+.sidechat-option,.sidechat-request-action,.sidechat-request-submit{font-size:var(--fs-xs);padding:4px 9px;align-self:flex-start}
+.sidechat-request-input{
+ width:100%;padding:var(--space-1) var(--space-2);border:1px solid var(--border);
+ border-radius:var(--r-sm);background:var(--surface);color:var(--fg);font-size:var(--fs-sm);
+}

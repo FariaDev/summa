@@ -1,0 +1,21 @@
+{
+  "origem": "fixtures geradas do código antigo de scripts/capturar-153-b11d2d3.mjs antes da migração (divida-sementes-b)",
+  "normalizacao": "caminhos relativos ao RUNTIME; __RUNTIME__ absoluto; __AGORA__ ISO",
+  "passos": {
+    "seed": {
+      "dirs": [
+        "config",
+        "curso-sintetico",
+        "free",
+        "free/sessao-prova-d2d3",
+        "free/sessao-prova-d2d3/materials"
+      ],
+      "arquivos": {
+        "config.json": "{\n  \"vaultPath\": \"__RUNTIME__\",\n  \"runtimePath\": \"__RUNTIME__\",\n  \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n  \"courses\": [\n    {\n      \"id\": \"curso-sintetico\",\n      \"name\": \"Cálculo ILucas\",\n      \"path\": \"__RUNTIME__/curso-sintetico\"\n    }\n  ]\n}\n",
+        "desk.json": "{\n  \"courseId\": \"curso-sintetico\",\n  \"session\": \"__RUNTIME__/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-sintetico\": {\n      \"session\": \"__RUNTIME__/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"__RUNTIME__/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"bounds\": {\n    \"x\": 69,\n    \"y\": 49,\n    \"width\": 1191,\n    \"height\": 763\n  },\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": []\n}\n",
+        "free/sessao-prova-d2d3/materials/Aula-base.pdf": "%PDF-1.7 aula-base sintética da prova D2D3\n",
+        "free/sessao-prova-d2d3/workspace.json": "{\n  \"version\": 2,\n  \"id\": \"sessao-prova-d2d3\",\n  \"title\": \"Sessão livre\",\n  \"draft\": \"\",\n  \"nativePath\": \"\",\n  \"materials\": [\n    {\n      \"id\": \"materials/Aula-base.pdf\",\n      \"name\": \"Aula-base.pdf\",\n      \"path\": \"__RUNTIME__/free/sessao-prova-d2d3/materials/Aula-base.pdf\",\n      \"kind\": \"generated\",\n      \"bytes\": 44,\n      \"sha256\": \"deb5c4b773a543c307c4f0b7141777291a5e5452ce2a01752dc8ab2a7077c80c\",\n      \"addedAt\": \"__AGORA__\"\n    }\n  ],\n  \"promotion\": null,\n  \"rev\": 1,\n  \"createdAt\": \"__AGORA__\",\n  \"updatedAt\": \"__AGORA__\"\n}\n"
+      }
+    }
+  }
+}

@@ -1,0 +1,115 @@
+/* GeoGebra, seletor de modelo e contexto de estudo. A lateral mora em side.css. */
+#ggb-bar{
+ border-bottom:1px solid var(--border);
+ display:flex;align-items:center;gap:var(--space-3);
+ box-sizing:border-box;min-height:40px;padding:0 6px 0 14px;background:var(--surface);flex-shrink:0;
+}
+/* `display:flex` do id vence o `[hidden]{display:none}` do navegador: sem esta
+   regra a barra ficava na tela (invisível pela motion, mas ocupando espaço e
+   recebendo clique/foco) depois de sair do GeoGebra. A saída animada continua
+   porque `motion.css` transiciona `display` com `allow-discrete`. */
+#ggb-bar[hidden]{display:none}
+#ggb-bar strong{margin-right:auto;font-size:var(--fs-lg);font-weight:600;color:var(--fg-strong)}
+#ggb-bar .icon-btn{flex:none;width:32px;height:32px;padding:0}
+/* Quadro limpo por uso (#53): o aviso discreto do que foi guardado e o botão de voltar. */
+#ggb-bar .ggb-board-note{min-width:0;font-size:var(--fs-sm);color:var(--muted)}
+#ggb-bar .ggb-back{flex:none;height:32px;padding:0 10px;border-radius:var(--r-inner);background:none;box-shadow:none;color:var(--fg);font-size:var(--fs-sm);white-space:nowrap}
+#ggb-bar .ggb-back:hover:not(:disabled){background:var(--hover)}
+/* Captura do applet no lugar da view nativa durante o arrasto do divisor do
+   chat (ajustes do GeoGebra): presa à esquerda, no tamanho de antes, cortada
+   se a coluna estreitar. */
+#stage .ggb-freeze{position:absolute;left:0;z-index:3;max-width:none;pointer-events:none;user-select:none}
+/* Estado do applet no miolo (rodada 3, achado 1): o bloco reaproveita o vazio
+   do Caderno (`.review-empty-*`); aqui só o lugar — abaixo da barra até o fim
+   da área, centrado. O `--ggb-bar-h` vem do `ggb.mjs` (altura real da barra,
+   que quebra em duas linhas a 900px). `display:flex` do id venceria o
+   `[hidden]` do navegador, como na `#ggb-bar`. */
+#ggb-state{position:absolute;left:0;right:0;bottom:0;top:var(--ggb-bar-h,0px);display:flex;align-items:center;justify-content:center;padding:var(--space-5);z-index:2}
+#ggb-state[hidden]{display:none}
+#ggb-state .ggb-state-block{grid-column:auto;justify-self:auto;align-self:auto}
+
+/* Corpo do diálogo de Configurações (`.help-body.settings-body`). */
+.settings-body{
+ display:flex;flex-direction:column;gap:var(--space-2);min-height:0;overflow:auto;
+ padding:var(--space-2) var(--space-3) var(--space-3);border-top:1px solid var(--border);
+}
+/* Indicador de modelo e esforço (tickets #14 e #42): um botão embaixo da
+   caixa de mensagem, à direita do Vai junto, com o ponto de conexão e o texto
+   "modelo · esforço" (ou o estado do tutor). É fantasma como os vizinhos da
+   fileira. Em caixa estreita a fileira cede em degraus (`data-fit` da
+   fileira, decidido pelo `core/composerbox.bend#rowFit` sobre o que o host
+   mediu): "model" tira também o esforço; "icon" deixa só o ícone e o ponto (o
+   nome acessível segue completo). No composer Campo (carbon-r3) o indicador
+   mora embaixo da caixa, na linha do "Vai junto" (`.composer-foot`); a
+   fileira da caixa fica com anexar, cadernos, Conferir e Enviar. O popover (`#model-pop`) abre para cima,
+   ancorado nele, e guarda o seletor de modelo e a faixa de esforço
+   (`model-picker.css`). */
+/* Ajustes do indicador: ele encolhe (o nome do modelo ganha reticências) até
+   o piso `--mi-model-floor` antes de virar ícone. Sem borda e com o canto dos
+   outros botões da fileira (2026-10-21: a pílula com borda destoava do clipe e
+   do Enviar, parecia caixa de formulário); alvo de `--ctl` (28px). `#composer-box` na regra do
+   Enviar/Parar porque a margem automática do Parar no `composer.css` (mesma
+   especificidade, vem depois) ganhava e soltava o indicador no meio da fileira
+   durante a resposta. */
+:is(.composer-actions,.composer-foot,.livros-tutor-escolha,.sidechat-model) .model-indicator{
+ --mi-model-floor:72px;
+ display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;margin-left:auto;
+ padding:0 var(--space-2);text-align:left;color:var(--muted);
+}
+:is(.composer-actions,.composer-foot,.livros-tutor-escolha,.sidechat-model) .model-indicator:hover{color:var(--fg)}
+#composer-box :is(.composer-actions,.composer-foot) .model-indicator~:is(#send,#stop){margin-left:0}
+.model-indicator .icon{flex:none;color:var(--faint)}
+.model-indicator .mi-icon{display:none}
+.model-indicator .mi-icon .icon{color:inherit}
+.model-indicator #status-dot{pointer-events:none}
+.model-indicator .mi-logo{display:none;flex:none;color:var(--muted)}
+.model-indicator[data-logo] .mi-logo{display:inline-flex}
+.model-indicator[data-logo] #status-dot{display:none}
+/* O ponto do chip criado por `createModelChip` (superfície sem o HTML do
+   composer): as mesmas medidas e cores do `#status-dot`, e o logo o cobre
+   quando há provedor, como no chat (#616). */
+.model-indicator .mi-dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:var(--r-round);background:var(--success)}
+.model-indicator[data-logo] .mi-dot{display:none}
+.model-indicator[data-offline] .mi-dot{background:var(--warn)}
+.model-indicator .mi-logo .icon{width:14px;height:14px}
+.model-indicator .mi-logo .provider-mono{width:16px;height:16px;border-radius:var(--r-xs);font-size:8px}
+.model-indicator .mi-caret .icon{width:12px;height:12px;color:var(--faint)}
+:is(.composer-actions,.composer-foot,.livros-tutor-escolha,.sidechat-model) .model-indicator[aria-expanded="true"]{background:var(--selected);color:var(--fg-strong)}
+/* O texto é uma linha de duas partes (#27): o nome do modelo e o "· esforço". */
+.model-indicator .mi-text{display:flex;min-width:0;height:18px;line-height:18px;overflow:hidden;white-space:nowrap}
+.model-indicator .mi-model{flex:0 1 auto;min-width:0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+.model-indicator .mi-level{flex:none;white-space:pre;color:var(--faint)}
+.model-indicator[data-state="off"] .mi-text{color:var(--faint)}
+/* Sem internet (#142): o aviso é estado, não erro do tutor; fica legível mesmo
+   no degrau "só ícone", porque é a única pista na caixa. */
+.model-indicator[data-offline] .mi-model{color:var(--warn-text)}
+/* O ponto acompanha o aviso: verde ao lado de "Sem internet" dizia o contrário. */
+.model-indicator[data-offline] #status-dot{background:var(--warn);animation:none}
+.composer-foot[data-fit="icon"] .model-indicator[data-offline] .mi-text{display:flex}
+.composer-foot[data-fit="icon"] .model-indicator[data-offline] :is(.mi-icon,.mi-caret){display:none}
+.composer-foot:is([data-fit="model"],[data-fit="icon"]) .model-indicator .mi-level{display:none}
+.composer-foot[data-fit="icon"] .model-indicator .mi-text{display:none}
+.composer-foot[data-fit="icon"] .model-indicator .mi-icon{display:inline-flex}
+.composer-foot[data-fit="icon"] .model-indicator[data-logo] :is(.mi-icon,#status-dot){display:none}
+.composer-foot[data-fit="icon"] .model-indicator{flex:none;padding:0 var(--space-2)}
+/* O seletor de modelo e a faixa de esforço moram em `model-picker.css`. */
+.model-pop-note{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-2)}
+.model-pop-note[hidden]{display:none}
+.model-pop-note p{margin:0}
+.model-pop-lead{font-size:var(--fs-sm);font-weight:600;color:var(--fg-strong)}
+.model-pop-note .fine{line-height:1.5}
+.chat-pop .model-pop-note button{
+ width:auto;justify-content:center;padding:0 var(--space-3);border-radius:var(--r-round);
+ background:var(--primary);color:var(--primary-fg);font-weight:600;
+}
+.chat-pop .model-pop-note button:is(:hover,:active){background:var(--primary-hover)}
+/* Contexto de estudo: os dois campos moram no submenu Mais opções → Contexto
+   (#123), não mais soltos acima das mensagens. */
+#study-context{display:flex;gap:var(--space-2)}
+#study-context[hidden]{display:none}
+#study-context input{
+ flex:1;min-width:0;padding:var(--space-2) var(--space-3);border:0;
+ border-radius:var(--r-md);background:var(--field-fill);color:var(--fg);font-size:var(--fs-sm);
+}
+#study-context input::placeholder{color:var(--faint)}
+#study-context button{display:block;flex:none;font-size:var(--fs-xs);padding:5px 7px;max-width:135px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
