@@ -66,6 +66,7 @@ mod isolamento_webview;
 #[cfg(target_os = "linux")]
 mod placa_video;
 mod janela;
+mod janela_copia;
 mod zipmin;
 mod livre;
 mod menu;
@@ -264,6 +265,16 @@ fn idioma_da_versao_anterior(mesa: &std::path::Path) -> Option<String> {
     idioma_salvo_do_valor(serde_json::from_str::<serde_json::Value>(&texto).ok().as_ref())
 }
 
+/// O tema guardado na 1.5.3, para a janela da cópia.
+fn tema_da_versao_anterior() -> String {
+    let estado = pastas_da_migracao().and_then(|(_, origem)| {
+        let texto = config::ler_texto_com_retry(
+            &migracao::runtime_da_mesa(std::path::Path::new(&origem)).join("desk.json")).ok()?;
+        serde_json::from_str::<serde_json::Value>(&texto).ok()
+    });
+    aparencia::tema_do_boot_valor(estado.as_ref(), None)
+}
+
 /// O idioma da URL da primeira página: o guardado aqui; na primeira abertura, o da 1.5.3.
 fn idioma_da_primeira_pagina(salvo: Option<&str>, resolvido: &str, tem_estado: bool) -> String {
     let pasta_escolhida = std::env::var("SUMMA_NATIVO_CASCA_DIR").is_ok_and(|v| !v.trim().is_empty());
@@ -279,14 +290,11 @@ fn idioma_da_primeira_pagina(salvo: Option<&str>, resolvido: &str, tem_estado: b
     idioma_da_versao_anterior(std::path::Path::new(&origem)).unwrap_or_else(|| resolvido.to_string())
 }
 
-/// Migração da primeira abertura, uma vez só, no início do setup
-/// (antes de qualquer uso da pasta): com `SUMMA_NATIVO_CASCA_DIR`
-/// definida ela nunca roda. Devolve `Ok(true)` só quando arquivos foram
-/// copiados da 1.5.3. Falha mostra diálogo nativo ao aluno e encerra o
-/// app sem criar a pasta do porte, para não abrir vazio e nunca mais migrar.
-fn migrar_pasta_propria_uma_vez() -> Result<bool, boot_recusado::Recusa> {
+/// Destino e origem da cópia da primeira abertura; com a pasta escolhida por
+/// `SUMMA_NATIVO_CASCA_DIR`, não há cópia.
+fn pastas_da_migracao() -> Option<(String, String)> {
     if std::env::var("SUMMA_NATIVO_CASCA_DIR").is_ok_and(|v| !v.trim().is_empty()) {
-        return Ok(false);
+        return None;
     }
     let (casa, appdata, xdg) = (
         std::env::var("HOME").ok(),
@@ -294,9 +302,18 @@ fn migrar_pasta_propria_uma_vez() -> Result<bool, boot_recusado::Recusa> {
         std::env::var("XDG_CONFIG_HOME").ok(),
     );
     let destino = dir_casca_de(None, casa.clone(), appdata.clone(), xdg.clone(), std::env::consts::OS);
-    let origem = dir_legado_de(casa, appdata, xdg, std::env::consts::OS);
+    Some((destino, dir_legado_de(casa, appdata, xdg, std::env::consts::OS)))
+}
+
+/// Migração da primeira abertura, uma vez só, no início do setup
+/// (antes de qualquer uso da pasta): com `SUMMA_NATIVO_CASCA_DIR`
+/// definida ela nunca roda. Devolve `Ok(true)` só quando arquivos foram
+/// copiados da 1.5.3. Falha mostra diálogo nativo ao aluno e encerra o
+/// app sem criar a pasta do porte, para não abrir vazio e nunca mais migrar.
+fn migrar_pasta_propria_uma_vez(progresso: &migracao::Progresso) -> Result<bool, boot_recusado::Recusa> {
+    let Some((destino, origem)) = pastas_da_migracao() else { return Ok(false) };
     match migracao::migrar_para_pasta_propria(
-        std::path::Path::new(&destino), std::path::Path::new(&origem)) {
+        std::path::Path::new(&destino), std::path::Path::new(&origem), progresso) {
         Ok(res) if !res.copiados.is_empty() => {
             diag!(
                 "[summa-nativo] migração da primeira abertura: {} arquivos copiados de {} para {}",
@@ -306,7 +323,9 @@ fn migrar_pasta_propria_uma_vez() -> Result<bool, boot_recusado::Recusa> {
         Ok(_) => Ok(false),
         Err(erro) => {
             eprintln!("Summa Nativo: a migração dos dados da Summa 1.5.3 falhou e nada foi copiado. {erro}");
-            Err(aviso_falha_migracao(&erro))
+            let idioma = idioma_da_versao_anterior(std::path::Path::new(&origem))
+                .unwrap_or_else(|| idioma_resolvido_do_processo().to_string());
+            Err(aviso_falha_migracao(&erro, &idioma))
         }
     }
 }
@@ -329,14 +348,15 @@ fn converter_lojas_da_153() {
 }
 
 /// Diálogo nativo da falha de migração: o que houve e o que fazer,
-/// no idioma resolvido do processo, sem jargão.
-fn aviso_falha_migracao(detalhe: &str) -> boot_recusado::Recusa {
-    let em_ingles = idioma_resolvido_do_processo().starts_with("en");
+/// no idioma escolhido na 1.5.3 (sem escolha, o do sistema), sem jargão.
+fn aviso_falha_migracao(detalhe: &str, idioma: &str) -> boot_recusado::Recusa {
+    let em_ingles = idioma.starts_with("en");
     let (titulo, mensagem) = if em_ingles {
         ("Summa 2: your data could not be copied",
          format!("We could not copy your data from the previous version of Summa. Nothing was deleted: \
                   your old folder is exactly as it was. Please close the previous version if it is open, \
-                  check that there is free disk space, and open this app again.\n\n{detalhe}"))
+                  check that there is free disk space, and open this app again.\n\n\
+                  Technical details (in Portuguese): {detalhe}"))
     } else {
         ("Summa 2: seus dados não foram copiados",
          format!("Não conseguimos copiar seus dados da versão anterior da Summa. Nada foi apagado: \
@@ -2675,6 +2695,159 @@ fn configurar_url_inicial<R: tauri::Runtime>(
     }
 }
 
+/// A janela principal fora do nascimento automático, depois da cópia da
+/// primeira abertura.
+fn criar_principal(app: &tauri::AppHandle) {
+    let config = app.config().app.windows.iter().find(|j| j.label == "principal").expect("a principal está na config");
+    tauri::WebviewWindowBuilder::from_config(app, config)
+        .and_then(|construtor| construtor.build())
+        .expect("a janela principal não abriu");
+}
+
+/// A partida com a janela principal já criada e os dados no lugar.
+fn preparar_partida(
+    app: &tauri::AppHandle, migrou: bool, mut estado_boot: Option<serde_json::Value>, mut idioma_boot: String,
+) {
+    use tauri::Manager as _;
+    // `sweepAtBoot` fiel (`desk/main.cjs:160`, `opencode-serve-owner.cjs:402-412`).
+    let dir_boot = dir_casca();
+    /* Reaproveita o estado já lido; só relê quando a migração copiou a 1.5.3. */
+    if migrou {
+        estado_boot = ler_estado_json_do_dir(&dir_boot);
+        let idioma_salvo = idioma_salvo_do_valor(estado_boot.as_ref());
+        idioma_boot = resolver_idioma_ui(idioma_salvo.as_deref(), &locale_sistema_do_processo()).to_string();
+        if let Ok(mut config) = app.state::<EstadoConfig>().0.lock() {
+            config.idioma_salvo = idioma_salvo;
+            config.idioma_resolvido = idioma_boot.clone();
+        }
+    }
+    /* #664/#684: o config ilegível sai para a cópia antes de qualquer
+       gravação; o aviso espera o `init` da webview. */
+    match config_corrompida::preparar_no_boot(&dir_boot) {
+        Ok(Some(aviso)) => {
+            if let Ok(mut guardado) = app.state::<config_corrompida::EstadoAvisoConfig>().0.lock() {
+                *guardado = Some(aviso);
+            }
+        }
+        Ok(None) => {}
+        Err(mensagem) => {
+            eprintln!("[config] {mensagem}");
+            boot_recusado::recusar(app, boot_recusado::Recusa {titulo: "Summa", mensagem});
+            return;
+        }
+    }
+    let recuperou = match recuperar_restauracao_no_boot(&dir_boot) {
+        Ok(recuperou) => recuperou,
+        Err(recusa) => {
+            boot_recusado::recusar(app, recusa);
+            return;
+        }
+    };
+    if recuperou {
+        estado_boot = ler_estado_json_do_dir(&dir_boot);
+        let idioma_salvo = idioma_salvo_do_valor(estado_boot.as_ref());
+        idioma_boot = resolver_idioma_ui(idioma_salvo.as_deref(), &locale_sistema_do_processo()).to_string();
+        if let Ok(mut config) = app.state::<EstadoConfig>().0.lock() {
+            config.idioma_salvo = idioma_salvo;
+            config.idioma_resolvido = idioma_boot.clone();
+        }
+    }
+    /* Pré-aquece a detecção/versão do OpenCode em paralelo ao resto do
+       setup e ao boot da WebView para não travar o primeiro casca_config. */
+    app.state::<PreAquecimentoTutor>().iniciar(dir_boot.clone());
+    converter_lojas_da_153();
+    importar_rotulos_do_estado_com(std::path::Path::new(&dir_boot), estado_boot.as_ref());
+    {
+        let dir_orfaos = dir_boot.clone();
+        let _ = std::thread::Builder::new()
+            .name("summa-orfaos-boot".into())
+            .spawn(move || {
+                let _ = opencode_orfaos::recolher_na_partida(&dir_orfaos);
+            });
+    }
+    /* G1/AT1: no modo de prova `antiloopback-<porta>`, a sonda roda nesta
+       janela auxiliar do protocolo `mesa-prova`, sem a CSP da casca que
+       mascararia fetch/iframes; fora desse modo nada é criado. */
+    #[cfg(any(feature = "prova-sondas", debug_assertions))]
+    if let Some(porta) = janela::porta_prova_antiloopback_ativa() {
+        if let Err(erro) = janela::abrir_janela_prova_antiloopback(app, porta) {
+            eprintln!("[anti-loopback] janela de prova não abriu: {erro}");
+        }
+    }
+    {
+        let concessoes = app.state::<concessoes::EstadoConcessoes>();
+        concessoes::carregar_do_disco_com_estado(
+            &concessoes,
+            std::path::Path::new(&dir_boot),
+            pdf_da_casca().as_deref(),
+            estado_boot.as_ref(),
+        );
+    }
+    // B.11 phone (DECISÃO D23): o host de celular publica os
+    // eventos `phone-event` na janela principal (o `send` da fiel).
+    app.manage(std::sync::Arc::new(phone::PhoneEstado::producao(
+        app.clone(),
+    )));
+    // B.9: geometria fiel do placeWindow + menu nativo inicial
+    // (P2-4: já no idioma resolvido, sem flash PT; o shim
+    // sincroniza mapa/rótulos no boot).
+    if casca_real_ligada() {
+        notificacao::instalar_foco(app);
+        /* Ciclo de estudo: no macOS observa esconder/mostrar o app e
+           dormir/acordar o sistema; no Windows o broadcast de energia
+           e no Linux o logind/DBus (fiel `desk/main.cjs:184,195,
+           290-294`). */
+        instalar_ciclo_estudo(app.clone());
+        // B.11 (B9#3): no Windows/Linux a moldura do SO sai e a
+        // barra própria (overlay do renderer) assume; no macOS
+        // a decisão devolve "system" e nada muda.
+        barra_titulo::aplicar_decoracoes(app);
+        // B.11 D27/D28: o ouvinte da ponte Ambitus sobe junto da
+        // casca real (só nesse modo o shim escuta os eventos dele).
+        // Falha de transporte não derruba o app: loga e segue sem ponte.
+        {
+            use tauri::Manager;
+            let transporte = app.state::<ambitus::TransporteAmbitus>();
+            let concessoes_vivas = app.state::<concessoes::EstadoConcessoes>().inner().clone();
+            match ambitus::iniciar(&transporte, app, &dir_boot, concessoes_vivas) {
+                Ok(porta) => {
+                    diag!("[casca-ambitus] ponte no ar porta={porta}")
+                }
+                Err(erro) => diag!("[casca-ambitus] ponte nao subiu: {erro}"),
+            }
+        }
+        colocar_janela(app, &dir_boot, estado_boot.as_ref());
+        // Reação em runtime a remoção/mudança de monitor/escala (fiel
+        // `display-removed`/`display-metrics-changed` dos três hosts).
+        monitores::instalar(app.clone());
+            let inicial = menu::PedidoMenu {
+                mapa: Default::default(),
+                rotulos: menu::rotulos_do_idioma(&idioma_boot),
+                conferir: true,
+                capturar_disponivel: conferir::capturar_disponivel(),
+                conferir_app: None,
+            };
+        if let Err(erro) = menu::instalar_menu(app, &inicial) {
+            diag!("[casca-menu] menu inicial falhou: {erro}");
+        }
+        #[cfg(target_os = "windows")]
+        if let Some(janela) = app.get_webview_window("principal") {
+            menu::instalar_f11_webview(&janela);
+        }
+        #[cfg(target_os = "linux")]
+        menu::instalar_atalhos_gtk(app);
+    }
+    aparencia::aplicar_no_boot(app, estado_boot.as_ref());
+    #[cfg(target_os = "linux")]
+    {
+        let _ = std::thread::Builder::new()
+            .name("summa-atalho-linux".into())
+            .spawn(atalho_linux::garantir_no_boot);
+    }
+    aviso_abertura::boot_aceito();
+    medicao::ligar(app);
+}
+
 pub fn run() {
     opencode_orfaos::marcar_inicio();
     #[cfg(target_os = "linux")]
@@ -2708,6 +2881,8 @@ pub fn run() {
                 let _ = janela.unminimize();
                 let _ = janela.show();
                 let _ = janela.set_focus();
+            } else {
+                janela_copia::mostrar(app);
             }
         }))
     } else {
@@ -2761,9 +2936,22 @@ pub fn run() {
         &idioma_da_url,
         do_boot.tema.as_deref(),
     );
+    /* Com estudos a copiar, a principal nasce depois da cópia (`janela_copia`). */
+    let com_copia = pastas_da_migracao().is_some_and(|(destino, origem)|
+        migracao::ha_o_que_copiar(std::path::Path::new(&destino), std::path::Path::new(&origem)));
+    if com_copia {
+        for janela in &mut contexto.config_mut().app.windows {
+            janela.create = false;
+        }
+    }
     let construtor = construtor.on_page_load(|webview, carga| {
-        if webview.label() == "principal" && carga.event() == tauri::webview::PageLoadEvent::Finished {
-            aviso_abertura::janela_carregada();
+        if carga.event() != tauri::webview::PageLoadEvent::Finished {
+            return;
+        }
+        match webview.label() {
+            "principal" => aviso_abertura::janela_carregada(),
+            janela_copia::ROTULO => janela_copia::carregada(webview),
+            _ => {}
         }
     });
     // Atalho global do Conferir existe só no Windows (`conferir/atalho_win.rs`):
@@ -2806,6 +2994,14 @@ pub fn run() {
             menu::tratar_clique(app, evento.id().as_ref());
         })
         .on_window_event(|janela, evento| {
+            /* Nada daqui vale para ela, e a geometria criaria a pasta de dados no
+               meio da cópia. Fechá-la não cancela nada. */
+            if janela.label() == janela_copia::ROTULO {
+                if let WindowEvent::CloseRequested { api, .. } = evento {
+                    api.prevent_close();
+                }
+                return;
+            }
             if matches!(evento, WindowEvent::Resized(_) | WindowEvent::Focused(_) | WindowEvent::ThemeChanged(_)) {
                 barra_titulo::repor_luzes(janela);
             }
@@ -2987,153 +3183,26 @@ pub fn run() {
             // Primeira abertura: cópia única da 1.5.3 para a pasta
             // própria, antes de qualquer uso dela; falha mostra
             // diálogo e encerra sem criar o destino.
-            let migrou = match migrar_pasta_propria_uma_vez() {
-                Ok(migrou) => migrou,
-                Err(recusa) => {
-                    boot_recusado::recusar(app.handle(), recusa);
-                    return Ok(());
+            if !com_copia {
+                match migrar_pasta_propria_uma_vez(&Default::default()) {
+                    Ok(migrou) => preparar_partida(app.handle(), migrou, estado_boot, idioma_inicial),
+                    Err(recusa) => boot_recusado::recusar(app.handle(), recusa),
                 }
-            };
-            // `sweepAtBoot` fiel (`desk/main.cjs:160`, `opencode-serve-owner.cjs:402-412`).
-            let dir_boot = dir_casca();
-            /* Reaproveita o estado já lido; só relê quando a migração copiou a 1.5.3. */
-            let mut estado_boot = estado_boot;
-            let mut idioma_boot = idioma_inicial;
-            if migrou {
-                estado_boot = ler_estado_json_do_dir(&dir_boot);
-                let idioma_salvo = idioma_salvo_do_valor(estado_boot.as_ref());
-                idioma_boot = resolver_idioma_ui(idioma_salvo.as_deref(), &locale_sistema_do_processo()).to_string();
-                if let Ok(mut config) = app.state::<EstadoConfig>().0.lock() {
-                    config.idioma_salvo = idioma_salvo;
-                    config.idioma_resolvido = idioma_boot.clone();
-                }
+                return Ok(());
             }
-            /* #664/#684: o config ilegível sai para a cópia antes de qualquer
-               gravação; o aviso espera o `init` da webview. */
-            match config_corrompida::preparar_no_boot(&dir_boot) {
-                Ok(Some(aviso)) => {
-                    if let Ok(mut guardado) = app.state::<config_corrompida::EstadoAvisoConfig>().0.lock() {
-                        *guardado = Some(aviso);
+            janela_copia::rodar(
+                app.handle(),
+                idioma_da_url,
+                tema_da_versao_anterior(),
+                migrar_pasta_propria_uma_vez,
+                move |app, copiada| match copiada {
+                    Ok(migrou) => {
+                        criar_principal(app);
+                        preparar_partida(app, migrou, estado_boot, idioma_inicial);
                     }
-                }
-                Ok(None) => {}
-                Err(mensagem) => {
-                    eprintln!("[config] {mensagem}");
-                    boot_recusado::recusar(app.handle(), boot_recusado::Recusa {titulo: "Summa", mensagem});
-                    return Ok(());
-                }
-            }
-            let recuperou = match recuperar_restauracao_no_boot(&dir_boot) {
-                Ok(recuperou) => recuperou,
-                Err(recusa) => {
-                    boot_recusado::recusar(app.handle(), recusa);
-                    return Ok(());
-                }
-            };
-            if recuperou {
-                estado_boot = ler_estado_json_do_dir(&dir_boot);
-                let idioma_salvo = idioma_salvo_do_valor(estado_boot.as_ref());
-                idioma_boot = resolver_idioma_ui(idioma_salvo.as_deref(), &locale_sistema_do_processo()).to_string();
-                if let Ok(mut config) = app.state::<EstadoConfig>().0.lock() {
-                    config.idioma_salvo = idioma_salvo;
-                    config.idioma_resolvido = idioma_boot.clone();
-                }
-            }
-            /* Pré-aquece a detecção/versão do OpenCode em paralelo ao resto do
-               setup e ao boot da WebView para não travar o primeiro casca_config. */
-            app.state::<PreAquecimentoTutor>().iniciar(dir_boot.clone());
-            converter_lojas_da_153();
-            importar_rotulos_do_estado_com(std::path::Path::new(&dir_boot), estado_boot.as_ref());
-            {
-                let dir_orfaos = dir_boot.clone();
-                let _ = std::thread::Builder::new()
-                    .name("summa-orfaos-boot".into())
-                    .spawn(move || {
-                        let _ = opencode_orfaos::recolher_na_partida(&dir_orfaos);
-                    });
-            }
-            /* G1/AT1: no modo de prova `antiloopback-<porta>`, a sonda roda nesta
-               janela auxiliar do protocolo `mesa-prova`, sem a CSP da casca que
-               mascararia fetch/iframes; fora desse modo nada é criado. */
-            #[cfg(any(feature = "prova-sondas", debug_assertions))]
-            if let Some(porta) = janela::porta_prova_antiloopback_ativa() {
-                if let Err(erro) = janela::abrir_janela_prova_antiloopback(app.handle(), porta) {
-                    eprintln!("[anti-loopback] janela de prova não abriu: {erro}");
-                }
-            }
-            use tauri::Manager as _;
-            {
-                let concessoes = app.state::<concessoes::EstadoConcessoes>();
-                concessoes::carregar_do_disco_com_estado(
-                    &concessoes,
-                    std::path::Path::new(&dir_boot),
-                    pdf_da_casca().as_deref(),
-                    estado_boot.as_ref(),
-                );
-            }
-            // B.11 phone (DECISÃO D23): o host de celular publica os
-            // eventos `phone-event` na janela principal (o `send` da fiel).
-            app.manage(std::sync::Arc::new(phone::PhoneEstado::producao(
-                app.handle().clone(),
-            )));
-            // B.9: geometria fiel do placeWindow + menu nativo inicial
-            // (P2-4: já no idioma resolvido, sem flash PT; o shim
-            // sincroniza mapa/rótulos no boot).
-            if casca_real_ligada() {
-                notificacao::instalar_foco(app.handle());
-                /* Ciclo de estudo: no macOS observa esconder/mostrar o app e
-                   dormir/acordar o sistema; no Windows o broadcast de energia
-                   e no Linux o logind/DBus (fiel `desk/main.cjs:184,195,
-                   290-294`). */
-                instalar_ciclo_estudo(app.handle().clone());
-                // B.11 (B9#3): no Windows/Linux a moldura do SO sai e a
-                // barra própria (overlay do renderer) assume; no macOS
-                // a decisão devolve "system" e nada muda.
-                barra_titulo::aplicar_decoracoes(app.handle());
-                // B.11 D27/D28: o ouvinte da ponte Ambitus sobe junto da
-                // casca real (só nesse modo o shim escuta os eventos dele).
-                // Falha de transporte não derruba o app: loga e segue sem ponte.
-                {
-                    use tauri::Manager;
-                    let transporte = app.state::<ambitus::TransporteAmbitus>();
-                    let concessoes_vivas = app.state::<concessoes::EstadoConcessoes>().inner().clone();
-                    match ambitus::iniciar(&transporte, app.handle(), &dir_boot, concessoes_vivas) {
-                        Ok(porta) => {
-                            diag!("[casca-ambitus] ponte no ar porta={porta}")
-                        }
-                        Err(erro) => diag!("[casca-ambitus] ponte nao subiu: {erro}"),
-                    }
-                }
-                colocar_janela(app.handle(), &dir_boot, estado_boot.as_ref());
-                // Reação em runtime a remoção/mudança de monitor/escala (fiel
-                // `display-removed`/`display-metrics-changed` dos três hosts).
-                monitores::instalar(app.handle().clone());
-                    let inicial = menu::PedidoMenu {
-                        mapa: Default::default(),
-                        rotulos: menu::rotulos_do_idioma(&idioma_boot),
-                        conferir: true,
-                        capturar_disponivel: conferir::capturar_disponivel(),
-                        conferir_app: None,
-                    };
-                if let Err(erro) = menu::instalar_menu(app.handle(), &inicial) {
-                    diag!("[casca-menu] menu inicial falhou: {erro}");
-                }
-                #[cfg(target_os = "windows")]
-                if let Some(janela) = app.get_webview_window("principal") {
-                    menu::instalar_f11_webview(&janela);
-                }
-                #[cfg(target_os = "linux")]
-                menu::instalar_atalhos_gtk(app.handle());
-            }
-            aparencia::aplicar_no_boot(app.handle(), estado_boot.as_ref());
-            #[cfg(target_os = "linux")]
-            {
-                let _ = std::thread::Builder::new()
-                    .name("summa-atalho-linux".into())
-                    .spawn(atalho_linux::garantir_no_boot);
-            }
-            aviso_abertura::boot_aceito();
-            medicao::ligar(app.handle());
+                    Err(recusa) => boot_recusado::recusar(app, recusa),
+                },
+            );
             Ok(())
         })
         .invoke_handler(boot_recusado::com_guarda(tauri::generate_handler![
@@ -3400,6 +3469,10 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             if matches!(evento, tauri::RunEvent::Ready) {
                 encerrar_macos::instalar(app_handle);
+            }
+            /* Durante a cópia não há UI com o que gravar: sai na hora. */
+            if janela_copia::em_curso() {
+                return;
             }
             if matches!(evento, tauri::RunEvent::Exit) {
                 use tauri::Manager;

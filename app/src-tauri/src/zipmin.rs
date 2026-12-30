@@ -147,6 +147,11 @@ pub fn sha256_hex(dados: &[u8]) -> String {
 /// Hash + tamanho em streaming (PDF de 200 MB não vira Vec inteiro de uma vez
 /// só para o hash; a cópia usa `std::fs::copy`).
 pub fn hash_arquivo(caminho: &Path) -> ResultadoZip<(String, u64)> {
+    hash_arquivo_com(caminho, |_| {})
+}
+
+/// `hash_arquivo` que conta os bytes lidos, para quem mostra progresso.
+pub fn hash_arquivo_com(caminho: &Path, avancar: impl Fn(u64)) -> ResultadoZip<(String, u64)> {
     let mut arquivo = File::open(caminho)
         .map_err(|e| format!("não foi possível ler {}: {e}", caminho.display()))?;
     let mut hash = Sha256::new();
@@ -161,6 +166,7 @@ pub fn hash_arquivo(caminho: &Path) -> ResultadoZip<(String, u64)> {
         }
         hash.update(&buf[..lido]);
         total += lido as u64;
+        avancar(lido as u64);
     }
     Ok((hash.finalizar(), total))
 }

@@ -215,6 +215,7 @@ export default defineConfig({
         casca: path.join(TAURI_DIR, 'casca.html'),
         /* B.11 D2: página de impressão do material na janela escondida. */
         materialPrint: path.join(TAURI_DIR, 'material-print.html'),
+        copiando: path.join(TAURI_DIR, 'copiando.html'),
       },
     },
   },

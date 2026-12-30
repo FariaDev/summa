@@ -427,6 +427,8 @@ test('espera a primeira página do PDF visível pintar e também aguarda KaTeX a
     assert.deepEqual(ordem, [], 'não formata nada enquanto o PDF visível não pintou a primeira página');
 
     pdfAindaPendente = false;
+    // Espera a primeira bolha, não um prazo fixo (o relógio do Windows atrasa); depois, tempo de sobra para a 8 furar a fila.
+    for (let i = 0; i < 400 && !ordem.length; i++) await esperar(1);
     await esperar(40);
     assert.deepEqual(ordem, [9], 'ao encontrar .math-loading na bolha 9, aguarda o KaTeX antes da 8');
     assert.ok(liberarMath, 'waitMath foi chamado');

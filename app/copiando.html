@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- Janela da cópia da primeira abertura (src-tauri/src/janela_copia.rs). Só mostra: não chama comando nenhum.
+     As barras são as da atualização (loading-chart.mjs). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Summa</title>
+<style>
+@font-face{font-family:"Wix Madefor Text";src:url("casca-real/src/fonts/WixMadeforText.woff2") format("woff2");font-weight:400 700}
+@font-face{font-family:"STIX Two Text";src:url("casca-real/src/fonts/STIXTwoText.woff2") format("woff2");font-weight:400 700}
+/* As cores são as de casca-real/style.css. */
+:root{color-scheme:light dark;--fg:light-dark(#161616,#f4f4f4);--muted:light-dark(#565656,#b0b0b0)}
+:root[data-tema=light]{color-scheme:light}
+:root[data-tema=dark]{color-scheme:dark}
+body{
+  margin:0;height:100vh;box-sizing:border-box;padding:0 40px;overflow:hidden;cursor:default;user-select:none;-webkit-user-select:none;
+  display:flex;flex-direction:column;justify-content:center;
+  color:var(--fg);background:light-dark(#ffffff,#161616);
+  font:14px/1.45 "Wix Madefor Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+}
+h1{margin:0;font:600 23px/1.2 "STIX Two Text",Georgia,serif}
+/* Como em casca-real/src/dialogs.css, com o dobro da altura e o violeta da marca (--sub-calc). */
+.loading-chart{forced-color-adjust:none;display:flex;align-items:flex-end;gap:3px;height:80px;margin:18px 0 14px;color:light-dark(#8f7ddb,#a596e6)}
+.loading-chart i{flex:1;max-width:14px}
+.loading-chart b{display:block;height:100%;background:currentColor;transform:scaleY(0);transform-origin:50% 100%;transition:transform .6s cubic-bezier(.2,0,.1,1)}
+p{margin:0;display:flex;justify-content:space-between;gap:16px;color:var(--muted)}
+#porcento{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.loading-chart b{transition:none}}
+</style>
+</head>
+<body>
+<h1 id="titulo">Copiando seus estudos</h1>
+<p><span id="nota">Isso só acontece na primeira vez.</span><span id="porcento">0%</span></p>
+<script type="module">
+import {loadingChart, paintChart} from './casca-real/src/loading-chart.mjs';
+
+const pedido = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+document.documentElement.dataset.tema = pedido.get('tema') || 'auto';
+if (pedido.get('lang') === 'en') {
+  document.documentElement.lang = 'en';
+  $('titulo').textContent = 'Copying your studies';
+  $('nota').textContent = 'This only happens the first time.';
+}
+const barras = loadingChart($('titulo').textContent);
+$('titulo').after(barras);
+/* O Rust chama com a parte já feita, de 0 a 1. */
+window.progresso = parte => {
+  paintChart(barras, parte * 100);
+  $('porcento').textContent = Math.floor(parte * 100) + '%';
+};
+window.progresso(0);
+</script>
+</body>
+</html>

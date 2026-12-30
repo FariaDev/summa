@@ -24,7 +24,7 @@ pub(crate) fn recusar(app: &tauri::AppHandle, recusa: Recusa) {
     use tauri::Manager;
     use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
     RECUSADO.store(true, Ordering::SeqCst);
-    if let Some(janela) = app.get_webview_window("principal") {
+    for janela in app.webview_windows().values() {
         let _ = janela.hide();
     }
     app.dialog()

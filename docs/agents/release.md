@@ -7,7 +7,7 @@ A Summa 2 se atualiza pelo atualizador do Tauri, que lê `latest.json` na releas
 
 ## Chaves
 
-- Atualizador da Summa 2: a pública fica em `app/src-tauri/tauri.updater.conf.json`; a privada e a senha, só com o autor. Enquanto a pública for o marcador, o CI gera instaladores **sem** atualizador e avisa: não publique esses.
+- Atualizador da Summa 2: a pública fica em `app/src-tauri/tauri.updater.conf.json`; a privada e a senha, só com o autor.
 - Manifesto que a 1.5.4 confere: a chave de atualização da versão antiga, também só com o autor.
 
 ## Cada versão 2.x

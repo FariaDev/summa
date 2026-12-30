@@ -142,7 +142,7 @@ fn duas_formas_copiam_e_leitores_reais_leem_da_copia() {
         let antes_mesa = inventario_sha256(&mesa);
         let antes_rt = if runtime != mesa.join("runtime") { inventario_sha256(&runtime) } else { BTreeMap::new() };
 
-        let res = migrar_para_pasta_propria(&destino, &mesa).unwrap_or_else(|e| panic!("forma fora={fora}: {e}"));
+        let res = migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap_or_else(|e| panic!("forma fora={fora}: {e}"));
 
         assert_eq!(inventario_sha256(&mesa), antes_mesa, "raiz de Mesa intocada (fora={fora})");
         if !antes_rt.is_empty() { assert_eq!(inventario_sha256(&runtime), antes_rt, "runtime externo intocado"); }
@@ -216,7 +216,7 @@ fn duas_formas_copiam_e_leitores_reais_leem_da_copia() {
 fn gravar_pelo_porte_muda_so_a_copia() {
     let tmp = tempfile::tempdir().unwrap();
     let (mesa, _runtime, destino) = semear(tmp.path(), false);
-    migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     let antes = inventario_sha256(&mesa);
 
     crate::estudo::gravar_estudo(&destino, "review.json", r#"{"version":1,"items":[]}"#).unwrap();
@@ -243,9 +243,9 @@ fn gravar_pelo_porte_muda_so_a_copia() {
 fn segunda_abertura_nao_copia_nem_sobrescreve() {
     let tmp = tempfile::tempdir().unwrap();
     let (mesa, _r, destino) = semear(tmp.path(), false);
-    migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     crate::estudo::gravar_estudo(&destino, "review.json", r#"{"editado":true}"#).unwrap();
-    let res = migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    let res = migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     assert!(res.copiados.is_empty(), "segunda abertura nao copia: {:?}", res.copiados);
     assert_eq!(std::fs::read_to_string(destino.join("estudo/review.json")).unwrap(), r#"{"editado":true}"#);
 }
@@ -256,7 +256,7 @@ fn queda_no_meio_descarta_temporaria_e_recomeca() {
     let (mesa, _r, destino) = semear(tmp.path(), true);
     let temporaria = tmp.path().join(".Summa Nativo.migracao-tmp");
     gravar(&temporaria, "lixo-parcial.json", b"{\"incompleto\":");
-    migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     assert!(!temporaria.exists(), "temporaria descartada");
     assert!(destino.join("estado.json").is_file(), "copia completa apos recomeço");
 }
@@ -267,12 +267,12 @@ fn falhas_nao_criam_a_pasta_do_porte() {
     let tmp = tempfile::tempdir().unwrap();
     let (mesa, _r, destino) = semear(tmp.path(), true);
     std::fs::remove_dir_all(tmp.path().join("runtime-fora")).unwrap();
-    let erro = migrar_para_pasta_propria(&destino, &mesa).unwrap_err();
+    let erro = migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap_err();
     assert!(erro.contains("runtime"), "erro claro cita o runtime: {erro}");
     assert!(!destino.exists(), "sem pasta do porte na falha");
     // Sem 1.5.3 instalada: app novo normal, sem erro.
     let vazio = tmp.path().join("nada-aqui");
-    let res = migrar_para_pasta_propria(&vazio.join("Summa Nativo"), &vazio.join("Mesa de Estudos")).unwrap();
+    let res = migrar_para_pasta_propria(&vazio.join("Summa Nativo"), &vazio.join("Mesa de Estudos"), &Progresso::default()).unwrap();
     assert!(res.copiados.is_empty());
     assert!(!vazio.join("Summa Nativo").exists());
 }
@@ -282,7 +282,7 @@ fn destino_com_dados_nao_copia_nem_sobrescreve() {
     let tmp = tempfile::tempdir().unwrap();
     let (mesa, _r, destino) = semear(tmp.path(), false);
     gravar(&destino, "estado.json", br#"{"proprio":true}"#);
-    let res = migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    let res = migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     assert!(res.copiados.is_empty());
     assert_eq!(std::fs::read_to_string(destino.join("estado.json")).unwrap(), r#"{"proprio":true}"#);
 }
@@ -292,8 +292,8 @@ fn duas_aberturas_simultaneas_nao_se_atropelam() {
     let tmp = tempfile::tempdir().unwrap();
     let (mesa, _r, destino) = semear(tmp.path(), false);
     let (d1, m1) = (destino.clone(), mesa.clone());
-    let h = std::thread::spawn(move || migrar_para_pasta_propria(&d1, &m1));
-    let r2 = migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    let h = std::thread::spawn(move || migrar_para_pasta_propria(&d1, &m1, &Progresso::default()));
+    let r2 = migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     let r1 = h.join().unwrap().unwrap();
     assert_eq!(r1.copiados.len() + r2.copiados.len() > 0, true, "uma das duas copiou");
     assert!(destino.join("estado.json").is_file());
@@ -305,7 +305,7 @@ fn trava_de_abertura_morta_nao_prende_a_proxima() {
     let (mesa, _r, destino) = semear(tmp.path(), false);
     // Queda no meio deixou o arquivo da trava para trás (processo morto).
     gravar(tmp.path(), "Summa Nativo.migracao.lock", b"morta\n");
-    migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     assert!(destino.join("estado.json").is_file(), "migracao anda com trava velha esquecida");
 }
 
@@ -314,7 +314,7 @@ fn config_ilegivel_e_erro_sem_criar_destino() {
     let tmp = tempfile::tempdir().unwrap();
     let (mesa, _r, destino) = semear(tmp.path(), false);
     std::fs::write(mesa.join("config.json"), b"isto nao e json{").unwrap();
-    let erro = migrar_para_pasta_propria(&destino, &mesa).unwrap_err();
+    let erro = migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap_err();
     assert!(erro.contains("config.json"), "erro cita o config: {erro}");
     assert!(!destino.exists());
 }
@@ -325,7 +325,7 @@ fn mesa_so_com_compile_cache_e_app_novo() {
     let mesa = tmp.path().join("Mesa de Estudos");
     gravar(&mesa, "compile-cache/cache.bin", b"so cache\n");
     let destino = tmp.path().join("Summa Nativo");
-    let res = migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    let res = migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     assert!(res.copiados.is_empty());
     assert!(!destino.exists(), "sem dados da 1.5.3, nada e criado");
 }
@@ -337,7 +337,7 @@ fn colisao_estado_velho_perde_para_desk_do_runtime() {
     gravar(&mesa, "estado.json", br#"{"velho":true}"#);
     gravar(&mesa, "config.json.bak", b"bak da raiz\n");
     gravar(&runtime, "config.json.bak", b"bak do runtime\n");
-    migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     let estado = std::fs::read_to_string(destino.join("estado.json")).unwrap();
     assert!(estado.contains("theme"), "desk.json do runtime vence estado.json velho: {estado}");
     assert_eq!(std::fs::read(destino.join("config.json.bak")).unwrap(), b"bak da raiz\n",
@@ -353,7 +353,7 @@ fn origem_ilegivel_aborta_sem_criar_destino() {
     let escondida = runtime.join("escondida");
     gravar(&escondida, "segredo.txt", b"x\n");
     std::fs::set_permissions(&escondida, std::fs::Permissions::from_mode(0o000)).unwrap();
-    let res = migrar_para_pasta_propria(&destino, &mesa);
+    let res = migrar_para_pasta_propria(&destino, &mesa, &Progresso::default());
     std::fs::set_permissions(&escondida, std::fs::Permissions::from_mode(0o755)).unwrap();
     let erro = res.unwrap_err();
     assert!(erro.contains("escondida"), "erro cita o caminho: {erro}");
@@ -368,7 +368,7 @@ fn texto_com_barra_invertida_so_napi_nao_e_caminho_no_unix() {
     let falsa = format!("{}\\runtime\\desk.json", mesa.to_string_lossy());
     gravar(&runtime, "update.json",
         format!(r#"{{"texto":"{falsa}"}}"#).replace('\\', "\\\\").as_bytes());
-    migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     let lido = std::fs::read_to_string(destino.join("update.json")).unwrap();
     assert!(lido.contains(&falsa.replace('\\', "\\\\")), "texto nao vira caminho: {lido}");
 }
@@ -382,7 +382,7 @@ fn config_so_com_runtime_path_neutraliza_na_copia() {
     gravar(&mesa, "config.json",
         format!(r#"{{"runtimePath":"{}","vaultPath":"","courses":[]}}"#, json_esc(&runtime)).as_bytes());
     gravar(&runtime, "desk.json", br#"{"theme":"dark"}"#);
-    migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     let cfg: serde_json::Value = serde_json::from_slice(
         &std::fs::read(destino.join("config.json")).unwrap()).unwrap();
     assert_eq!(cfg["runtimePath"], destino.to_string_lossy().as_ref(),
@@ -398,7 +398,7 @@ fn links_relativos_internos_sao_reescritos_para_o_mapa_do_porte() {
     let curso = runtime.join("learning/Courses/calc-sintetico");
     std::os::unix::fs::symlink("../../../desk.json", curso.join("link-rel-curso")).unwrap();
     std::os::unix::fs::symlink("../../fontes-externas", runtime.join("link-rel-externo")).unwrap();
-    migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     assert_eq!(std::fs::read_link(destino.join("link-rel-desk.json")).unwrap(),
         destino.join("estado.json"), "link relativo interno reescrito");
     assert_eq!(std::fs::read_link(destino.join("learning/Courses/calc-sintetico/link-rel-curso")).unwrap(),
@@ -419,7 +419,7 @@ fn origem_por_link_canonico_nao_duplica_runtime() {
     let mut cfg: serde_json::Value = serde_json::from_str(&texto).unwrap();
     cfg["runtimePath"] = serde_json::Value::String(runtime_real.to_string_lossy().into_owned());
     std::fs::write(mesa_real.join("config.json"), serde_json::to_vec(&cfg).unwrap()).unwrap();
-    migrar_para_pasta_propria(&destino, &mesa_link).unwrap();
+    migrar_para_pasta_propria(&destino, &mesa_link, &Progresso::default()).unwrap();
     assert!(!destino.join("runtime").exists(),
         "subarvore do runtime nao duplica como runtime/... quando a origem vem por link");
     assert!(destino.join("estado.json").is_file(), "desk.json mapeado para estado.json");
@@ -512,7 +512,7 @@ fn config_com_bom_migra_e_neutraliza_o_runtime() {
     let config = format!("\u{feff}{{\"runtimePath\":\"{}\"}}", json_esc(&runtime));
     gravar(&mesa, "config.json", config.as_bytes());
     gravar(&runtime, "desk.json", br#"{"theme":"dark"}"#);
-    migrar_para_pasta_propria(&destino, &mesa).unwrap();
+    migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap();
     let cfg: serde_json::Value = serde_json::from_slice(
         &std::fs::read(destino.join("config.json")).unwrap()).unwrap();
     assert_eq!(cfg["runtimePath"], destino.to_string_lossy().as_ref());
@@ -529,10 +529,26 @@ fn sem_config_usa_o_runtime_que_a_160_anotou() {
 
     // Pasta apagada: abre como app novo, sem erro.
     anotar(&base.join("sumiu"));
-    assert!(migrar_para_pasta_propria(&destino, &mesa).unwrap().copiados.is_empty());
+    assert!(migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap().copiados.is_empty());
     assert!(!destino.exists());
 
     anotar(&runtime);
-    assert!(!migrar_para_pasta_propria(&destino, &mesa).unwrap().copiados.is_empty());
+    assert!(!migrar_para_pasta_propria(&destino, &mesa, &Progresso::default()).unwrap().copiados.is_empty());
     assert!(destino.join(format!("livros/{ID_LIVRO}/livro.pdf")).is_file());
+}
+
+#[test]
+fn o_progresso_vai_de_zero_ao_fim_e_a_consulta_so_diz_sim_com_dados_a_copiar() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mesa = tmp.path().join("Mesa de Estudos");
+    let destino = tmp.path().join("Summa Nativo");
+    assert!(!ha_o_que_copiar(&destino, &mesa), "sem a 1.5.3");
+    gravar(&mesa, "runtime/desk.json", b"{}");
+    gravar(&mesa, "runtime/livros/a.pdf", &[7u8; 200_000]);
+    assert!(ha_o_que_copiar(&destino, &mesa));
+    let progresso = Progresso::default();
+    assert_eq!(progresso.parte(), 0.0);
+    migrar_para_pasta_propria(&destino, &mesa, &progresso).unwrap();
+    assert_eq!(progresso.parte(), 1.0);
+    assert!(!ha_o_que_copiar(&destino, &mesa), "já copiado");
 }

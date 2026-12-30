@@ -4,11 +4,13 @@
    Uso:
      TAURI_SIGNING_PRIVATE_KEY_PASSWORD=... node scripts/assinar-atualizador.mjs \
        <pasta-com-os-pacotes> <chave-privada> ["notas da versão"]
-   A pasta recebe os `.sig` e o `latest.json`. */
+   A pasta recebe os `.sig` e o `latest.json`. Cada assinatura é conferida com a
+   chave pública do app: assinado com outra chave, ninguém receberia a versão. */
 
 import {spawnSync} from 'node:child_process';
+import {createHash, createPublicKey, verify} from 'node:crypto';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
-import {dirname, join, resolve} from 'node:path';
+import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const RAIZ_TAURI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,6 +24,20 @@ export function pacotes(versao) {
     {arquivo: `Summa-Setup-${versao}.exe`, alvos: ['windows-x86_64-nsis']},
     {arquivo: `Summa-${versao}-x86_64.AppImage`, alvos: ['linux-x86_64-appimage']},
   ];
+}
+
+const linhaDoMinisign = (texto) => Buffer.from(Buffer.from(texto, 'base64').toString('utf8').split('\n')[1] ?? '', 'base64');
+
+/**
+ * A assinatura do Tauri (minisign) é deste arquivo e desta chave?
+ * @param {{conteudo: Buffer, assinatura: string, chavePublica: string}} entrada
+ */
+export function assinaturaConfere({conteudo, assinatura, chavePublica}) {
+  const chave = linhaDoMinisign(chavePublica), assinado = linhaDoMinisign(assinatura);
+  if (chave.length !== 42 || assinado.length !== 74 || !chave.subarray(2, 10).equals(assinado.subarray(2, 10))) return false;
+  const jwk = {kty: 'OKP', crv: 'Ed25519', x: chave.subarray(10).toString('base64url')};
+  const dados = assinado.subarray(0, 2).toString() === 'ED' ? createHash('blake2b512').update(conteudo).digest() : conteudo;
+  return verify(null, dados, createPublicKey({key: jwk, format: 'jwk'}), assinado.subarray(10));
 }
 
 /**
@@ -59,7 +75,21 @@ export function assinarComTauri(chave, ambiente = process.env) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [pasta, chave, notas] = process.argv.slice(2);
   if (!pasta || !chave) throw new Error('uso: assinar-atualizador.mjs <pasta> <chave-privada> [notas]');
-  const versao = JSON.parse(readFileSync(join(RAIZ_TAURI, 'src-tauri/tauri.conf.json'), 'utf8')).version;
-  montarLatest({versao, pasta: resolve(pasta), notas: notas ?? `Summa ${versao}.`, data: new Date(), assinar: assinarComTauri(resolve(chave))});
-  console.log(join(resolve(pasta), 'latest.json'));
+  const ler = (arquivo) => JSON.parse(readFileSync(join(RAIZ_TAURI, 'src-tauri', arquivo), 'utf8'));
+  const versao = ler('tauri.conf.json').version, chavePublica = ler('tauri.updater.conf.json').plugins.updater.pubkey;
+  const comTauri = assinarComTauri(resolve(chave));
+  const assinar = (arquivo) => {
+    comTauri(arquivo);
+    if (!assinaturaConfere({conteudo: readFileSync(arquivo), assinatura: readFileSync(`${arquivo}.sig`, 'utf8'), chavePublica})) {
+      throw new Error('esta chave não é a do app: a pública dela é outra. Não publique estes arquivos');
+    }
+    console.log(`assinado e conferido: ${basename(arquivo)}`);
+  };
+  try {
+    montarLatest({versao, pasta: resolve(pasta), notas: notas ?? `Summa ${versao}.`, data: new Date(), assinar});
+    console.log(`Pronto: ${join(resolve(pasta), 'latest.json')}`);
+  } catch (erro) {
+    console.error(`NÃO ASSINOU: ${erro.message}`);
+    process.exit(1);
+  }
 }

@@ -21,6 +21,7 @@
 use serde_json::Value;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::migracao_coleta::{coletar, origem_alterada, EntradaCopia};
 use crate::migracao_reescrita::{eh_json_do_app, reescrever_caminho, RaizesReescrita};
@@ -39,6 +40,33 @@ pub struct ResultadoMigracaoPastaPropria {
     pub copiados: Vec<String>,
     pub ignorados: Vec<String>,
     pub json_sem_interpretacao: Vec<String>,
+}
+
+/// Quanto da cópia já foi, em bytes, para a janela da primeira abertura. Cada
+/// arquivo conta três vezes: copiar, conferir a cópia e conferir o conjunto.
+#[derive(Default)]
+pub struct Progresso {
+    feito: AtomicU64,
+    total: AtomicU64,
+}
+
+impl Progresso {
+    fn comecar(&self, bytes: u64) {
+        self.feito.store(0, Ordering::Relaxed);
+        self.total.store(bytes.saturating_mul(3), Ordering::Relaxed);
+    }
+
+    fn somar(&self, bytes: u64) {
+        self.feito.fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    /// De 0 a 1; 0 enquanto o tamanho não é conhecido.
+    pub fn parte(&self) -> f64 {
+        match self.total.load(Ordering::Relaxed) {
+            0 => 0.0,
+            total => (self.feito.load(Ordering::Relaxed) as f64 / total as f64).min(1.0),
+        }
+    }
 }
 
 /// Seguro da trava: mantém o arquivo aberto e travado pelo SO; ao
@@ -172,7 +200,7 @@ fn preservar_data(alvo: &Path, entrada: &EntradaCopia) {
 /// Devolve (tamanho, sha256) do que ficou na cópia.
 fn copiar_arquivo(
     entrada: &EntradaCopia, alvo: &Path, raizes: &RaizesReescrita, destino: &Path,
-    resultado: &mut ResultadoMigracaoPastaPropria,
+    resultado: &mut ResultadoMigracaoPastaPropria, progresso: &Progresso,
 ) -> Result<(u64, String), String> {
     let rotulo = entrada.destino_rel.to_string_lossy().replace('\\', "/");
     if eh_json_do_app(&entrada.destino_rel) {
@@ -197,28 +225,31 @@ fn copiar_arquivo(
                    outra troca: copiar os bytes originais deixaria o
                    `runtimePath` antigo apontando para a pasta da 1.5.3. */
                 if trocas == 0 && !neutralizou_runtime {
-                    copiar_fluxo(entrada, alvo)
+                    copiar_fluxo(entrada, alvo, progresso)
                 } else {
                     let novos = serde_json::to_vec(&valor).map_err(|e| format!(
                         "regravar {} na cópia: {e}", entrada.origem.display()))?;
-                    gravar_reescrito(entrada, alvo, &novos)
+                    let gravado = gravar_reescrito(entrada, alvo, &novos);
+                    progresso.somar(entrada.meta.tamanho * 2);
+                    gravado
                 }
             }
             Err(_) => {
                 resultado.json_sem_interpretacao.push(rotulo);
-                copiar_fluxo(entrada, alvo)
+                copiar_fluxo(entrada, alvo, progresso)
             }
         };
     }
-    copiar_fluxo(entrada, alvo)
+    copiar_fluxo(entrada, alvo, progresso)
 }
 
-fn copiar_fluxo(entrada: &EntradaCopia, alvo: &Path) -> Result<(u64, String), String> {
+fn copiar_fluxo(entrada: &EntradaCopia, alvo: &Path, progresso: &Progresso) -> Result<(u64, String), String> {
     let total = std::fs::copy(&entrada.origem, alvo).map_err(|e| format!(
         "copiar {} para a cópia temporária em {}; esperado leitura da origem e escrita na cópia: {e}",
         entrada.origem.display(), alvo.display()))?;
+    progresso.somar(total);
     preservar_data(alvo, entrada);
-    let (hash, _) = crate::zipmin::hash_arquivo(alvo).map_err(|e| e)?; 
+    let (hash, _) = crate::zipmin::hash_arquivo_com(alvo, |lido| progresso.somar(lido))?;
     Ok((total, hash))
 }
 
@@ -286,11 +317,11 @@ fn criar_link(alvo: &Path, destino_link: &Path) -> std::io::Result<()> {
 
 fn conferir_temporaria(
     temporaria: &Path, esperado_arquivos: &[(String, u64, String)],
-    esperado_links: &[(String, String)],
+    esperado_links: &[(String, String)], progresso: &Progresso,
 ) -> Result<(), String> {
     let mut achados: Vec<(String, u64, String)> = Vec::new();
     let mut links: Vec<(String, String)> = Vec::new();
-    fn andar(dir: &Path, base: &Path, achados: &mut Vec<(String, u64, String)>, links: &mut Vec<(String, String)>) -> Result<(), String> {
+    fn andar(dir: &Path, base: &Path, achados: &mut Vec<(String, u64, String)>, links: &mut Vec<(String, String)>, progresso: &Progresso) -> Result<(), String> {
         let leitura = std::fs::read_dir(dir).map_err(|e| format!(
             "conferir a cópia temporária em {}; esperado diretório legível: {e}", dir.display()))?;
         for item in leitura {
@@ -304,16 +335,16 @@ fn conferir_temporaria(
                     "ler o link {} da cópia: {e}", caminho.display()))?;
                 links.push((rel, alvo.to_string_lossy().into_owned()));
             } else if meta.file_type().is_dir() {
-                andar(&caminho, base, achados, links)?;
+                andar(&caminho, base, achados, links, progresso)?;
             } else {
-                let (hash, total) = crate::zipmin::hash_arquivo(&caminho)
+                let (hash, total) = crate::zipmin::hash_arquivo_com(&caminho, |lido| progresso.somar(lido))
                     .map_err(|e| format!("conferir {} da cópia: {e}", caminho.display()))?;
                 achados.push((rel, total, hash));
             }
         }
         Ok(())
     }
-    andar(temporaria, temporaria, &mut achados, &mut links)?;
+    andar(temporaria, temporaria, &mut achados, &mut links, progresso)?;
     achados.sort();
     links.sort();
     let mut queridos = esperado_arquivos.to_vec();
@@ -338,7 +369,7 @@ enum FalhaTentativa {
 
 fn tentar_copiar(
     destino: &Path, mesa: &Path, runtime: &Path, temporaria: &Path,
-    resultado: &mut ResultadoMigracaoPastaPropria,
+    resultado: &mut ResultadoMigracaoPastaPropria, progresso: &Progresso,
 ) -> Result<(), FalhaTentativa> {
     if let Some(pai) = temporaria.parent() {
         std::fs::create_dir_all(pai).map_err(|e| FalhaTentativa::Fatal(format!(
@@ -346,6 +377,7 @@ fn tentar_copiar(
     }
     let coleta = coletar(mesa, runtime).map_err(FalhaTentativa::Fatal)?;
     resultado.ignorados = coleta.ignorados;
+    progresso.comecar(coleta.entradas.iter().filter(|e| e.alvo_link.is_none()).map(|e| e.meta.tamanho).sum());
     std::fs::create_dir_all(temporaria).map_err(|e| FalhaTentativa::Fatal(format!(
         "criar a pasta temporária {} da migração; esperado diretório gravável: {e}", temporaria.display())))?;
     for pasta in &coleta.pastas {
@@ -369,13 +401,13 @@ fn tentar_copiar(
                 alvo.display(), novo_alvo.display())))?;
             esperados_links.push((rotulo.clone(), novo_alvo.to_string_lossy().into_owned()));
         } else {
-            let (total, hash) = copiar_arquivo(entrada, &alvo, &raizes, destino, resultado)
+            let (total, hash) = copiar_arquivo(entrada, &alvo, &raizes, destino, resultado, progresso)
                 .map_err(FalhaTentativa::Fatal)?;
             esperados.push((rotulo.clone(), total, hash));
         }
         resultado.copiados.push(rotulo);
     }
-    conferir_temporaria(temporaria, &esperados, &esperados_links).map_err(FalhaTentativa::Fatal)?;
+    conferir_temporaria(temporaria, &esperados, &esperados_links, progresso).map_err(FalhaTentativa::Fatal)?;
     if let Some(mudou) = origem_alterada(&coleta.entradas) {
         return Err(FalhaTentativa::OrigemMudou(mudou));
     }
@@ -403,10 +435,18 @@ fn registrar_no_log(destino: &Path, resultado: &ResultadoMigracaoPastaPropria) {
     }
 }
 
+/// Há o que copiar nesta abertura? Só olha. O que `migrar_para_pasta_propria`
+/// recusa com erro responde que não, para o erro sair por ela.
+pub fn ha_o_que_copiar(destino: &Path, mesa: &Path) -> bool {
+    !destino.is_file()
+        && !destino_com_dados(destino)
+        && matches!(resolver_runtime(mesa), Ok(OrigemRuntime::Runtime(runtime)) if runtime.is_dir())
+}
+
 /// Copia a pasta efetiva da 1.5.3 (`mesa`) para a pasta própria do porte
 /// (`destino`). Ver a doc do módulo para as garantias.
 pub fn migrar_para_pasta_propria(
-    destino: &Path, mesa: &Path,
+    destino: &Path, mesa: &Path, progresso: &Progresso,
 ) -> Result<ResultadoMigracaoPastaPropria, String> {
     let resultado = ResultadoMigracaoPastaPropria::default();
     if destino.is_file() {
@@ -435,7 +475,7 @@ pub fn migrar_para_pasta_propria(
 
     for tentativa in 0..2 {
         let mut parcial = ResultadoMigracaoPastaPropria::default();
-        match tentar_copiar(destino, mesa, &runtime, &temporaria, &mut parcial) {
+        match tentar_copiar(destino, mesa, &runtime, &temporaria, &mut parcial, progresso) {
             Ok(()) => {
                 parcial.copiados.sort();
                 if destino.exists() { let _ = std::fs::remove_dir(destino); }
