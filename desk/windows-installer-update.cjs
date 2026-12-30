@@ -55,7 +55,7 @@ async function prepareInstallerUpdate({version,publicKey,dir,fetchBuffer=default
   await onVerify?.();
  }catch(error){
   fs.rmSync(dir,{recursive:true,force:true});
-  throw Error(uiMsg('err.update.installerDownload',{version:manifest.version,error:causeArg(error)}));
+  throw Error(uiMsg('err.update.installerDownload',{version:manifest.version,error:causeArg(error)}),{cause:error});
  }
  try{signature.assertInstallerMatches(received,declared);}
  catch(error){

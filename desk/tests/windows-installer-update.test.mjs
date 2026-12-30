@@ -81,6 +81,12 @@ test('#119: falha de rede vira recusa com o motivo e não deixa arquivo',async()
  assert.equal(fs.existsSync(dir),false);
 });
 
+test('queda no meio do download chega ao app como queda de conexão',async()=>{
+ const release=makeSignedRelease({version:'1.4.1',installer:INSTALLER});
+ const body=new ReadableStream({start(c){c.enqueue(INSTALLER.subarray(0,2));},pull(c){c.error(TypeError('terminated'));}});
+ await assert.rejects(installerUpdate.prepareInstallerUpdate({version:'1.4.1',publicKey:release.publicKey,dir:path.join(tmp(),'x'),fetchBuffer:release.fetchBuffer,fetchInstaller:async()=>new Response(body)}),error=>error.cause?.code==='UPDATE_CONNECTION');
+});
+
 test('#119: manifesto com só um campo do instalador é inválido; sem os dois segue válido',()=>{
  const base={version:'1.4.1',commit:'a'.repeat(40),zipSha256:'b'.repeat(64),zipBytes:10};
  const parse=fields=>signature.parseManifest(Buffer.from(JSON.stringify({...base,...fields})));

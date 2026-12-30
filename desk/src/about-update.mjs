@@ -138,6 +138,8 @@ const aboutHandlers={
   try{
    const r=await window.desk.updateApply();
    if(r?.ok&&!r.ready)toast(t('update.restarting',{version:r?.version||''}));
+   /* Cancelar não é falha: o Atualizar volta para a linha. */
+   else if(r?.cancelled&&availableState)renderAboutUpdate(availableState,aboutHandlers);
    else if(!r?.ok){try{renderAboutUpdate(resultStateOf(await window.desk.updateResult()),aboutHandlers);}catch{renderAboutUpdate({$:'UpdateIdle'},aboutHandlers);}}
   }catch(e){
    if(hasActiveUpdate()){paintUpdateNotice();return;}
