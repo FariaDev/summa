@@ -55,7 +55,7 @@ chmod +x ~/Applications/Summa-*-x86_64.AppImage
 ~/Applications/Summa-*-x86_64.AppImage
 ```
 
-On launch, Summa adds its menu entry and icon (if you move the file later, open it again to update the shortcut). Without FUSE, run it with `--appimage-extract-and-run`. Your studies live outside the AppImage, in the user data folder, and updates replace the same file, so the folder must be writable without `sudo`. Check comes to Linux with Ambitus, the Xournal++ build made for Summa, coming soon; until then, use Phone photo or attach a screenshot with the + button.
+On launch, Summa adds its menu entry and icon (if you move the file later, open it again to update the shortcut). Without FUSE, run it with `--appimage-extract-and-run`. Your studies live outside the AppImage, in the user data folder, and updates replace the same file, so the folder must be writable without `sudo`. Check comes to Linux with Ambitus, the Xournal++ build made for Summa, coming soon; until then, use Phone photo or paste a screenshot into the chat.
 
 ### Updating
 
