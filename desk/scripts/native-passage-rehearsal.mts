@@ -437,7 +437,7 @@ async function bigFolder(): Promise<void> {
   await clickUpdate(app, page, NEW);
   const began = Date.now();
   await waitForEnsaio(() => fs.existsSync(COPYING), 120000, 'a cópia começar', 50);
-  await sleep(5000);
+  await sleep(15000);
   photo(`${process.platform}-grande-copiando`, WORK);
   await waitForEnsaio(() => draftIn(NEW_DATA) !== undefined, 900000, 'a cópia acabar', 200);
   say(`4 GB e 8 mil arquivos: ${Math.round((Date.now() - began) / 1000)} s entre a antiga fechar e a Summa 2 abrir`);
