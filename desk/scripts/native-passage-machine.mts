@@ -150,24 +150,32 @@ export async function uninstallOldWindows(): Promise<void> {
   if (fs.existsSync(OLD_WINDOWS)) throw Error('a pasta da antiga continuou depois de desinstalar');
 }
 
-const FILLER = path.join(HOME, 'ensaio-disco-cheio.bin');
+const FILLERS = [1, 2, 3, 4, 5].map(n => path.join(HOME, `ensaio-disco-cheio-${n}.bin`));
+const freeMb = () => { const {bavail, bsize} = fs.statfsSync(HOME); return bavail * bsize / 1048576; };
 
-/** Enche o disco da pessoa até sobrarem `leaveMb`. */
-export function fillDisk(leaveMb: number): void {
+/** Enche o disco da pessoa até sobrarem `leaveMb`; o Windows ainda libera espaço no meio, daí os vários arquivos. */
+export async function fillDisk(leaveMb: number): Promise<void> {
   freeDisk();
-  const {bavail, bsize} = fs.statfsSync(HOME);
-  const bytes = Math.max(0, bavail * bsize - leaveMb * 1024 * 1024);
-  if (platform === 'win32') run('fsutil.exe', ['file', 'createnew', FILLER, String(Math.floor(bytes))]);
-  else run('fallocate', ['-l', String(Math.floor(bytes)), FILLER]);
-  const left = fs.statfsSync(HOME);
-  console.log(`ensaio: disco cheio; livres ${Math.round(left.bavail * left.bsize / 1048576)} MB`);
+  for (const file of FILLERS) {
+    const bytes = String(Math.floor((freeMb() - leaveMb) * 1048576));
+    if (Number(bytes) < 1048576) break;
+    if (platform === 'win32') run('fsutil.exe', ['file', 'createnew', file, bytes]);
+    else run('fallocate', ['-l', bytes, file]);
+    await sleep(2000);
+  }
+  console.log(`ensaio: disco cheio; livres ${Math.round(freeMb())} MB`);
 }
-export const freeDisk = () => fs.rmSync(FILLER, {force: true});
+export const freeDisk = () => { for (const file of FILLERS) fs.rmSync(file, {force: true}); };
 
 /** O aviso nativo da Summa 2 que recusa abrir: aperta o OK. */
 export function pressOk(title: string): void {
   if (platform === 'win32') powershell(`$s=New-Object -ComObject WScript.Shell; if (-not $s.AppActivate('${title}')) { throw 'aviso não achado' }; Start-Sleep -Milliseconds 500; $s.SendKeys('{ENTER}')`);
-  else run('xdotool', ['search', '--sync', '--onlyvisible', '--name', title, 'windowactivate', '--sync', 'key', 'Return'], 30000);
+  else {
+    /* O OK ocupa a faixa de baixo do aviso. */
+    const id = run('xdotool', ['search', '--sync', '--onlyvisible', '--name', title], 30000).trim().split('\n').at(-1)!;
+    const size = (key: string) => Number(run('xdotool', ['getwindowgeometry', '--shell', id]).match(RegExp(`^${key}=(\\d+)`, 'm'))![1]);
+    run('xdotool', ['windowactivate', '--sync', id, 'mousemove', '--window', id, String(size('WIDTH') >> 1), String(size('HEIGHT') - 15), 'click', '1'], 30000);
+  }
 }
 
 /** Mata quem espera para abrir ou devolver, como um computador desligado no meio. */

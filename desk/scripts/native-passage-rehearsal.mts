@@ -362,21 +362,21 @@ async function fullDisk(): Promise<void> {
   const windows = process.platform === 'win32';
   const books = seedStudies(), program = install(path.join(ASSETS, nativeAsset(FROM)));
   const {app, page} = await ready(program);
-  fillDisk(windows ? 4 : 30);
+  await fillDisk(windows ? 4 : 30);
   await startDownload(page, NEW);
   await assertRefused(page, 'disco cheio no download');
   freeDisk();
   await page.locator('#update-retry').click();
   await page.locator('#update-restart').waitFor({timeout: 300000});
   if (windows) {
-    fillDisk(8);
+    await fillDisk(8);
     await page.locator('#update-restart').click();
     await assertRefused(page, 'disco cheio no Setup');
     freeDisk();
     await page.locator('#update-retry').click();
     await page.locator('#update-restart').waitFor({timeout: 300000});
   }
-  fillDisk(250);
+  await fillDisk(250);
   await restart(app, page);
   await waitForEnsaio(() => newRunning().length > 0, 120000, 'a Summa 2 tentar abrir');
   await sleep(40000);

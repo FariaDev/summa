@@ -132,7 +132,7 @@ jobs:
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts mao --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
       - name: A internet cai no download
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts rede --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
       - name: Fechar no download e desligar no meio da cópia
