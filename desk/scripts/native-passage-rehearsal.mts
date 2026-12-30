@@ -43,7 +43,7 @@ const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'ensaio-summa2-'));
 const VAULT = path.join(os.homedir(), 'cofre-ensaio');
 const DRAFT = `Rascunho escrito logo antes de atualizar — ção ${Date.now()}`;
 const COPYING = path.join(path.dirname(NEW_DATA), `.${path.basename(NEW_DATA)}.migracao-tmp`);
-const REFUSED = 'Summa 2: seus dados não foram copiados';
+const REFUSED = 'Summa 2: '; // o resto do título segue o idioma do sistema
 /** O que a internet faz com o instalador: `cut` cai no meio, `stall` para de mandar. */
 const net: {mode: 'ok' | 'cut' | 'stall'} = {mode: 'ok'};
 
@@ -184,7 +184,8 @@ async function assertRefused(page: Page, what: string): Promise<void> {
   await page.locator('#update-retry').waitFor({timeout: 300000});
   say(`${what}: a tela diz ${JSON.stringify(await page.locator('#about-update').innerText())}`);
   photo(`${process.platform}-${scenario}-${what.replaceAll(' ', '-')}`, WORK);
-  assertNoPartial();
+  // o Setup que falhou fica para o Tentar de novo, que baixa por cima
+  if (!what.endsWith('no Setup')) assertNoPartial();
   assert.equal(newRunning().length, 0);
   assert.equal(await page.evaluate(() => (document.querySelector('#composer-field') as HTMLTextAreaElement).value), DRAFT);
 }
@@ -333,6 +334,7 @@ async function installed(fail: boolean): Promise<void> {
 async function ready(program: Program): Promise<{app: ElectronApplication, page: Page}> {
   const opened = await open(program);
   await pointToLocal(opened.app, await publish({[NEW]: path.join(ASSETS, nativeAsset(NEW))}));
+  await sleep(5000); // a abertura ainda repõe o rascunho guardado
   await writeDraft(opened.page);
   return opened;
 }
@@ -342,6 +344,7 @@ async function badNetwork(): Promise<void> {
   net.mode = 'cut';
   await startDownload(page, NEW);
   await assertRefused(page, 'a internet caiu');
+  assert.match(await page.locator('#about-update').innerText(), /A conexão caiu/);
   net.mode = 'stall';
   await page.locator('#update-retry').click();
   await page.locator('#update-cancel').waitFor({timeout: 30000});

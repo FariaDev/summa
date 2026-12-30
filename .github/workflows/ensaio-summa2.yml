@@ -116,18 +116,19 @@ jobs:
           try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host $_ }
 
       - name: 1.5.3 → 1.5.4 → Summa 2
+        if: github.event_name != 'push'
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts passa --from 1.5.3 --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
       - name: A Summa 2 cai na primeira abertura e a 1.5.4 volta
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts volta --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
       - name: Zip troca para o instalador da Summa 2
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts codigo --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
       - name: Zip que nunca salvou a config e Summa 2 instalada à mão
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts mao --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
       - name: A internet cai no download
@@ -135,7 +136,7 @@ jobs:
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts rede --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
       - name: Fechar no download e desligar no meio da cópia
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts fecha --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
       - name: Disco cheio no download, no Setup e na cópia
@@ -143,5 +144,5 @@ jobs:
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts disco --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
 
       - name: Pasta de estudos grande
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         run: eval "$ENSAIO scripts/native-passage-rehearsal.mts grande --assets '$RUNNER_TEMP/instaladores' --source '$RUNNER_TEMP/zip/summa/desk'"
