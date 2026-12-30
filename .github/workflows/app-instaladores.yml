@@ -1,0 +1,311 @@
+# Instaladores assinados da Summa nativa (macOS .app + .dmg, Windows NSIS + MSI,
+# Linux deb + AppImage + rpm).
+#
+# O CI por fatia (`app-testes.yml`) constrói o app e roda os
+# testes nos 3 SOs SEM gerar instaladores. Este workflow só roda:
+#   - em push de fatia t3/* ou no topo de main que toque
+#     atualizador, empacotamento ou os workflows (os mesmos paths);
+#   - manualmente (workflow_dispatch).
+
+name: app-instaladores
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "t3/**"
+      - "main"
+    paths:
+      - ".github/workflows/app-testes.yml"
+      - ".github/workflows/app-instaladores.yml"
+      - "app/comum/pesado.sh"
+      - "app/src-tauri/tauri*.conf.json"
+      - "app/src-tauri/Entitlements.plist"
+      - "app/src-tauri/icons/**"
+      - "app/src-tauri/windows/**"
+      - "app/src-tauri/resources/definir-aumid-atalho.ps1"
+      - "app/src-tauri/src/sobre.rs"
+      - "app/casca-real/atualizador-componentes-shim.mjs"
+      - "app/casca-real/src/about-update.mjs"
+      - "app/casca-real/src/generated/updatenotice.core.js"
+      - "app/casca-real/src/update-progress-ui.mjs"
+      - "app/scripts/build-macos-assinado.sh"
+      - "app/scripts/verificar-macos.sh"
+      - "app/scripts/prova-instalador-windows.*"
+      - "app/scripts/provar-dmg.sh"
+      - "app/scripts/nomear-instaladores.mjs"
+      - "app/scripts/gerar-zip-ponte.mjs"
+      - "app/scripts/atualizador-ligado.mjs"
+      - "app/src-tauri/src/atalho_linux.rs"
+      - "app/src-tauri/src/aviso_abertura.rs"
+      - "app/scripts/provar-atualizador-local.mjs"
+      - "app/scripts/capturar-153-atualizador-local.mjs"
+      - "app/scripts/publicar-atualizador.mjs"
+      - "app/updater-teste/**"
+      - "app/tests/casca-b11-updater-componentes.test.mjs"
+      - "app/tests/curso-pasta-windows.test.mjs"
+      - "app/tests/fixtures/curso-pasta-windows.ps1"
+      - "app/tests/instalador-windows-aumid.test.mjs"
+      - "app/tests/publicar-atualizador.test.mjs"
+
+permissions:
+  contents: read
+
+# Mesmo ritmo do CI principal: runs superados de branch t3/* são cancelados;
+# runs de main/manual caem em grupo próprio por run_id.
+concurrency:
+  group: ${{ startsWith(github.ref, 'refs/heads/t3/') && format('{0}-{1}', github.workflow, github.ref) || format('{0}-{1}-run-{2}', github.workflow, github.ref, github.run_id) }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/t3/') }}
+
+jobs:
+  instaladores:
+    name: instaladores (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # O SDK do sistema decide o desenho da janela: com o 15, o macOS 26 em
+          # diante põe os três botões no estilo antigo.
+          - os: macos-26
+            label: macos
+            bundles: app dmg
+          - os: windows-latest
+            label: windows
+            bundles: nsis msi
+          # Build on the oldest Ubuntu release supported by the installer smoke.
+          - os: ubuntu-22.04
+            label: linux
+            bundles: deb appimage rpm
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/app/src-tauri/target
+      SUMMA_INSTALLADOR_RELEASE: "1"
+      SUMMA_TAURI_FEATURES: ""
+      SUMMA_SHIM_PROVA: "0"
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      WINDOWS_CERTIFICATE_THUMBPRINT: ${{ secrets.WINDOWS_CERTIFICATE_THUMBPRINT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependencias Linux (WebKitGTK/GTK)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            patchelf \
+            poppler-utils
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Rust (toolchain estavel padrao do runner)
+        uses: dtolnay/rust-toolchain@stable
+
+      # Cache Rust/cargo (Swatinem/rust-cache): registry/git do cargo
+      # + target por SO/plataforma. Salvar só na main (e nesta branch
+      # de prova do workflow): branches t3/* efêmeras deixavam 49
+      # caches / 11,6 GB (> cota 10 GB) e a evicção LRU derrubava o
+      # cache da main (build macOS frio 769–947 s vs quente 271 s).
+      - name: Cache Rust (cargo + target)
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+          # Não reutilizar objetos Linux compilados contra outra glibc.
+          key: ${{ runner.os == 'Linux' && matrix.os || runner.os }}-tauri
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/t3/ci-rapido' }}
+
+      - name: Restaurar cache de node_modules
+        id: node-modules-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/node_modules
+          key: ${{ runner.os == 'Linux' && matrix.os || runner.os }}-node-modules-${{ hashFiles('app/package-lock.json') }}
+
+      - name: npm ci
+        working-directory: app
+        shell: bash
+        env:
+          NODE_MODULES_CACHE_HIT: ${{ steps.node-modules-cache.outputs.cache-hit }}
+        run: |
+          if [ "$NODE_MODULES_CACHE_HIT" = "true" ] && [ -f node_modules/@tauri-apps/api/core.js ]; then
+            echo "node_modules restaurado do cache (npm ci pulado)"
+            exit 0
+          fi
+          npm ci
+          # Flaky de instalação do runner (2 ocorrências Linux,
+          # runs 49101557716 e 49118413068): o @tauri-apps/api aparecia
+          # sem o core.js e o casca-b11-phone quebrava com
+          # ERR_MODULE_NOT_FOUND. Se faltar, reinstala uma vez.
+          if [ ! -f node_modules/@tauri-apps/api/core.js ]; then
+            echo "npm ci incompleto: @tauri-apps/api/core.js ausente; reinstalando"
+            rm -rf node_modules
+            npm ci
+          fi
+          test -f node_modules/@tauri-apps/api/core.js
+
+      - name: Salvar cache de node_modules
+        if: steps.node-modules-cache.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/t3/ci-rapido')
+        uses: actions/cache/save@v4
+        with:
+          path: app/node_modules
+          key: ${{ steps.node-modules-cache.outputs.cache-primary-key }}
+
+      - name: Segredos de assinatura presentes?
+        shell: bash
+        run: |
+          faltando=""
+          [ -n "$APPLE_SIGNING_IDENTITY" ] || faltando="$faltando APPLE_SIGNING_IDENTITY"
+          [ -n "$APPLE_ID" ] || faltando="$faltando APPLE_ID"
+          [ -n "$APPLE_PASSWORD" ] || faltando="$faltando APPLE_PASSWORD"
+          [ -n "$APPLE_TEAM_ID" ] || faltando="$faltando APPLE_TEAM_ID"
+          [ -n "$WINDOWS_CERTIFICATE_THUMBPRINT" ] || faltando="$faltando WINDOWS_CERTIFICATE_THUMBPRINT"
+          if [ -n "$faltando" ]; then
+            echo "assinatura/notarizacao pulada sem segredos; faltam:$faltando"
+          else
+            echo "todos os segredos de assinatura/notarizacao estao presentes"
+          fi
+
+      - name: Instalador com atualizador?
+        shell: bash
+        run: |
+          ligado=$(node app/scripts/atualizador-ligado.mjs)
+          echo "SUMMA_ATUALIZADOR=$ligado" >> "$GITHUB_ENV"
+          [ "$ligado" = "1" ] || echo "::warning::sem chave pública em tauri.updater.conf.json: instalador SEM atualizador, não publicar"
+
+      # macOS usa o mesmo script do build local: ele resolve a identidade
+      # (secret > keychain > ad-hoc "-") e passa pela trava pesado.sh.
+      - name: Build macOS assinado (.app + .dmg)
+        if: runner.os == 'macOS'
+        working-directory: app
+        run: ./scripts/build-macos-assinado.sh
+
+      - name: Verificacao macOS (codesign e SDK; spctl/stapler diagnostico)
+        if: runner.os == 'macOS'
+        working-directory: app
+        run: ./scripts/verificar-macos.sh
+
+      - name: Build Windows (NSIS + MSI)
+        if: runner.os == 'Windows'
+        working-directory: app
+        shell: bash
+        # Secret ausente chega como string vazia: sem unset, o bundler
+        # tentaria assinar com thumbprint vazio em vez de pular a assinatura.
+        run: |
+          [ -n "$WINDOWS_CERTIFICATE_THUMBPRINT" ] || unset WINDOWS_CERTIFICATE_THUMBPRINT
+          extra=()
+          [ "$SUMMA_ATUALIZADOR" != "1" ] || extra=(--features atualizador --config src-tauri/tauri.updater.conf.json)
+          npx tauri build ${extra[@]+"${extra[@]}"} --bundles ${{ matrix.bundles }}
+
+      # Fatia notificacoes-instalador-win: instala NSIS e MSI recém-gerados
+      # no runner descartável, confere o AppUserModelID do atalho do menu
+      # Iniciar contra o da fiel 1.5.3 (WINDOWS_APP_ID) e prova uma
+      # notificação de teste pelo app instalado (sonda NOTIFICAR_PROVA) e
+      # pelo WinRT direto (scripts/prova-instalador-windows.*). O log vira
+      # artefato; graças ao resumo do passo, o bloqueio fica visível sem
+      # depender de procurar no log completo.
+      # Após AUMID/notificação e antes de desinstalar o NSIS, o mesmo passo
+      # exporta SUMMA_TESTE_BIN=<exe NSIS> aos testes existentes em
+      # SUMMA_TESTES_APP_NSIS (arquivos ausentes no HEAD são pulados).
+      - name: Prova instalador Windows (atalho/AUMID + notificação)
+        if: runner.os == 'Windows'
+        working-directory: app
+        shell: bash
+        env:
+          SUMMA_TESTES_APP_NSIS: tests/curso-pasta-windows.test.mjs
+        run: node scripts/prova-instalador-windows.mjs
+
+      - name: Artefato prova instalador Windows (log)
+        if: ${{ always() && runner.os == 'Windows' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: prova-instalador-windows
+          path: app/prova-instalador-windows.log
+          if-no-files-found: warn
+
+      - name: Build Linux (deb + AppImage + rpm)
+        if: runner.os == 'Linux'
+        working-directory: app
+        run: |
+          extra=()
+          [ "$SUMMA_ATUALIZADOR" != "1" ] || extra=(--features atualizador --config src-tauri/tauri.updater.conf.json)
+          npx tauri build "${extra[@]}" --bundles ${{ matrix.bundles }}
+
+      - name: Scan release sem harness (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: node app/scripts/verificar-release-sem-harness.mjs --binario app/src-tauri/target/release/bundle/macos/Summa.app/Contents/MacOS/summa-nativo-tauri --dist app/dist
+
+      - name: Nomes dos instaladores (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: node app/scripts/nomear-instaladores.mjs macos
+
+      - name: Artefatos macOS
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: summa-nativo-tauri-${{ matrix.label }}
+          path: |
+            app/src-tauri/target/release/bundle/macos/*.app
+            app/src-tauri/target/release/bundle/dmg/*.dmg
+            app/src-tauri/target/release/bundle/macos/*.app.tar.gz
+          if-no-files-found: error
+
+      - name: Scan release sem harness (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: node app/scripts/verificar-release-sem-harness.mjs --binario app/src-tauri/target/release/summa-nativo-tauri.exe --dist app/dist
+
+      - name: Nomes dos instaladores (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: node app/scripts/nomear-instaladores.mjs windows
+
+      - name: Artefatos Windows
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: summa-nativo-tauri-${{ matrix.label }}
+          path: |
+            app/src-tauri/target/release/bundle/nsis/*.exe
+            app/src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
+
+      - name: Scan release sem harness (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: node app/scripts/verificar-release-sem-harness.mjs --binario app/src-tauri/target/release/summa-nativo-tauri --dist app/dist
+
+      - name: Nomes dos instaladores (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: node app/scripts/nomear-instaladores.mjs linux
+
+      - name: Zip que a 1.5.x exige no manifesto
+        if: runner.os == 'Linux'
+        run: node app/scripts/gerar-zip-ponte.mjs app/src-tauri/target/release/bundle/zip
+
+      - name: Artefatos Linux
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: summa-nativo-tauri-${{ matrix.label }}
+          path: |
+            app/src-tauri/target/release/bundle/appimage/*.AppImage
+            app/src-tauri/target/release/bundle/deb/*.deb
+            app/src-tauri/target/release/bundle/rpm/*.rpm
+            app/src-tauri/target/release/bundle/zip/*.zip
+          if-no-files-found: error

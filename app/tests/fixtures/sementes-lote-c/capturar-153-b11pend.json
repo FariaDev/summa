@@ -1,0 +1,75 @@
+{
+  "origem": "fixtures geradas do código antigo de scripts/capturar-153-b11pend.mjs antes da migração (divida-sementes-c)",
+  "passos": {
+    "sem-dialogo-claro": {
+      "dirs": [
+        "runtime",
+        "runtime/config",
+        "runtime/conversations",
+        "runtime/curso-sintetico",
+        "runtime/home",
+        "runtime/tmp",
+        "vault-sintetico",
+        "vault-sintetico/Summa"
+      ],
+      "arquivos": {
+        "runtime/config.json": "{\n  \"vaultPath\": \"__BASE__/runtime\",\n  \"runtimePath\": \"__BASE__/runtime\",\n  \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n  \"uiLanguage\": \"pt-BR\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"__BASE__/runtime/curso-sintetico\"\n    }\n  ]\n}\n",
+        "runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-b1\",\"started\":__INICIO__,\"preview\":\"\"}",
+        "runtime/desk.json": "{\n  \"courseId\": \"curso-b1\",\n  \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-b1\": {\n      \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n          \"started\": __T1__,\n          \"preview\": \"Como faço fração?\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"bounds\": {\n    \"x\": 69,\n    \"y\": 49,\n    \"width\": 1191,\n    \"height\": 763\n  },\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": []\n}\n"
+      }
+    },
+    "sem-dialogo-escuro": {
+      "dirs": [
+        "runtime",
+        "runtime/config",
+        "runtime/conversations",
+        "runtime/curso-sintetico",
+        "runtime/home",
+        "runtime/tmp",
+        "vault-sintetico",
+        "vault-sintetico/Summa"
+      ],
+      "arquivos": {
+        "runtime/config.json": "{\n  \"vaultPath\": \"__BASE__/runtime\",\n  \"runtimePath\": \"__BASE__/runtime\",\n  \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n  \"uiLanguage\": \"pt-BR\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"__BASE__/runtime/curso-sintetico\"\n    }\n  ]\n}\n",
+        "runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-b1\",\"started\":__INICIO__,\"preview\":\"\"}",
+        "runtime/desk.json": "{\n  \"courseId\": \"curso-b1\",\n  \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-b1\": {\n      \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n          \"started\": __T1__,\n          \"preview\": \"Como faço fração?\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"dark\",\n  \"uiLanguage\": \"pt-BR\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"bounds\": {\n    \"x\": 69,\n    \"y\": 49,\n    \"width\": 1191,\n    \"height\": 763\n  },\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": []\n}\n"
+      }
+    },
+    "dialogo-claro": {
+      "dirs": [
+        "runtime",
+        "runtime/config",
+        "runtime/conversations",
+        "runtime/curso-sintetico",
+        "runtime/home",
+        "runtime/tmp",
+        "userdata",
+        "vault-sintetico",
+        "vault-sintetico/Summa"
+      ],
+      "arquivos": {
+        "runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-b1\",\"started\":__INICIO__,\"preview\":\"\"}",
+        "runtime/desk.json": "{\n  \"courseId\": \"curso-b1\",\n  \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-b1\": {\n      \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n          \"started\": __T1__,\n          \"preview\": \"Como faço fração?\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"bounds\": {\n    \"x\": 69,\n    \"y\": 49,\n    \"width\": 1191,\n    \"height\": 763\n  },\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": []\n}\n",
+        "userdata/config.json": "{\n  \"vaultPath\": \"__BASE__/vault-sintetico\",\n  \"runtimePath\": \"__BASE__/runtime\",\n  \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n  \"uiLanguage\": \"pt-BR\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"__BASE__/runtime/curso-sintetico\"\n    }\n  ]\n}\n"
+      }
+    },
+    "dialogo-escuro": {
+      "dirs": [
+        "runtime",
+        "runtime/config",
+        "runtime/conversations",
+        "runtime/curso-sintetico",
+        "runtime/home",
+        "runtime/tmp",
+        "userdata",
+        "vault-sintetico",
+        "vault-sintetico/Summa"
+      ],
+      "arquivos": {
+        "runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-b1\",\"started\":__INICIO__,\"preview\":\"\"}",
+        "runtime/desk.json": "{\n  \"courseId\": \"curso-b1\",\n  \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-b1\": {\n      \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n          \"started\": __T1__,\n          \"preview\": \"Como faço fração?\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"dark\",\n  \"uiLanguage\": \"pt-BR\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"bounds\": {\n    \"x\": 69,\n    \"y\": 49,\n    \"width\": 1191,\n    \"height\": 763\n  },\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": []\n}\n",
+        "userdata/config.json": "{\n  \"vaultPath\": \"__BASE__/vault-sintetico\",\n  \"runtimePath\": \"__BASE__/runtime\",\n  \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n  \"uiLanguage\": \"pt-BR\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"__BASE__/runtime/curso-sintetico\"\n    }\n  ]\n}\n"
+      }
+    }
+  }
+}

@@ -1,0 +1,198 @@
+/* CSS mínimo do protótipo (novo, não copiado): variáveis de tema claro/escuro
+   e o palco do leitor. As classes do documento PDF (.pdf-page, .textLayer,
+   .pdf-hl) são as mesmas que os módulos copiados da Summa montam. */
+@import '../node_modules/katex/dist/katex.min.css';
+
+:root,
+:root[data-tema='claro'] {
+  --fundo: #f4f2ec;
+  --superficie: #ffffff;
+  --superficie-2: #ece8df;
+  --texto: #211d16;
+  --texto-suave: #6b6455;
+  --borda: #d8d2c4;
+  --acento: #7a4b12;
+  --destaque: #ffe58a;
+  --destaque-atual: #ff9d45;
+  color-scheme: light;
+}
+
+:root[data-tema='escuro'] {
+  --fundo: #171512;
+  --superficie: #221f1b;
+  --superficie-2: #2c2822;
+  --texto: #ece5d8;
+  --texto-suave: #a79d8c;
+  --borda: #403a30;
+  --acento: #e8b25f;
+  --destaque: #8a6d1f;
+  --destaque-atual: #d97a26;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+#barra {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+}
+
+.barra-tema, .barra-estado { color: var(--texto-suave); font-size: 12px; }
+
+#corpo { flex: 1; display: flex; min-height: 0; }
+
+#leitor { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+#leitor-barra {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 8px 12px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+}
+
+#leitor-barra label { display: inline-flex; align-items: center; gap: 5px; color: var(--texto-suave); }
+#leitor-barra .separador { width: 1px; height: 20px; background: var(--borda); margin: 0 4px; }
+
+input, button {
+  font: inherit;
+  color: var(--texto);
+  background: var(--superficie-2);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+button { cursor: pointer; }
+button:hover { border-color: var(--acento); }
+button:disabled { opacity: 0.5; cursor: default; }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+
+#pagina-atual, #busca-contador { color: var(--texto-suave); min-width: 9em; }
+
+#leitor-viewport {
+  flex: 1;
+  overflow: auto;
+  background: var(--fundo);
+  padding: 16px 12px 40px;
+}
+
+#leitor-documento {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  min-width: 100%;
+  margin: 0 auto;
+}
+
+.pdf-page {
+  position: relative;
+  flex: none;
+  background: #fff;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
+}
+
+.pdf-page canvas { display: block; }
+
+/* Camada de texto do pdf.js (renderer no DOM): geometria por span como no
+   visualizador padrão; transparente até a seleção/busca. */
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 1;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 2;
+}
+
+.textLayer span,
+.textLayer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+
+.textLayer ::selection { background: rgb(0 100 255 / 0.35); }
+
+/* Translúcido sobre a página branca: o texto vem do canvas por baixo da
+   camada de texto transparente, então o fundo sólido esconderia o termo. */
+.pdf-hl { background: rgb(255 213 79 / 0.55); color: inherit; }
+.pdf-hl.current { background: rgb(255 157 69 / 0.7); }
+
+#lateral {
+  width: 430px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+  border-left: 1px solid var(--borda);
+  min-height: 0;
+}
+
+#abas { display: flex; gap: 4px; padding: 8px 10px 0; }
+
+#abas [role='tab'] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+#abas [role='tab'][aria-selected='true'] { background: var(--fundo); border-color: var(--acento); color: var(--acento); font-weight: 600; }
+
+#painel-chat { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 12px 14px; }
+
+#chat-mensagens { flex: 1; overflow: auto; min-height: 0; }
+
+.chat-bolha {
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+}
+
+.chat-bolha p { margin: 0 0 0.8em; }
+.chat-bolha p:last-child { margin-bottom: 0; }
+.chat-bolha ul { margin: 0 0 0.8em; padding-left: 1.3em; }
+.chat-bolha code {
+  background: var(--superficie-2);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.chat-bolha .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.3em 0;
+  margin: 0.4em 0;
+}
+
+.chat-legenda { color: var(--texto-suave); font-size: 12px; margin: 10px 2px 0; }
+
+#painel-geogebra { flex: 1; min-height: 0; display: flex; }
+#painel-geogebra[hidden] { display: none; }
+
+#ggb-quadro { flex: 1; width: 100%; border: 0; background: #fff; }

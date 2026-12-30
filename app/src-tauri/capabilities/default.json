@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Escutar eventos do Tauri pela API oficial (B.9: SSE do tutor, menu nativo, atalho global do Conferir e PDF solto); menu/janela/notificação são do Rust, sem permissão nova de JS. A janela mesa-sidechat (B.11 fatia 5) escuta os mesmos eventos e chama os comandos da casca.",
+  "windows": [
+    "principal",
+    "mesa-sidechat"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

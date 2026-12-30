@@ -1,0 +1,498 @@
+{
+ "_leia": "Arquivos de casca-real/src que o redesenho mudou, criou ou apagou, por fatia. Cada fatia acrescenta só os seus: {\"1 Tokens e fonte\": [\"fonts.css\"]}. Conferido por npm run verify:fidelidade.",
+ "fatias": {
+  "1 Tokens e fonte": [
+   "calculator.css",
+   "composer/composer.css",
+   "conversations-dividers.css",
+   "dialogs.css",
+   "fonts.css",
+   "fonts/IBMPlexSans-Medium.woff2",
+   "fonts/IBMPlexSans-Regular.woff2",
+   "fonts/IBMPlexSans-SemiBold.woff2",
+   "fonts/OFL-WixMadefor.txt",
+   "fonts/WixMadeforText.woff2",
+   "fonts/phone/IBMPlexSans-Regular.woff2",
+   "fonts/phone/IBMPlexSans-SemiBold.woff2",
+   "header.css",
+   "help-about.css",
+   "livros/leitor.css",
+   "locales/en.json",
+   "locales/pt-BR.json",
+   "model-picker.css",
+   "notebook-notes.css",
+   "pdf/pdf-reader-qol.css",
+   "phone/phone-page.css",
+   "readers.css",
+   "release-notes.css",
+   "review-notebook.css",
+   "settings/settings.css",
+   "setup/first-run.css",
+   "study/free-study.css",
+   "study/study-plan.css",
+   "study/study-search.mjs",
+   "study/study-stats-review.mjs",
+   "study/study-stats.mjs",
+   "study/study-tools.css",
+   "summa-qol.css",
+   "support-sidechat.css",
+   "tutor/tutor-chat.css"
+  ],
+  "2 Peças": [
+   "backup-panel-style.mjs",
+   "composer/slash-menu.css",
+   "livros-estante.css",
+   "material-picker.css",
+   "notices.css",
+   "opencode-providers.css"
+  ],
+  "3 Figura, cor e ícone": [
+   "accent-picker.mjs",
+   "accent-state.mjs",
+   "generated/accent.core.js",
+   "header-tabs.mjs",
+   "main.mjs",
+   "setup/setup-markup.mjs",
+   "state.mjs",
+   "subject.mjs"
+  ],
+  "4 abas": [
+   "desk-areas.css",
+   "escape-policy.mjs",
+   "ggb.mjs",
+   "layout-surface.mjs",
+   "nav-menus.mjs",
+   "nav.mjs",
+   "pdf/pdf-memory.mjs",
+   "pdf/pdf-page-view.mjs",
+   "pdf/pdf-reader-labels.mjs",
+   "pdf/pdf.mjs",
+   "settings/settings-surface.mjs",
+   "study/free-study-chrome.mjs",
+   "study/free-study.mjs",
+   "study/quadro/quadro-tabs.mjs",
+   "study/study-plan-view.mjs",
+   "support.mjs",
+   "tabs-model.mjs",
+   "tabs.css",
+   "tabs.mjs"
+  ],
+  "5 lateral": [
+   "keys.mjs",
+   "mini-mode.mjs",
+   "math-text.mjs",
+   "review.mjs",
+   "session-labels.mjs",
+   "side-nav-state.mjs",
+   "side-nav.mjs",
+   "side.css",
+   "title-bar.mjs"
+  ],
+  "6 controles do PDF": [
+   "chat/chat-quote.mjs",
+   "motion.css",
+   "nav-loader.mjs",
+   "overlay-scrollbar.mjs",
+   "pdf/pdf-layout.mjs",
+   "pdf/pdf-papers.mjs",
+   "pdf/pdf-scroll.mjs",
+   "reader-status-fit.mjs"
+  ],
+  "7 tutor": [
+   "calc-float.mjs",
+   "calc.mjs",
+   "chat/chat-attachments.mjs",
+   "composer/composer-height.mjs",
+   "composer/composer-resize.mjs",
+   "composer/mentions.mjs",
+   "context-dock.mjs",
+   "layout-presets.mjs",
+   "mini-mode.css",
+   "session-context.mjs",
+   "settings/composer-settings.mjs",
+   "tutor/tutor-header.mjs",
+   "tutor/tutor-prefs.mjs",
+   "tutor/tutor.css"
+  ],
+  "8 conversa à parte": [
+   "composer/composer-align.mjs",
+   "effort-strip.mjs",
+   "model-picker-rows.mjs",
+   "model-picker-surface.mjs",
+   "model-picker-ui.mjs",
+   "model-picker-view.mjs",
+   "model-picker.mjs",
+   "phone/phone-photo.mjs",
+   "sidechat/sidechat-context.mjs",
+   "sidechat/sidechat-detach.mjs",
+   "sidechat/sidechat-free-limit.mjs",
+   "sidechat/sidechat-message-view.mjs",
+   "sidechat/sidechat-model.mjs",
+   "sidechat/sidechat-tab.mjs",
+   "sidechat/sidechat.mjs",
+   "study/study-result-destination.mjs",
+   "thinking-mark.mjs",
+   "worklog/worklog-view.mjs"
+  ],
+  "9 Caderno": [
+   "generated/review.core.js",
+   "notebook-notes.mjs",
+   "review-grading.mjs"
+  ],
+  "10 Plano, Estatísticas, prova e modelo": [
+   "study/no-hints-round.mjs",
+   "study/row-menu.mjs",
+   "study/study-stats-attempts.mjs",
+   "study/study-stats-chart.mjs",
+   "study/study-stats-incomplete.mjs",
+   "study/study-stats-range.mjs",
+   "study/study-stats-text.mjs"
+  ],
+  "11 Livros": [
+   "livros-estante.mjs",
+   "livros/atual.mjs",
+   "livros/cheia-view.mjs",
+   "livros/cheia.mjs",
+   "livros/leitor.mjs",
+   "livros/leitura-pagina.mjs",
+   "livros/leitura-texto.mjs",
+   "livros/secao-quiz-view.mjs",
+   "livros/tutor-view.mjs"
+  ],
+  "4 a 7, conferência": [
+   "activity.css",
+   "chat/chat-dialogs.mjs",
+   "chat/image-tools.mjs",
+   "conferir.mjs",
+   "context-notice.mjs",
+   "generated/calcview.core.js",
+   "generated/dialogsview.core.js",
+   "generated/firstrun.core.js",
+   "generated/settingsview.core.js",
+   "nova-materia-fatos.mjs",
+   "nova-materia.mjs",
+   "tutor/tutor-state.mjs"
+  ],
+  "Parada A, ajustes": [
+   "review-keys.mjs",
+   "study/exam-context-notice.mjs",
+   "study/quadro/quadro-pieces.mjs"
+  ],
+  "Parada B, correções": [
+   "livros/exercicio-recorte.mjs",
+   "livros/exercicio-view.mjs",
+   "livros/falha-geracao.mjs",
+   "livros/blocos-ajustes.mjs",
+   "livros/indice-formulas.mjs",
+   "livros/indice-linhas.mjs",
+   "livros/indice-livro.mjs",
+   "livros/indice-paragrafos.mjs",
+   "livros/indice-versao.mjs"
+  ],
+  "fatia 12 (Configurações, Guia e avisos)": [
+   "about-update.mjs",
+   "backup-panel-loader.mjs",
+   "conferir-global.mjs",
+   "dialogs.mjs",
+   "generated/auxview.core.js",
+   "generated/guideview.core.js",
+   "generated/shortcutview.core.js",
+   "guide.mjs",
+   "installer-switch.mjs",
+   "model-provider-hint.mjs",
+   "notify.mjs",
+   "settings/accessibility-preferences.mjs",
+   "settings/accessibility-settings.mjs",
+   "settings/density.css",
+   "settings/density.mjs",
+   "settings/effects.mjs",
+   "settings/layout-dom.mjs",
+   "settings/layout-readers-count.mjs",
+   "settings/layout-settings.mjs",
+   "settings/passivity-settings.mjs",
+   "settings/path-fields.mjs",
+   "settings/settings-appearance.mjs",
+   "settings/settings-backup.mjs",
+   "settings/settings-chrome.mjs",
+   "settings/settings-courses.mjs",
+   "settings/settings-ink.mjs",
+   "settings/settings-panel.mjs",
+   "settings/settings-pdfs.mjs",
+   "settings/settings-reading.mjs",
+   "settings/settings-row.mjs",
+   "settings/settings-save.mjs",
+   "settings/settings-search.mjs",
+   "settings/settings.mjs",
+   "settings/tabs-settings.mjs",
+   "settings/web-search-settings.mjs",
+   "setup/first-run.mjs",
+   "study/study-tools.mjs",
+   "triage-loader.mjs",
+   "triage.mjs",
+   "update-notes.mjs",
+   "update-progress-ui.mjs"
+  ],
+  "fatia 13 (busca única)": [
+   "command-palette.mjs",
+   "generated/mesaqolpalette.core.js",
+   "palette-boot.mjs",
+   "palette-studies.mjs",
+   "study/study-search-loader.mjs"
+  ],
+  "14 configuração inicial": [
+   "opencode-providers.mjs",
+   "pdf/pdf-notes.mjs",
+   "release-notes-ui.mjs",
+   "review-dialog.mjs",
+   "setup/install-text.mjs",
+   "setup/setup-account.mjs",
+   "setup/setup-art.mjs",
+   "setup/setup-flow.mjs",
+   "setup/setup-options.mjs",
+   "setup/setup-scene.mjs",
+   "setup/setup-screens.mjs",
+   "setup/setup-view.mjs"
+  ],
+  "fatia 16 (ajustes e superfícies)": [
+   "backup-panel.mjs",
+   "chat/chat-assets.mjs",
+   "chat/chat-conferir.mjs",
+   "chat/chat-full.mjs",
+   "chat/chat-scroll-view.mjs",
+   "chat/chat.mjs",
+   "composer/composer-field-element.mjs",
+   "conversation-library.mjs",
+   "course-conversations.mjs",
+   "focus-ring.mjs",
+   "livros/blocos-view.mjs",
+   "pdf/pdf-page-hold.mjs",
+   "platform-key-text.mjs",
+   "readable-math.mjs",
+   "settings/display-path.mjs",
+   "side-peek.mjs",
+   "side-scroll.mjs",
+   "tooltip.mjs"
+  ],
+  "fatia 16 (limpeza)": [
+   "activity-view.mjs",
+   "composer/composer-pins.mjs",
+   "mascote/mascote-humor.mjs",
+   "mascote/mascote.mjs",
+   "mascote/trio-art.mjs",
+   "provider-icons.mjs",
+   "sidechat/sidechat-loader.mjs"
+  ],
+  "Modo compacto, resposta na página e janela pequena": [
+   "pdf/page-fold.mjs",
+   "pdf/pdf-quote.mjs",
+   "tutor/inline-answer.css",
+   "tutor/inline-answer.mjs",
+   "tutor/pop-space.mjs"
+  ],
+  "Modelos de PDF numa família só": [
+   "materials/pdf-model-apostila.css",
+   "materials/pdf-model-formulario.css",
+   "materials/pdf-model-lista.css",
+   "materials/pdf-model-resumo.css",
+   "materials/pdf-model-simulado.css",
+   "materials/pdf-models.css",
+   "materials/template-page.mjs",
+   "materials/template.mjs"
+  ],
+  "Toques especiais": [
+   "chat/capture-fly.mjs",
+   "pdf/back-point.mjs",
+   "pdf/cite-peek.mjs"
+  ],
+  "Citação só de página que existe": [
+   "chat/chat-refs.mjs",
+   "chat/ref-find.mjs"
+  ],
+  "Quiz sem dica antes da resposta": [
+   "cards/result.mjs"
+  ],
+  "Revisão de textos": [
+   "release-notes.mjs"
+  ],
+  "Treinar para a prova": [
+   "generated/treino.core.js",
+   "treino.mjs"
+  ],
+  "Resumo dos erros antes da prova": [
+   "erros-resumo.mjs"
+  ],
+  "Correções da revisão externa: figuras, quiz e resposta em andamento": [
+   "chat/stream-blocks.mjs",
+   "figures/plot-expr.mjs",
+   "figures/plot-render.mjs",
+   "figures/plot-spec.mjs",
+   "figures/svg-guard.mjs",
+   "livros/quiz-resposta.mts",
+   "materials/pdf-template.css"
+  ],
+  "Exportar o Caderno para o Anki": [
+   "anki-export.mjs"
+  ],
+  "Abas: reabrir, atalhos à vista e arrastar": [
+   "closed-tabs.mjs",
+   "generated/closedtabs.core.js",
+   "key-hints-model.mjs",
+   "key-hints.mjs",
+   "tab-drag.mjs",
+   "generated/sidedrop.core.js"
+  ],
+  "Busca no texto pela lista de sessões": [
+   "tutor/session-switcher.mjs"
+  ],
+  "Tempo por questão no simulado": [
+   "generated/temposimulado.core.js"
+  ],
+  "Leitor de tela lê a fórmula da caixa de mensagem": [
+   "composer/composer-math-view.mjs"
+  ],
+  "Windows e Linux": [
+   "field-grow.mjs",
+   "pdf/pdf-notes-loader.mjs",
+   "shortcut-mod.mjs",
+   "sidechat/sidechat-attach.mjs"
+  ],
+  "Aviso de sem internet": [
+   "chat/chat-events.mjs",
+   "connection-notice.mjs"
+  ],
+  "Copiado só depois de copiar, no Linux": [
+   "chat/chat-message-view.mjs",
+   "copy.mjs"
+  ],
+  "Colar um print no Linux": [
+   "paste-image.mjs"
+  ],
+  "Aviso de tutor sem as ferramentas da Summa": [
+   "tools-notice.mjs"
+  ],
+  "Resposta nos Livros e no chat lateral sem redesenhar tudo": [
+   "chat/chat-stream-view.mjs"
+  ],
+  "Mais contraste e texto espaçado": [
+   "tutor/tutor-work.css"
+  ],
+  "Foto do celular ligada com a janela fechada": [
+   "generated/phonedrop.core.js"
+  ],
+  "Texto do aluno que podia sumir": [
+   "activity.mjs",
+   "cards-view.mjs",
+   "composer/composer-field.mjs",
+   "livros/rascunho.mjs",
+   "phone/phone-queue.mjs",
+   "queue/queue.mjs",
+   "review-proposal.mjs",
+   "sidechat/sidechat-cards.mjs",
+   "study/exam-composer.mjs",
+   "study/free-models.mjs",
+   "study/free-study-pdf.mjs"
+  ],
+  "Pensando com variedade": [
+   "thinking-mark.css"
+  ],
+  "Novidades das versões grandes": [
+   "livros-estante.mjs",
+   "novidades/cenas.css",
+   "novidades/cenas.mjs",
+   "novidades/clara-en.jpg",
+   "novidades/clara-pt.jpg",
+   "novidades/exemplos.mjs",
+   "novidades/experiencia.mjs",
+   "novidades/foto-en.jpg",
+   "novidades/foto-pt.jpg",
+   "novidades/mao.mjs",
+   "novidades/movimento.mjs",
+   "novidades/novidades.css",
+   "novidades/roteiro.mjs"
+  ],
+  "Animações de polimento": [
+   "chat/photo-in-view.mjs",
+   "hand-drawn.mjs",
+   "icon-motion.css"
+  ],
+  "Peça da matéria em aba própria": [
+   "activity-card-dom.mjs",
+   "study/free-study-loader.mjs"
+  ],
+  "Desempenho no WebKitGTK": [
+   "pdf/page-canvas.mjs",
+   "pointer-drag.mjs",
+   "width-steps.mjs"
+  ],
+  "Críticas de quem testou": [
+   "chat/chat-turn-state.mjs",
+   "chat/chat-turn.mjs",
+   "chat/turn-wait.mjs",
+   "context-meter.mjs",
+   "dialog-outside.mjs",
+   "loading-chart.mjs",
+   "menu-join.mjs",
+   "menus.css",
+   "new-session-menu.mjs",
+   "select-menu.mjs",
+   "settings/nav-icons.mjs",
+   "setup/setup-scene.mjs",
+   "side-motion.mjs",
+   "toast-queue.mjs"
+  ],
+  "Voltar ao Ambitus": [
+   "ambitus-page.mjs",
+   "chat/chat-message-view.mjs",
+   "notebook-card.mjs",
+   "notebook-facts.mjs",
+   "notebook-open.mjs"
+  ],
+  "Conversa guardada na abertura": [
+   "history/history-after-pdf.mjs"
+  ],
+  "Conta do Claude Code no OpenCode": [
+   "opencode-providers-state.mjs"
+  ],
+  "Defeitos achados na revisão": [
+   "disk-error.mjs",
+   "undo-deletion.mjs"
+  ],
+  "Desempenho": [
+   "chat/chat-pdf.mjs",
+   "chat/chat-search.mjs",
+   "composer/slash.mjs",
+   "figures/svg-blank.mjs",
+   "history/history-format-lazy.mjs",
+   "history/history-media.mjs",
+   "history/history-scroll-anchor.mjs",
+   "markdown.mjs",
+   "math-cache.mjs",
+   "open-dialog.mjs",
+   "pdf/pdf-page-cleanup.mjs",
+   "pdf/pdf-range.mjs",
+   "pdf/pdf-render-queue.mjs",
+   "pdf/pdfjs-loader.mjs",
+   "tutor/tutor-health.mjs",
+   "worklog/worklog.mjs"
+  ],
+  "Rodada de UX": [
+   "pdf/pdf-zoom.mjs",
+   "pdf/reader-selection.mjs",
+   "undo-notice.css"
+  ],
+  "Avisos com a matéria e a conversa certa": [
+   "notify-open.mjs",
+   "notify.mjs",
+   "main.mjs",
+   "header-tabs.mjs",
+   "livros-estante.mjs"
+  ],
+  "Fechar as críticas do amigo": [
+   "chat/chat-search-view.mjs"
+  ],
+  "Consertos das sugestões do Neon": [
+   "livros/leitura-gravar.mjs",
+   "livros/leitor.mjs"
+  ]
+ }
+}

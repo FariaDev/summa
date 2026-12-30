@@ -1,0 +1,384 @@
+/* Área de referências: leitores de PDF, barra de painel, navegação, "Mais opções", página e folha Lista 0.
+   Saiu do style.css na #43 fase 2; o index.html liga os CSS na ordem original
+   (style.css primeiro, com os tokens), então a cascata não mudou. */
+/* ---------- Área de referências ---------- */
+
+/* Três planos colados: leitores, a linha da divisória (1px) e o tutor. */
+main{height:100vh;margin-left:var(--side-w);display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 1px var(--chat-drag,var(--chat))}
+/* Enquanto o divisor anda, a medida mora só em quem a usa e não é herdada. `--chat`
+   e `--pdf-left` ficam no `html`: mudá-las a cada quadro refazia o estilo de cada
+   elemento da janela, e no WebKit isso travava o arrasto. Vão para lá ao soltar. */
+@property --chat-drag{syntax:"*";inherits:false}
+@property --pdf-drag{syntax:"*";inherits:false}
+#pdf-grid{--sheet-gap:10px;display:flex;flex:1;min-height:0}
+
+/* Barra de painel: --bar por linha, recuo de --pad e uma linha de 1px embaixo
+   (dentro da conta). Os controles têm --ctl; onde a barra quebra, cada linha
+   continua com --bar. A altura dos controles entra com especificidade zero
+   (`:where`): quem precisa de outra a dá. */
+.chat-head{
+ min-height:var(--bar);padding:var(--bar-y) var(--pad) calc(var(--bar-y) - 1px);row-gap:calc(var(--bar-y) * 2);
+ border:0;border-bottom:1px solid var(--border);border-radius:0;margin:0;
+}
+:where(.chat-head,#ggb-bar,#calc-bar) :is(button,select,input){height:var(--ctl)}
+#pdf-grid.single .pdf-panel{flex:1 1 0}
+#pdf-grid.single .pdf-divider{display:none}
+
+/* Lado a lado são duas folhas, com 10px entre elas: a borda e o canto passam do
+   palco para cada uma. */
+.pdf-divider{cursor:col-resize;position:relative;flex:0 0 var(--sheet-gap);z-index:5}
+/* A linha é pintada por cima da página, num vão de 1px: com meia largura de pixel
+   (escala 1), o conteúdo arredonda para fora e cobriria uma borda comum. Os
+   controles descontam o vão. */
+body:not(.nav-minimal) #pdf-grid:not(.single) .pdf-panel{padding:1px;border-radius:var(--r-md)}
+body:not(.nav-minimal) #pdf-grid:not(.single) .pdf-panel::before{
+ content:"";position:absolute;inset:0;z-index:5;border:1px solid var(--sheet-edge);border-radius:inherit;pointer-events:none;
+}
+/* A barra tem o fundo da folha: sem o canto dela, cobriria a curva da linha. */
+body:not(.nav-minimal) #pdf-grid:not(.single) .pdf-panel>:is(.pdf-title,.pdf-find){border-radius:var(--r-md) var(--r-md) 0 0}
+body:not(.nav-minimal) #pdf-grid:not(.single) .pdf-panel>.pdf-pop{margin:1px;max-width:calc(100% - 18px)}
+body:not(.nav-minimal) #pdf-grid:not(.single) .pdf-pop:not(.pdf-files-pop){min-width:min(240px,calc(100% - var(--space-5) - 2px))}
+#references:not(.ggb,.review) #stage:not(.panel):not(#stage[data-livros]):has(>#pdf-grid:not(.single)){border-color:transparent;border-top-width:0;border-radius:0;background:none}
+
+.pdf-panel{
+ background:var(--surface);color:var(--fg);
+ overflow:hidden;display:flex;flex-direction:column;min-width:0;outline:none;flex:1 1 0;
+ /* Âncora dos menus da barra. */
+ position:relative;contain:inline-size style;
+ /* A largura dela vira `data-upto` (`width-steps.mjs`), e não `@container`. */
+}
+
+/* A folha usa as cores do papel; a barra e os menus dela, as do tema. */
+.pdf-panel[data-paper=light]:not([data-no-material])>.pdf-stage{color-scheme:only light}
+.pdf-panel[data-paper=dark]:not([data-no-material])>.pdf-stage{color-scheme:only dark}
+
+/* ---------- controles da folha ---------- */
+
+/* Uma barra de verdade, de ponta a ponta e fora da folha: a página começa embaixo
+   dela e nunca passa por trás dos botões. */
+.pdf-panel>:is(.pdf-title,.pdf-find){
+ flex:none;position:relative;z-index:6;box-sizing:border-box;width:100%;height:40px;
+ display:flex;align-items:center;padding:0 6px;border-bottom:1px solid var(--border);background:var(--surface);color:var(--fg);
+}
+/* A busca cobre a barra: abrir e fechar não mexe na página. */
+.pdf-panel>.pdf-find{position:absolute;inset:0 0 auto}
+.pdf-panel[data-no-material]>:is(.pdf-title,.pdf-find),.pdf-panel>.pdf-find[hidden]{display:none}
+.pdf-panel.finding>.pdf-title{visibility:hidden}
+/* Com uma folha só, a aba já diz o nome: a página fica à esquerda e as ações, à direita. */
+#pdf-grid.single .pdf-title>:is(.find-toggle,.marks,.beside,.more){order:2}
+#pdf-grid.single .pdf-title>.back-slot{order:1;margin:0 0 0 6px}
+#pdf-grid.single .pdf-title>.find-toggle{margin-left:auto}
+#pdf-grid.single .pdf-title>.pdf-sep{display:none}
+.pdf-panel>:is(.pdf-title,.pdf-find) .icon-btn{flex:none;width:32px;height:32px}
+.pdf-panel .icon-btn:disabled{opacity:max(.35,var(--dim-min,0))}
+.pdf-title .icon-btn[aria-expanded=true]{background:var(--hover);color:var(--fg)}
+/* "Voltar para a p. X" (back-point.mjs). */
+.back-slot{display:flex;flex:none;align-items:center;margin-right:6px;border-radius:var(--r-inner);background:var(--raised)}
+.back-slot[hidden]{display:none}
+.back-slot .back{
+ display:flex;align-items:center;gap:6px;height:32px;padding:0 8px;border:0;border-radius:var(--r-inner);background:none;box-shadow:none;
+ color:var(--fg);font-size:var(--fs-lg);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.back-slot .back:hover{background:var(--hover)}
+.back-slot .back>i{display:flex}
+.back-slot .back .icon{width:16px;height:16px}
+.back-slot .back-short{display:none}
+.pdf-panel>.pdf-title .back-dismiss{width:28px}
+.back-dismiss .icon{width:14px;height:14px}
+:where([data-upto~="520"]) .back-slot .back-full{display:none}:where([data-upto~="520"]) .back-slot .back-short{display:inline}
+:where([data-upto~="300"]) .back-slot .back-short{display:none}
+/* Folha estreita com a volta à vista: a barra não cresce para fora. Buscar e
+   marcas vão para o "…", e as setas cedem o lugar ao nome do arquivo. */
+:where([data-upto~="380"]) .pdf-title:has(.back-slot:not([hidden])) :is(.prev,.next,.pdf-sep,.find-toggle,.marks){display:none}
+.pdf-panel:where([data-upto~="380"]):has(.back-slot:not([hidden])) .pdf-pop button.narrow-only{display:flex}
+.pdf-title .marks.on{color:var(--subject)}
+.pdf-title .marks.on .icon{fill:currentColor}
+/* Com duas folhas, cada uma diz o nome à esquerda. */
+.pdf-name{display:none}
+#pdf-grid:not(.single) .pdf-name{
+ display:block;flex:0 1 auto;min-width:0;height:32px;margin-right:auto;padding:0 8px;border:0;border-radius:var(--r-inner);
+ background:none;box-shadow:none;color:var(--fg);font-size:var(--fs-lg);font-weight:600;text-align:left;
+}
+.pdf-name>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pdf-grid:not(.single) .pdf-name:is(:hover,[aria-expanded=true]){background:var(--hover)}
+.pdf-sep{flex:none;width:1px;height:18px;margin:0 6px;background:var(--border)}
+.pager{
+ flex:none;height:32px;padding:0 8px;border:0;border-radius:var(--r-inner);background:none;box-shadow:none;
+ color:var(--muted);font-size:var(--fs-lg);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.pager:is(:hover,[aria-expanded=true]){background:var(--hover);color:var(--fg)}
+.pdf-title .beside[hidden]{display:none}
+.pdf-title .beside[data-two=true]{background:var(--selected);color:var(--fg)}
+/* Uma folha vazia ao lado da outra: da barra dela fica só a saída. */
+#pdf-grid:not(.single) .pdf-panel[data-no-material]>.pdf-title{display:flex;justify-content:flex-end}
+#pdf-grid:not(.single) .pdf-panel[data-no-material]>.pdf-title>:not(.beside){display:none}
+#pdf-grid:not(.single) :where([data-upto~="380"]) .pdf-title :is(.prev,.next,.pdf-sep){display:none}
+:where([data-upto~="320"]) .pdf-title :is(.prev,.next,.pdf-sep){display:none}
+/* Sem espaço ao lado de "1 de 6", o nome fica com a linha de cima só para ele, e
+   a página e os menus descem junto. */
+#pdf-grid:not(.single) :where([data-upto~="240"]) .pdf-title{height:72px;padding-top:36px;justify-content:flex-end}
+#pdf-grid:not(.single) :where([data-upto~="240"]) .pdf-name{position:absolute;top:4px;left:4px;max-width:calc(100% - 4px)}
+#pdf-grid:not(.single) :where([data-upto~="240"]) .pdf-title .icon-btn{width:28px}
+#pdf-grid:not(.single) :where([data-upto~="240"]) .pager{flex:0 1 auto;min-width:0;padding:0 4px;overflow:hidden;text-overflow:ellipsis}
+.pdf-panel:where([data-upto~="240"])>.pdf-find{height:72px}
+:where([data-upto~="240"]) .pdf-find .find-box{flex:1;height:64px;padding:0 6px;flex-wrap:wrap;justify-content:flex-end}
+:where([data-upto~="240"]) .pdf-find .find-field{flex:1 0 100%;height:32px}
+#pdf-grid:not(.single) :where([data-upto~="240"]) .pdf-pop{top:76px;max-height:calc(100% - 88px)}
+#pdf-grid:not(.single) :where([data-upto~="240"]) .pdf-files-pop{top:40px;max-height:calc(100% - 52px)}
+/* Mais estreita ainda, buscar e marcas passam para dentro do "…". */
+.pdf-more-pop .narrow-only{display:none}
+:where([data-upto~="200"]) .pdf-title :is(.find-toggle,.marks){display:none}
+:where([data-upto~="200"]) .pdf-more-pop button.narrow-only{display:flex}
+:where([data-upto~="200"]) .pdf-more-pop.chat-pop button{height:auto;min-height:var(--ctl);padding-block:5px;text-align:left}
+:where([data-upto~="200"]) .pdf-more-pop.chat-pop button span{white-space:normal}
+
+/* As duas buscas de texto (PDF e conversa): campo, contagem, setas e um × só, na mesma caixa. */
+.find-box{display:flex;align-items:center;gap:2px;flex:0 1 380px;min-width:0;height:32px;padding:0 2px 0 10px;border-radius:var(--r-inner);background:var(--raised);color:var(--muted)}
+.chat-find .find-box{flex:1}
+.find-box:has(input:focus){outline:2px solid var(--ring);outline-offset:-2px}
+.find-field{display:flex;align-items:center;gap:8px;flex:1;min-width:0;height:100%}
+.find-field>i{flex:none;display:flex}
+.find-field .icon{width:16px;height:16px}
+.find-box input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:none;color:var(--fg);font-size:var(--fs-lg)}
+.find-box input::-webkit-search-cancel-button{display:none}
+.find-box input::placeholder{color:var(--faint)}
+.find-box button{flex:none;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--muted)}
+.pdf-panel .find-box .icon-btn{width:28px;height:28px}
+.find-box button:hover{background:var(--selected);color:var(--fg)}
+.find-box :is(.find-count,.chat-find-count){padding:0 6px;color:var(--muted);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Os três menus: a forma é a do `.chat-pop`; aqui, o lugar e as linhas próprias. */
+.pdf-pop.chat-pop{top:44px;right:6px;width:292px;max-width:calc(100% - 16px);max-height:calc(100% - 56px)}
+.pdf-more-pop.chat-pop{width:276px}
+.pdf-files-pop.chat-pop{right:auto;left:6px;width:auto;min-width:min(180px,calc(100% - 18px))}
+#pdf-grid.single .pdf-nav-pop.chat-pop{right:auto;left:6px}
+.pdf-files-pop span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdf-pop>*{flex-shrink:0}
+.pdf-pop hr{flex:none;width:auto;height:1px;margin:5px 8px;border:0;background:var(--border)}
+.pdf-pop.chat-pop .icon-btn{width:32px;height:32px;padding:0;justify-content:center}
+.pdf-goto{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:0 10px;font-size:var(--fs-lg)}
+.pdf-goto .page-number{width:72px;height:30px;padding:0 10px;border-radius:var(--r-inner);text-align:right;font-size:var(--fs-lg)}
+.more-zoom{display:flex;align-items:center;gap:2px;min-height:40px;padding:0 4px 0 10px;font-size:var(--fs-lg)}
+.more-zoom-title{display:flex;align-items:center;gap:10px;margin-right:auto}
+.zoom-label{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.pdf-pop.chat-pop button.switch::after{
+ content:"";box-sizing:border-box;flex:none;width:var(--toggle-w);height:var(--toggle-h);margin-left:auto;padding:0;
+ border:var(--toggle-line) solid var(--border-strong);border-radius:var(--r-round);
+ background:radial-gradient(circle,var(--muted) 5px,transparent 5.5px) left/17px 100% no-repeat;
+}
+.pdf-pop.chat-pop button.switch[aria-checked=true]::after{border-color:var(--accent-fill);background:radial-gradient(circle,var(--accent-fg) 5px,transparent 5.5px) right/17px 100% no-repeat,var(--accent-fill)}
+.pdf-marks-pop .mark[aria-checked=true] .icon{color:var(--subject);fill:currentColor}
+/* Sumário, marcas e anotações (linhas do core/pdfnav.bend e do nav.mjs). */
+.nav-section{display:flex;flex-direction:column}
+.nav-section h4{margin:8px 0 4px 10px;color:var(--muted);font-size:var(--fs-sm);font-weight:400}
+.pdf-outline .nav-section h4{display:none}
+.nav-empty{margin:6px 10px 8px;color:var(--muted);font-size:var(--fs-lg)}
+.nav-row{display:flex;align-items:center}
+.nav-row .nav-bookmark{flex:1;min-width:0}
+.nav-bookmark .nav-page{flex:none;margin-left:auto;color:var(--muted)}
+.nav-bookmark.current{font-weight:600}
+.chat-pop button.nav-outline{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-outline[data-depth="1"]{padding-left:24px}
+.nav-outline[data-depth="2"]{padding-left:38px}
+.nav-outline[data-depth="3"]{padding-left:52px}
+.chat-pop button.nav-note{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;height:46px}
+.nav-note>*{max-width:100%}
+.nav-note small{color:var(--muted);font-size:var(--fs-sm)}
+
+/* ---------- barra de rolagem por cima (overlay-scrollbar.mjs) ---------- */
+.over-scroll{scrollbar-width:none}
+.over-scroll::-webkit-scrollbar{display:none}
+.over-bar{position:absolute;z-index:4;opacity:0;transition:opacity var(--t-fast) var(--ease-out)}
+.over-bar[hidden]{display:none}
+.over-bar::before{content:"";position:absolute;inset:2px 3px;border-radius:var(--r-round);background:var(--border-strong)}
+.over-bar-y{top:0;right:0;width:12px}
+.over-bar-x{left:0;bottom:0;height:12px}
+.over-bar-x::before{inset:3px 2px}
+.scrolling>.over-bar,.over-bar:is(:hover,.dragging){opacity:1}
+
+/* 240px é o mínimo de um leitor com a barra única (material legível, último
+   ícone a --pad da borda): numa janela de 900px os dois leitores dividem a
+   coluna ao meio em vez de o segundo ficar com o resto. */
+.pdf-panel.pinned{flex:0 0 clamp(min(240px,50% - var(--sheet-gap) / 2),calc(var(--pdf-drag,var(--pdf-left,50%)) - var(--sheet-gap) / 2),max(50% - var(--sheet-gap) / 2,100% - var(--pdf-other,250px)))}
+/* Em meio pixel, na tela de escala 1, uma das folhas perde a borda: a fixada fica com
+   pixels inteiros e a outra, com o resto. Sem `round()` vale a regra de cima. */
+@supports (width:round(down,1.5px,1px)){
+ .pdf-panel.pinned{flex-basis:round(down,clamp(min(240px,50% - var(--sheet-gap) / 2),calc(var(--pdf-drag,var(--pdf-left,50%)) - var(--sheet-gap) / 2),max(50% - var(--sheet-gap) / 2,100% - var(--pdf-other,250px))),1px)}
+}
+#sidebar{position:relative}
+/* Foco de teclado no próprio painel (auditoria de UI/UX, rodada 2, D3): o
+   painel é `tabindex="0"` e estava sem indicador (WCAG 2.4.7). O contorno
+   discreto de 1px só aparece no `:focus-visible` — Tab até o painel mostra,
+   clique com o mouse não. */
+.pdf-panel:focus-visible::after{content:"";position:absolute;inset:0;z-index:7;border:1px solid var(--ring);pointer-events:none}
+body:not(.nav-minimal) #pdf-grid:not(.single) .pdf-panel:focus-visible::after{inset:1px}
+.pdf-stage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+/* As barras nativas saem (`.over-scroll`): a página vai de borda a borda e mede o
+   mesmo com mouse ou trackpad. */
+.pdf-viewport{overflow:auto;flex:1;position:relative;min-height:0;background:var(--surface)}
+.pdf-viewport.inverted:has(>.pdf-document){background:var(--pdf-dark-paper)}
+/* Página escura (#42, tom em #107): o filtro e o papel vêm dos tokens, para a
+   escolha Inverter/Suave valer na hora. Só o desenho (canvas/img) é filtrado:
+   a camada de texto, a seleção e a busca ficam alinhadas e sem filtro, e o
+   recorte (`toBlob`) e a captura leem o canvas cru. */
+.pdf-viewport.inverted .pdf-page canvas,.pdf-viewport.inverted .pdf-page img{filter:var(--pdf-dark-filter)}
+/* O branco invertido vira preto; `lighten` o troca pelo cinza da folha sem mexer
+   no texto claro. A mistura fica dentro da página. */
+.pdf-viewport.inverted .pdf-page{background:var(--pdf-dark-paper);isolation:isolate}
+.pdf-viewport.inverted .pdf-page canvas{mix-blend-mode:lighten}
+/* A página vai de uma borda à outra do leitor (o `render` do pdf.mjs mede a
+   largura útil do palco). A folha é uma só:
+   entre as páginas fica um fio. */
+.pdf-document{display:flex;flex-direction:column;align-items:center;gap:var(--space-2);min-width:max-content}
+.pdf-document>.pdf-page+.pdf-page{box-shadow:var(--pdf-line)}
+.pdf-viewport.inverted .pdf-page+.pdf-page{box-shadow:var(--pdf-dark-line)}
+/* A folha de prévia dos materiais (`pdf-template.css`) também se chama
+   `.pdf-page` e tem margem própria: aqui ela tiraria o desenho do lugar. */
+.pdf-viewport .pdf-page{padding:0}
+/* A página é sempre branca com texto escuro: os tons dela são os do tema claro
+   nos dois temas (`only light` faz o light-dark() resolver para o claro aqui). */
+.pdf-page{display:flex;align-items:center;justify-content:center;background:white;position:relative;color-scheme:only light}
+.pdf-page canvas{display:block;background:white}
+/* O número da página sai do --muted dos rótulos (7,81:1 sobre o branco; o
+   template do material redefine --muted aqui para #5c6670, 5,85:1 — os dois
+   passam). A opacidade antiga (.65) compunha para 3,23:1 (achado 6 da
+   rodada 3 de UI/UX); tests/uiux-r3b-css.test.mjs confere os dois pares. */
+/* A 16 px da borda: mais perto, o número da página de cima ficava torto. */
+.pdf-page::before{content:attr(data-page);position:absolute;right:var(--space-4);bottom:var(--space-1);font-size:var(--fs-2xs);color:var(--muted)}
+.pdf-page:not([data-rendered]){overflow:hidden}
+/* Num livro de 700 páginas, cada uma posicionada (e o número dela) era uma camada
+   que o WebKit reconta a cada quadro da rolagem, mesmo a quilômetros da vista. Sem
+   nada dentro, a página é só uma caixa do tamanho certo. */
+.pdf-page:empty:not([data-rendering]){position:static;overflow:visible}
+.pdf-page:empty:not([data-rendering])::before{content:none}
+/* Só a página sendo desenhada brilha: as à espera fora da vista animavam sem parar e gastavam CPU com a Mesa parada. */
+.pdf-page[data-rendering]:empty::after{
+ content:"";position:absolute;inset:0;
+ background:linear-gradient(100deg,transparent 30%,var(--border-strong) 50%,transparent 70%);
+ transform:translateX(-100%);animation:pdf-shimmer var(--t-loop) var(--ease-move) infinite;
+}
+@keyframes pdf-shimmer{to{transform:translateX(100%)}}
+.textLayer{
+ position:absolute;inset:0;overflow:clip;z-index:0;text-align:initial;line-height:1;
+ letter-spacing:normal;word-spacing:normal;transform-origin:0 0;color-scheme:only light;
+ --min-font-size:1;--min-font-size-inv:calc(1 / var(--min-font-size));--scale-round-x:1px;--scale-round-y:1px;
+ --text-scale-factor:calc(var(--total-scale-factor,1) * var(--min-font-size));
+}
+/* O PDF.js posiciona os `span` nas coordenadas cruas da página e marca a
+   camada com a rotação efetiva (nativa + a volta do usuário); estas regras
+   (as mesmas do viewer do PDF.js) giram a camada inteira para o texto
+   selecionável acompanhar o canvas girado — a página em si não usa transform. */
+.textLayer[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}
+.textLayer[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}
+.textLayer[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
+.textLayer .markedContent{display:contents}
+.textLayer :is(span,br){
+ position:absolute;white-space:pre;color:transparent;cursor:text;user-select:text;transform-origin:0 0;
+ --font-height:0;--scale-x:1;--rotate:0deg;
+ font-size:calc(var(--text-scale-factor) * var(--font-height));
+ transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.textLayer :is(span,br)::selection{background:var(--pdf-select);color:transparent}
+.pdf-hl{background:var(--find-mark);border-radius:var(--r-xs);color:inherit;font-style:normal}
+/* A ocorrência ativa (o passo do Enter, TASK-179) se separa das outras. */
+.pdf-hl.current{background:var(--find-current)}
+.pdf-placeholder{font-size:var(--fs-md);text-align:center;margin:72px 24px;color:var(--muted);line-height:1.5}
+/* Falha ao abrir o PDF (#90): o painel sai do carregamento e diz o motivo,
+   com uma saída para escolher outro arquivo. */
+.pdf-failed{box-sizing:border-box;max-width:460px;margin:0 auto;padding:22vh 32px 60px;text-align:center;color:var(--muted);font-size:var(--reading-size);line-height:1.5}
+.pdf-failed h2{margin:0;color:var(--fg);font-size:var(--fs-2xl);font-weight:600;line-height:1.3}
+.pdf-failed-text{margin:8px 0 0;overflow-wrap:anywhere}
+.pdf-failed-open{margin-top:22px}
+/* Folha "Lista 0" (core/readersheet.bend): o leitor sem material de uma matéria.
+   Segue o tema: vazia é interface, e duas folhas brancas ofuscavam o tema escuro
+   (só a página do PDF aberto continua papel). O recuo é em
+   porcentagem e o texto acompanha a largura do próprio leitor (container
+   query), então a folha cabe inteira num leitor de ~450px sem cortar. */
+.reader-sheet{
+ --sheet-ink:var(--fg);--sheet-soft:var(--muted);
+ container-type:inline-size;
+ display:flex;flex-direction:column;justify-content:center;align-items:stretch;
+ box-sizing:border-box;width:100%;height:100%;
+ padding:clamp(12px,5vh,58px) clamp(20px,10%,52px);
+ background:var(--surface);color:var(--sheet-ink);text-align:left;
+ /* O vazio é interface (#90): fonte do sistema, não a
+    serifa da página do PDF. Medidas do canvas de 520px, escaladas pelo leitor. */
+ font-family:var(--font-sans);font-size:clamp(13px,3.1cqw,16px);line-height:1.5;
+}
+.reader-sheet .sheet-links{display:flex;justify-content:center;align-items:baseline;flex-wrap:wrap;gap:var(--space-2);margin-top:clamp(14px,4cqw,22px)}
+/* #629: os atalhos da folha são botões como os do vazio do Livre — o botão
+   base (style.css: borda, fundo, raio, recuo) com o texto da interface, sem
+   sublinhado; o "·" do núcleo sai de vista (segue decorativo no DOM). */
+.reader-sheet .sheet-sep{display:none}
+.reader-sheet .sheet-link{
+ color:var(--fg);font-size:var(--fs-sm);font-weight:400;white-space:nowrap;
+}
+.reader-sheet .sheet-link .icon{flex:none;width:16px;height:16px;color:var(--muted)}
+.pdf-panel[data-free] .sheet-link:nth-of-type(2){display:none}
+.reader-sheet .sheet-link:focus-visible{outline-color:var(--accent-text)}
+.reader-sheet .sheet-drop{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-2);
+ box-sizing:border-box;flex:0 1 clamp(200px,62cqw,420px);min-height:84px;padding:clamp(14px,4.2cqw,22px) var(--space-5);text-align:center;
+ border:2px dashed var(--muted);border-radius:var(--r-lg);color:var(--sheet-soft);cursor:pointer;
+ transition:background var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out);
+}
+.reader-sheet .sheet-drop:hover{border-color:var(--fg);background:var(--hover)}
+.reader-sheet .sheet-drop:active{background:var(--active)}
+.reader-sheet .sheet-drop strong{font-family:var(--font-sans);font-size:var(--reading-size);font-weight:600;color:var(--sheet-ink)}
+.reader-sheet .sheet-drop small{font-size:var(--fs-sm)}
+.reader-sheet .sheet-drop-icon{display:inline-flex;color:var(--sheet-soft)}
+.reader-sheet .sheet-drop-icon .icon{width:22px;height:22px}
+#divider{cursor:col-resize;background:var(--border);width:1px;position:relative;z-index:5}
+#divider:after{content:"";position:absolute;left:-3px;top:0;bottom:0;width:7px}
+#divider:hover,#divider:focus-visible{background:var(--muted)}
+/* Chat na tela inteira (#98, #192): a área de referências sai de vista
+   (display:none, sem recriar painéis) e a coluna do tutor fica sozinha. A
+   coluna ocupa a janela e o scroller `#messages` vai até a borda direita, como
+   no T3 Code (#192): a barra de rolagem fica na borda da janela, não no meio
+   dela. Cada faixa (cabeçalho, busca, estado, atividade, avisos, composer e
+   calculadora) mantém a coluna central de `--reading-column` com `max-width` +
+   `margin-inline:auto`, e cada filho direto do scroller usa a mesma coluna. O
+   tamanho dela mora em `--reading-column` (style.css); #106 permite
+   estreitar ou alargar a leitura. O modo é global e só da execução aberta:
+   nada aqui depende da aba. */
+body.chat-full main{grid-template-columns:minmax(0,1fr)}
+body.chat-full #references,body.chat-full #divider{display:none}
+body.chat-full #chat{width:100%;max-width:none;margin:0}
+/* A calha nos dois lados deixa a coluna de leitura centrada na janela mesmo
+   com a barra de rolagem clássica à direita: sem a calha esquerda, o desconto
+   da barra empurrava a bolha ~15px para a esquerda (#192). */
+body.chat-full #messages{scrollbar-gutter:stable both-edges}
+body.chat-full :is(.chat-top,#chat-find,#tutor-state,#activity,#free-limit-note,#composer){
+ width:100%;max-width:calc(var(--reading-column) + 2 * var(--space-5));margin-inline:auto;
+}
+body.chat-full #messages>*{max-width:var(--reading-column);margin-inline:auto}
+/* A caixa de mensagem tem as bordas na mesma linha do texto (14px é o recuo dela). */
+body.chat-full:not(.mini-mode) #composer{max-width:calc(var(--reading-column) + 28px)}
+/* A mensagem ocupa a janela e é o recuo que faz a coluna: assim o bloco que não cabe
+   nela (fórmula, tabela, código, gráfico, quadro) avança para a direita, até
+   `--wide`, sem sair da borda esquerda do texto nem ser cortado. */
+body.chat-full:not(.mini-mode) #messages{--wide:max(0px,(100vw - var(--side-w) - var(--reading-column)) / 2 - 36px)}
+body.chat-full:not(.mini-mode) #messages>.message{box-sizing:border-box;max-width:none;padding-inline:max(0px,(100% - var(--reading-column)) / 2)}
+body.chat-full:not(.mini-mode) #messages .message:not(.user) :is(.katex-display,.codeblock){width:fit-content;min-width:100%;max-width:calc(100% + var(--wide))}
+body.chat-full:not(.mini-mode) #messages .message:not(.user) table{width:max-content;max-width:calc(100% + var(--wide))}
+body.chat-full:not(.mini-mode) #messages .message:not(.user) :is(.plot-figure,.activity-slot){width:max(100%,min(720px,100% + var(--wide)))}
+/* Só há uma coluna: o contorno de "painel ativo" desenharia a janela inteira. */
+/* Com o tutor recolhido sobra a coluna da calculadora: o botão de reabrir
+   mora no pé dela, onde o tutor volta, sem cobrir barra nenhuma. */
+/* Mesa afinada (carbon-r3, A): o cabeçalho do leitor lê como "rótulo e
+   arquivo" num bloco só. O arquivo pesa mais que o rótulo, e o número da página
+   fica numa pastilha, para se ler como o campo que ele vira no clique. */
+.pdf-panel>.pdf-title .pdf-select{font-weight:600}
+
+/* ---------- prévia da citação (cite-peek.mjs) ---------- */
+.cite-peek{
+ position:fixed;z-index:200;box-sizing:border-box;overflow:hidden;pointer-events:none;
+ border:1px solid var(--border);border-radius:var(--r-md);background:var(--mix-white);box-shadow:var(--shadow-pop);
+ transition:opacity var(--t-base) var(--ease-out);
+}
+@starting-style{.cite-peek{opacity:0}}
+.cite-peek>canvas{display:block;width:100%;height:100%}
+.cite-peek.inverted{background:var(--pdf-dark-paper);isolation:isolate}
+.cite-peek.inverted>canvas{filter:var(--pdf-dark-filter);mix-blend-mode:lighten}
+@media (prefers-reduced-motion:reduce){.cite-peek{transition:none}}
+:root[data-motion=reduce] .cite-peek{transition:none}

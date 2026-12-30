@@ -1,0 +1,31 @@
+/* Avisos (#toast) e citação.
+   Saiu do style.css na #43 fase 2; o index.html liga os CSS na ordem original
+   (style.css primeiro, com os tokens), então a cascata não mudou. */
+/* ---------- Avisos e citação ---------- */
+
+/* Avisos: no mesmo lugar e na mesma pílula do Desfazer (`undo-notice.css` tem as
+   medidas); com um Desfazer na tela, logo acima dele. O botão Desfazer só existe
+   no `#undo-notice`, nunca no aviso comum. */
+/* `#toast` é popover manual (#42: fica na camada superior, acima de diálogo
+   aberto); as regras da casca de popover do navegador (inset, margem, borda,
+   fundo) são desfeitas aqui. */
+#toast{
+ inset:auto;margin:0;border:0;padding:0;background:transparent;color:inherit;overflow:visible;
+ position:fixed;left:var(--notice-x);translate:-50% 0;bottom:max(var(--notice-bottom),calc(anchor(--undo top, 0px) + var(--space-3)));
+ display:flex;flex-direction:column;align-items:center;gap:var(--space-3);z-index:10;
+ width:max-content;max-width:min(520px,var(--notice-w));pointer-events:none;
+}
+@media (max-width:900px){body:not(.mini-mode) #toast{top:max(58px,calc(anchor(--undo bottom, 0px) + var(--space-3)));bottom:auto}}
+/* Com um menu da caixa aberto, o aviso acima dela cobriria um item dele. Quem diz é o
+   `pop-space.mjs`: perguntar com `body:has(…)` fazia o WebKit varrer a janela
+   inteira a cada quadro da rolagem do PDF. */
+body:is(.chat-collapsed,.chat-full):not(.mini-mode) #toast[data-box-pop]{top:58px;bottom:auto}
+/* Sobre um diálogo, no meio da janela, como ele (`toast-queue.mjs`). */
+body #toast#toast[data-over-dialog]{left:50%;top:auto;bottom:max(32px,calc(anchor(--undo top, 0px) + var(--space-3)));max-width:min(520px,calc(100vw - 32px))}
+.toast-item{
+ display:flex;align-items:center;box-sizing:border-box;min-height:52px;background:var(--fg);color:var(--bg);padding:var(--space-3) 22px;border-radius:var(--r-toast);font-size:var(--fs-lg);
+ max-width:100%;overflow-wrap:anywhere;box-shadow:var(--shadow-pop);text-align:center;
+}
+/* Trecho selecionado: Citar e, no PDF, Anotar. */
+#quote-pop{position:fixed;right:auto;z-index:9;flex-direction:row;width:auto;min-width:0;padding:4px}
+#quote-pop button{width:auto;height:34px;padding:0 12px 0 8px}

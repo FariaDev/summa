@@ -1,0 +1,55 @@
+{
+  "vaultPath": "/tmp/summa-sintetico-ocultas/cofre",
+  "runtimePath": "/tmp/summa-sintetico-ocultas/casca",
+  "piPath": "",
+  "claudePath": "",
+  "xournalPath": "",
+  "opencodePath": "",
+  "courses": [
+    {
+      "id": "calculo-sintetico",
+      "name": "Cálculo Sintético",
+      "path": "/tmp/summa-sintetico-ocultas/cursos/calculo-sintetico"
+    }
+  ],
+  "hiddenCourses": [
+    {
+      "id": "fisica-sintetica",
+      "path": "/tmp/summa-sintetico-ocultas/cursos/fisica-sintetica"
+    },
+    {
+      "id": "logica-sintetica",
+      "path": "/tmp/summa-sintetico-ocultas/cursos/logica-sintetica"
+    }
+  ],
+  "desk": {
+    "title": "Summa",
+    "calculator": true,
+    "xournal": true,
+    "conferir": true,
+    "refsToggle": true,
+    "endDay": true,
+    "studyContext": true,
+    "notebookTab": true,
+    "geogebraTab": true,
+    "booksTab": true,
+    "freeTab": true,
+    "planTab": true,
+    "panels": [
+      {
+        "label": "Enunciado",
+        "prefer": [
+          "Limites"
+        ],
+        "toggle": ""
+      },
+      {
+        "label": "Formulário & apoio",
+        "prefer": [
+          "Formul"
+        ],
+        "toggle": "Formulário"
+      }
+    ]
+  }
+}

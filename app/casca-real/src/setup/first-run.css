@@ -1,0 +1,109 @@
+/* Primeira abertura em tela cheia (`prototipo/Abertura12.dc.html`). Só vale com
+   `body[data-first-run]` (first-run.mjs); a Mesa fica `inert` atrás. Uma
+   pergunta por tela, à esquerda; a integral sai do pé da janela e as barras vão até a
+   borda direita (`setup-scene.mjs`). Sem marca no alto nem texto de vitrine. */
+
+#setup{display:none}
+body[data-first-run] #setup{
+ position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;overflow:hidden;
+ background:var(--bg);color:var(--fg);font-size:var(--fs-xl);line-height:1.45;
+}
+/* O aviso continua por cima da tela. */
+body[data-first-run] #toast{z-index:60}
+
+.setup-scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.setup-scene-bar{fill:var(--subject)}
+.setup-scene[data-loading] .setup-scene-bar{transition:transform var(--t-slow) var(--ease-out)}
+.setup-integral{fill:var(--fg);stroke:var(--bg);stroke-width:2.6;paint-order:stroke}
+
+/* Só a faixa da janela: por ela se arrasta, e no canto ficam os botões do sistema. */
+.setup-bar{position:relative;flex:none;height:46px}
+.brand-mark{width:auto;height:24px;fill:var(--fg);overflow:visible}
+.brand-mark-bars{fill:var(--subject)}
+.setup-count{margin:0 0 10px;font-size:var(--fs-md);color:var(--muted);font-variant-numeric:tabular-nums}
+.setup-top{position:relative;flex:none;display:flex;padding:var(--space-6) max(28px,7vw) 0}
+
+/* A pílula de escolha curta: a mesma das Configurações (choice-strip.mjs). */
+.setup-segmented{display:inline-flex;align-self:flex-start;padding:3px;gap:2px;border-radius:var(--r-seg);background:var(--stage)}
+.setup-segmented button{height:32px;padding:0 14px;border:0;border-radius:var(--r-inner);background:transparent;box-shadow:none;font-size:var(--fs-sm);color:var(--muted)}
+.setup-segmented button:hover{color:var(--fg)}
+.setup-segmented button[aria-checked="true"]{background:var(--selected);color:var(--fg);font-weight:600}
+
+/* Uma coluna à esquerda, na mesma margem do idioma. */
+.setup-card{position:relative;flex:1;min-height:0;box-sizing:border-box;width:484px;max-width:calc(100% - 56px);margin-left:max(28px,7vw);padding:9vh 2px 24px;overflow:auto;scrollbar-width:none}
+.setup-card::-webkit-scrollbar{display:none}
+.setup-card h1{margin:0;font-family:var(--serif);font-size:var(--fs-setup);font-weight:600;line-height:1.12;color:var(--fg-strong);text-wrap:balance;overflow-wrap:anywhere;outline:0}
+.setup-card[data-step=start] h1{font-size:calc(var(--fs-setup)*1.4);line-height:1.04}
+.setup-lead{margin:16px 0 0;font-size:var(--fs-field);line-height:1.5;color:var(--muted);text-wrap:pretty}
+
+:where(.setup-card) button{box-shadow:none}
+.setup-field{display:block;margin-top:26px;font-size:var(--fs-lg)}
+.setup-field>span:first-child{display:block;margin-bottom:7px;font-weight:600}
+.setup-field input{display:block;box-sizing:border-box;width:100%;height:50px;padding:10px 14px;border:0;border-radius:var(--r-md);background:var(--field-fill);color:var(--fg);font:inherit;font-size:var(--fs-field)}
+.setup-field input[aria-invalid=true]{box-shadow:0 0 0 1.5px var(--danger-text)}
+.setup-error{margin:8px 0 0;font-size:var(--fs-md);color:var(--danger-text)}
+.setup-error[hidden]{display:none}
+.setup-notice{margin-top:22px;padding:14px 18px;border-radius:var(--r-card);background:var(--hover);font-size:var(--fs-lg);overflow-wrap:anywhere}
+.setup-notice strong{display:block;font-weight:600}
+.setup-notice span{color:var(--muted)}
+
+.setup-drop{width:100%;height:auto;min-height:148px;margin-top:26px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1.5px dashed var(--border-strong);border-radius:var(--r-dialog);background:transparent;color:var(--muted);font-size:var(--fs-lg);white-space:normal}
+.setup-drop strong{font-size:var(--fs-xl);font-weight:600;color:var(--fg)}
+.setup-drop:hover{background:var(--raised)}
+.setup-drop.over{border:2px solid var(--subject);background:var(--raised)}
+.setup-folder{margin-top:26px;padding:16px 10px 14px 20px;border-radius:var(--r-card);background:var(--raised);font-size:var(--fs-lg)}
+.setup-folder>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.setup-folder strong{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.setup-folder ul{margin:4px 0 0;padding:0;list-style:none;color:var(--muted);font-size:var(--fs-md);line-height:1.65}
+.setup-folder li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.setup-choices{margin-top:24px;display:flex;flex-direction:column;gap:8px}
+.setup-choices button{width:100%;height:auto;min-height:62px;padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:20px;border:0;border-radius:var(--r-card);background:var(--btn);box-shadow:var(--btn-line);color:var(--fg);font-size:var(--fs-xl);text-align:left;white-space:normal}
+.setup-choices button:hover{background:var(--btn-hover)}
+.setup-choices strong{font-weight:600}
+.setup-choices span span{display:block;font-size:var(--fs-md);color:var(--muted)}
+.setup-choices .icon{flex:none;width:18px;height:18px}
+.setup-catalog{max-height:44vh;padding:3px;margin-inline:-3px;overflow:auto}
+.setup-catalog button{flex:none;min-height:46px}
+
+.setup-progress{margin-top:28px;font-size:var(--fs-lg)}
+.setup-progress>div:first-child{display:flex;justify-content:space-between;color:var(--muted);font-variant-numeric:tabular-nums}
+.setup-copy{margin-top:24px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px;border-radius:var(--r-md);background:var(--raised);font-size:var(--fs-lg)}
+.setup-copy span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:text}
+.setup-copy button{flex:none;height:36px;padding:0 14px;border:0;border-radius:var(--r-sm);background:var(--btn);box-shadow:var(--btn-line);color:var(--fg);font-size:var(--fs-md)}
+.setup-copy button:hover{background:var(--btn-hover)}
+.setup-wait{margin-top:28px;display:flex;align-items:center;gap:13px;color:var(--muted)}
+.setup-wait[hidden]{display:none}
+
+.setup-rows{margin:24px 0 0;font-size:var(--fs-lg)}
+.setup-rows>div{min-height:54px;padding:7px 0;display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:14px}
+.setup-rows>div+div{border-top:1px solid var(--border)}
+.setup-rows dt{color:var(--muted)}
+.setup-rows dd{margin:0;overflow-wrap:anywhere}
+.setup-rows dd span{display:block;font-size:var(--fs-md);color:var(--muted)}
+.setup-row-actions{display:flex;flex-direction:column;align-items:flex-end}
+
+.setup-actions{margin-top:30px;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6)}
+.setup-actions .setup-main,.setup-actions .setup-second{height:44px;padding:0 22px;border:0;border-radius:var(--r-xl);font-size:var(--fs-lg);white-space:nowrap}
+.setup-main{background:var(--primary);box-shadow:none;color:var(--primary-fg);font-weight:600}
+.setup-main:hover:enabled{background:var(--primary-hover)}
+.setup-main:disabled{background:var(--selected);color:var(--faint);opacity:1;cursor:default}
+.setup-second{background:var(--btn);box-shadow:var(--btn-line);color:var(--fg)}
+.setup-second:hover{background:var(--btn-hover)}
+.setup-card .setup-link{height:32px;padding:0 10px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--fg);font-size:var(--fs-md);font-weight:600;text-decoration:underline;text-decoration-color:var(--subject);text-decoration-thickness:2px;text-underline-offset:4px;white-space:nowrap}
+.setup-card .setup-link:hover{background:var(--hover)}
+/* A terceira saída é um botão como os outros dois, sem fundo até o mouse passar. */
+.setup-actions .setup-link{height:44px;padding:0 18px;border-radius:var(--r-xl);font-size:var(--fs-lg);font-weight:400;color:var(--muted);text-decoration:none}
+.setup-actions .setup-link:hover{color:var(--fg)}
+
+@media (max-height:760px){.setup-card{padding-top:4vh}}
+/* Em janela baixa o passo rola, e os botões ficam presos ao pé dele. */
+@media (max-height:700px){
+ .setup-card{padding-bottom:0}
+ .setup-card>.setup-actions{position:sticky;bottom:0;margin-top:14px;padding:10px 0;background:var(--bg)}
+}
+@media (max-height:620px),(max-width:760px){.setup-card h1,.setup-card[data-step=start] h1{font-size:var(--fs-hero)}}
+@media (prefers-reduced-motion:reduce){
+ .setup-scene *{transition:none!important}
+}
+:root[data-motion=reduce] .setup-scene *{transition:none!important}

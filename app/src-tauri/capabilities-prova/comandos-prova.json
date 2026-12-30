@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "comandos-prova",
+  "description": "Sondas das provas; o build.rs só as inclui em debug ou com uma feature prova-*.",
+  "windows": [
+    "principal",
+    "mesa-sidechat"
+  ],
+  "permissions": [
+    "allow-casca-lado-prova",
+    "allow-casca-relogio-prova",
+    "allow-casca-storage-prova"
+  ]
+}

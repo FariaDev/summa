@@ -1,0 +1,79 @@
+/* Livros: a estante numa coluna, com o livro atual em destaque. */
+#livros-shelf{flex:1;min-height:0;overflow:auto;background:var(--surface);scrollbar-width:thin}
+#livros-shelf:has(>.livros-leitura-layout){display:flex;padding:0;overflow:hidden}
+#livros-shelf[hidden]{display:none}
+#livros-grid{box-sizing:border-box;width:100%;max-width:724px;margin:0 auto;padding:20px 32px 48px;font-size:var(--fs-xl);line-height:1.5;color:var(--fg);container:estante/inline-size}
+#livros-grid[hidden]{display:none}
+
+:is(.livros-destaque,.livros-linha){width:calc(100% + 28px);height:auto;margin:0 -14px;border:0;background:none;box-shadow:none;color:inherit;font-size:inherit;font-weight:400;text-align:start;white-space:normal}
+:is(.livros-destaque,.livros-linha):hover{background:var(--hover)}
+.livros-destaque{display:flex;align-items:center;gap:30px;margin-bottom:26px;padding:14px;border-radius:var(--r-card)}
+.livros-linha{display:flex;align-items:center;gap:20px;padding:10px 14px;border-radius:var(--r-lg)}
+.livros-montagem{display:flex;align-items:center;gap:20px;padding:10px 0}
+
+/* ⋯ de cada livro: por cima da linha, que é um botão só. */
+.livros-item{position:relative}
+.livros-item>.livros-linha{padding-inline-end:46px}
+.livros-do-livro{position:absolute;top:50%;right:-6px;width:32px;height:32px;margin-top:-16px;color:var(--muted)}
+.livros-destaque~.livros-do-livro{top:14px;margin-top:0}
+
+/* Renomear ou remover, no lugar da linha. */
+.livros-edicao{display:flex;align-items:center;gap:20px;margin:0 0 6px;padding:10px 0}
+.livros-edicao .livros-capa{align-self:flex-start}
+.livros-edicao .livros-item-corpo{gap:var(--space-2)}
+.livros-edicao .danger{color:var(--danger-text)}
+.livros-edicao p{margin:0 0 var(--space-1);color:var(--muted)}
+.livros-edicao input{width:100%;height:36px;box-sizing:border-box;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--fg);font-size:inherit}
+.livros-edicao input:focus{outline:0;border-color:var(--ring)}
+.livros-retirado{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);margin:0 0 14px;color:var(--muted)}
+.livros-retirado span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* A capa preenche a moldura (pedido do Lucas, 2026-12-04): o que sobra de uma
+   página mais comprida sai embaixo, nunca em faixas dos lados. */
+.livros-capa{flex:none;width:46px;height:62px;object-fit:cover;object-position:top center;border-radius:var(--r-mark);background:var(--raised);box-shadow:0 0 0 1px var(--border)}
+.livros-destaque .livros-capa{width:150px;height:204px;border-radius:var(--r-xs)}
+
+.livros-item-corpo{display:flex;flex:1;flex-direction:column;min-width:0}
+.livros-item-corpo strong{font-weight:600;overflow-wrap:anywhere}
+.livros-destaque .livros-item-corpo{gap:var(--space-1)}
+.livros-destaque strong{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;font:600 var(--fs-title)/1.2 var(--serif)}
+.livros-local{color:var(--muted);font-variant-numeric:tabular-nums}
+.livros-item-corpo .livros-local{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.livros-destaque-pe{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) 18px;color:var(--muted)}
+.livros-destaque-pe .plan-pill{display:flex;align-items:center}
+.livros-destaque:hover .plan-pill{background:var(--primary-hover)}
+
+.livros-barra{display:block;width:100%;height:4px;margin:8px 0 0;appearance:none;border:0;border-radius:var(--r-round);overflow:hidden;color:var(--subject);background:var(--border)}
+.livros-destaque .livros-barra{margin:14px 0 18px}
+.livros-barra::-webkit-progress-bar{background:var(--border)}
+.livros-barra::-webkit-progress-value{background:var(--subject)}
+
+/* Confirmar as seções sugeridas: a lista e a pergunta, no lugar da linha. */
+.livros-confirmar{padding:14px 0}
+.livros-confirmar p{margin:var(--space-1) 0 0;color:var(--muted)}
+.livros-secoes{max-height:min(320px,45vh);overflow:auto;margin:14px 0 18px;padding:0;list-style:none;scrollbar-width:thin}
+.livros-secoes li{display:flex;justify-content:space-between;gap:16px;padding:6px 0;overflow-wrap:anywhere}
+.livros-secoes .livros-subsecao{padding-inline-start:18px;color:var(--muted)}
+.livros-acoes{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+
+.livros-novo{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:26px}
+.livros-adicionar{display:flex;align-items:center;gap:9px;padding:0 18px 0 14px}
+.livros-arxiv{display:flex;flex:1;align-items:center;min-width:230px;height:40px;padding:0 5px 0 18px;border:1px solid transparent;border-radius:var(--r-round);background:var(--raised);transition:background var(--t-fast) var(--ease-out)}
+.livros-arxiv:hover{background:var(--selected)}
+.livros-arxiv:hover button{background:var(--active)}
+.livros-arxiv:focus-within{border-color:var(--ring)}
+.livros-arxiv input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;color:var(--fg);font-size:inherit}
+.livros-arxiv button{flex:none;height:30px;padding:0 14px;border:0;border-radius:var(--r-round);background:var(--btn);box-shadow:var(--btn-line);color:var(--fg)}
+.livros-arxiv button[hidden]{display:none}
+
+.livros-erro{margin:var(--space-2) 0 0;color:var(--danger-text)}
+/* O título fica na altura do vazio do Caderno, que tem a barra de vistas em cima. */
+.livros-vazio{padding-top:calc(22vh + 34px)}
+.livros-vazio .review-empty{margin-bottom:0}
+@container estante (max-width:576px){.livros-vazio{padding-top:calc(12vh + 34px)}}
+.livros-estante-vazia>:is(.livros-novo,.livros-erro){max-width:480px;margin-inline:auto}
+
+@container estante (max-width:480px){
+ .livros-destaque{gap:18px}
+ .livros-destaque .livros-capa{width:96px;height:130px}
+}

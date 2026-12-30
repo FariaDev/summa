@@ -1,0 +1,49 @@
+{
+  "origem": "fixture-ci",
+  "estado": "mesa-limpa",
+  "preset": "mesa-limpa",
+  "instanteMs": 1797260400000,
+  "hashDeclarado": "17317ca264ac208383c26ddee89ef36d519e5f555510117d796d393cfb11edd0",
+  "hashFiel": "17317ca264ac208383c26ddee89ef36d519e5f555510117d796d393cfb11edd0",
+  "hashPorte": "17317ca264ac208383c26ddee89ef36d519e5f555510117d796d393cfb11edd0",
+  "camposDeBoot": {
+    "fiel": {
+      "studyStats.meta.frozen": null,
+      "conversations[].delivery": [
+        null
+      ],
+      "conversations[].messages": [
+        null
+      ],
+      "conversations[].nativeEstablished": [
+        false
+      ],
+      "conversations[].nativeTurns": [
+        null
+      ],
+      "free.workspaces[].nativePath": [],
+      "free.workspaces[].rev": [],
+      "free.workspaces[].updatedAt": []
+    },
+    "porte": {
+      "studyStats.meta.frozen": null,
+      "conversations[].delivery": [
+        null
+      ],
+      "conversations[].messages": [
+        null
+      ],
+      "conversations[].nativeEstablished": [
+        false
+      ],
+      "conversations[].nativeTurns": [
+        null
+      ],
+      "free.workspaces[].nativePath": [],
+      "free.workspaces[].rev": [],
+      "free.workspaces[].updatedAt": []
+    }
+  },
+  "divergenciaBoot": [],
+  "valido": true
+}

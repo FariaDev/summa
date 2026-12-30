@@ -1,0 +1,27 @@
+{
+  "origem": "fixtures geradas do código antigo de scripts/provar-tauri-exportwhere.mjs antes da migração (divida-sementes-b)",
+  "passos": {
+    "seed": {
+      "dirs": [
+        "curso-sintetico",
+        "curso-sintetico/material",
+        "home",
+        "runtime",
+        "runtime/estudo",
+        "tmp",
+        "user-data",
+        "vault-sintetico",
+        "vault-sintetico/Summa",
+        "xdg-config",
+        "xdg-data"
+      ],
+      "arquivos": {
+        "runtime/config.json": "{\n \"vaultPath\": \"__BASE__/vault-sintetico\",\n \"runtimePath\": \"__BASE__/runtime\",\n \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n \"uiLanguage\": \"pt-BR\",\n \"courses\": [\n  {\n   \"id\": \"curso-b1\",\n   \"name\": \"Estudo (B.1)\",\n   \"path\": \"__BASE__/curso-sintetico\"\n  }\n ]\n}",
+        "runtime/estado.json": "{\"theme\":\"light\",\"uiLanguage\":\"pt-BR\",\"chatWidth\":390,\"bounds\":{\"x\":20,\"y\":40,\"width\":1191,\"height\":763},\"studyPlan\":{\"tasks\":[{\"id\":\"tarefa-mesa-limpa\",\"text\":\"\",\"done\":true,\"pdf\":\"\",\"page\":0}],\"notes\":\"\",\"exams\":[],\"examDismissedOn\":\"\"},\"releaseNotesSeen\":\"1.5.3\"}",
+        "runtime/estudo/review-schedule.json": "{\n \"version\": 1,\n \"courses\": {\n  \"curso-b1\": {\n   \"items\": [\n    {\n     \"question\": \"O que o teorema garante?\",\n     \"attempt\": \"\",\n     \"difficulty\": \"\",\n     \"ref\": {\n      \"name\": \"sintetico.pdf\",\n      \"page\": 2,\n      \"path\": \"\"\n     },\n     \"id\": \"f4648ed7be354aee\",\n     \"active\": true,\n     \"createdAt\": 0,\n     \"due\": 20831,\n     \"interval\": 1,\n     \"reps\": 1,\n     \"lapses\": 0,\n     \"lastResult\": null,\n     \"history\": []\n    }\n   ]\n  }\n }\n}\n",
+        "runtime/estudo/review.json": "{\n \"curso-b1\": [\n  {\n   \"question\": \"O que o teorema garante?\",\n   \"attempt\": \"\",\n   \"difficulty\": \"\",\n   \"ref\": {\n    \"name\": \"sintetico.pdf\",\n    \"page\": 2,\n    \"path\": \"\"\n   }\n  }\n ]\n}\n",
+        "runtime/estudo/tutor-sessoes.json": "{\"counter\":2,\"current\":\"ses_local_1\",\"sessions\":[{\"id\":\"ses_local_1\",\"path\":\"tutor/ses_local_1\",\"started\":__INICIO__,\"label\":\"__ROTULO__\",\"preview\":\"\",\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\"}]}"
+      }
+    }
+  }
+}

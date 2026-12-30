@@ -3,8 +3,7 @@
 Onde mora o `config.json` local, o schema do bloco `desk` e o que não cabe no
 JSON. Consulte quando o pedido for ajustar a mesa de outra pessoa.
 
-Regra de partida: preferir `config.json` a editar `renderer.mjs` /
-`index.html`. Só mexa no código se o pedido não couber no schema abaixo.
+Regra de partida: preferir `config.json` a editar o código. Só mexa no código se o pedido não couber no schema abaixo.
 
 ## Customizar para este usuário
 
@@ -12,8 +11,8 @@ Peça (ou infira) matérias, pastas de PDF, se quer um ou dois leitores, e como 
 
 Onde está o arquivo:
 
-- macOS: `~/Library/Application Support/Mesa de Estudos/config.json`
-- Windows: `%APPDATA%/Mesa de Estudos/config.json`
+- macOS: `~/Library/Application Support/Summa Nativo/config.json`
+- Windows: `%APPDATA%/Summa Nativo/config.json`
 - Se `LEARNING_DESK_RUNTIME` estiver definido: `<runtime>/config.json`
 
 A UI **Ajustes → Configurações** muda pastas, nomes de matéria, título e flags do bloco `desk`, além de um ou dois leitores, seus nomes, termos de preferência e botão do segundo leitor. A janela tem cinco seções na lateral: Matérias, Leitores, Recursos da mesa, Aparência e avisos, Pastas e programas. O tema Sistema/Claro/Escuro, a cor de acento, o tamanho do texto e a largura da coluna de leitura do chat e o tom da página escura do PDF (Inverter ou Suave) ficam em Aparência e avisos, valem na hora e são estado de interface, não campo do `config.json` (Cancelar não os desfaz). O botão de Página escura no leitor continua ligando e desligando; a escolha só define como a página fica. As demais mudanças entram ao salvar; Cancelar e Esc descartam as edições de todas as seções, e matéria com nome sem pasta (ou nome repetido) mostra o erro ao lado do campo em vez de salvar. Após editar o JSON externamente, reabra o app.
@@ -63,7 +62,7 @@ Defaults (o jeito do autor — deixe assim se o usuário não pediu o contrário
 
 O editor de leitores preserva campos extras ao salvar. Campos vazios de nome, preferência e botão herdam os defaults normalizados; não representam preferência vazia. O chat lateral abre pelo cabeçalho do tutor e pode abrir também com um leitor; o segundo leitor se recolhe pelo menu Estudar e reabre pela faixa que fica no lugar dele. Seu histórico/rascunho ficam em `runtime/sidechats/`, escopados à conversa principal e matéria. Retomar não deve renovar o contexto herdado: use a ação explícita de atualização. Não reutilize a ponte, fila, permissões ou estado de envio do principal.
 
-Tutor: copie e edite `desk/templates/TUTOR.md` e `LEARNER.md` para a pasta de dados do usuário (ou a matéria). Não edite os templates do repo salvo pedido explícito.
+Tutor: copie e edite `app/src-tauri/templates/TUTOR.md` e `LEARNER.md` para a pasta de dados do usuário (ou a matéria). Não edite os templates do repo salvo pedido explícito.
 
 ### Exemplos de pedido
 
@@ -74,9 +73,9 @@ Tutor: copie e edite `desk/templates/TUTOR.md` e `LEARNER.md` para a pasta de da
 
 ### Fora do `config.json`
 
-- Idioma da interface e do tutor: estado de interface (`desk.json`, `uiLanguage` e `tutorLanguage`), mudado em Configurações → Aparência e avisos. As frases vivem em `desk/src/locales/pt-BR.json` e `en.json`; para outro texto edite o catálogo, não o HTML.
-- Chave dos modelos grátis do OpenCode Zen: cofre do sistema, não o JSON (política de dados por modelo em `desk/free-models.json`; veja `docs/manual/modelos-gratuitos.md`).
+- Idioma da interface e do tutor: estado de interface (`desk.json`, `uiLanguage` e `tutorLanguage`), mudado em Configurações → Aparência e avisos. As frases vivem em `app/casca-real/src/locales/pt-BR.json` e `en.json`; para outro texto edite o catálogo, não o HTML.
+- Chave dos modelos grátis do OpenCode Zen: cofre do sistema, não o JSON (veja `docs/manual/modelos-gratuitos.md`).
 
 ### O que não cabe no JSON
 
-Traduzir a UI para uma terceira língua (a Mesa fala português e inglês; veja acima), mudar o número de painéis para 3+, ou colocar tinta dentro da mesa. Explique o limite e, se o usuário insistir, altere o mínimo em `desk/index.html` / `desk/style.css` / `desk/renderer.mjs` numa cópia local — não force isso no default do autor.
+Traduzir a UI para uma terceira língua (a Mesa fala português e inglês; veja acima), mudar o número de painéis para 3+, ou colocar tinta dentro da mesa. Explique o limite e, se o usuário insistir, altere o mínimo em `app/casca.html` / `app/casca-real/` numa cópia local — não force isso no default do autor.

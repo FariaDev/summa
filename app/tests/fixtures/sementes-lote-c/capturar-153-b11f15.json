@@ -1,0 +1,23 @@
+{
+  "origem": "fixtures geradas do código antigo de scripts/capturar-153-b11f15.mjs antes da migração (divida-sementes-c)",
+  "passos": {
+    "claro": {
+      "dirs": [
+        "runtime"
+      ],
+      "arquivos": {
+        "runtime/desk.json": "{\"theme\":\"light\",\"chatWidth\":390,\"pdfSplit\":0.5,\"passivityNotice\":true,\"bounds\":{\"x\":40,\"y\":50,\"width\":1100,\"height\":700},\"pdfs\":[{\"path\":\"__BASE__/runtime/curso-b1/livro-outline.pdf\",\"page\":1,\"zoom\":1,\"rotation\":0,\"scrollX\":0,\"scrollY\":0,\"invert\":false,\"cursoId\":\"curso-b1\"}],\"releaseNotesSeen\":\"1.5.3\"}\n",
+        "runtime/estado.json": "{\"theme\":\"light\",\"chatWidth\":390,\"pdfSplit\":0.5,\"passivityNotice\":true,\"bounds\":{\"x\":40,\"y\":50,\"width\":1100,\"height\":700},\"pdfs\":[{\"path\":\"__BASE__/runtime/curso-b1/livro-outline.pdf\",\"page\":1,\"zoom\":1,\"rotation\":0,\"scrollX\":0,\"scrollY\":0,\"invert\":false,\"cursoId\":\"curso-b1\"}],\"releaseNotesSeen\":\"1.5.3\"}\n"
+      }
+    },
+    "escuro": {
+      "dirs": [
+        "runtime"
+      ],
+      "arquivos": {
+        "runtime/desk.json": "{\"theme\":\"dark\",\"chatWidth\":390,\"pdfSplit\":0.5,\"passivityNotice\":true,\"bounds\":{\"x\":40,\"y\":50,\"width\":1100,\"height\":700},\"pdfs\":[{\"path\":\"__BASE__/runtime/curso-b1/livro-outline.pdf\",\"page\":1,\"zoom\":1,\"rotation\":0,\"scrollX\":0,\"scrollY\":0,\"invert\":false,\"cursoId\":\"curso-b1\"}],\"releaseNotesSeen\":\"1.5.3\"}\n",
+        "runtime/estado.json": "{\"theme\":\"dark\",\"chatWidth\":390,\"pdfSplit\":0.5,\"passivityNotice\":true,\"bounds\":{\"x\":40,\"y\":50,\"width\":1100,\"height\":700},\"pdfs\":[{\"path\":\"__BASE__/runtime/curso-b1/livro-outline.pdf\",\"page\":1,\"zoom\":1,\"rotation\":0,\"scrollX\":0,\"scrollY\":0,\"invert\":false,\"cursoId\":\"curso-b1\"}],\"releaseNotesSeen\":\"1.5.3\"}\n"
+      }
+    }
+  }
+}

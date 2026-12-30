@@ -1,0 +1,10 @@
+# Módulo compartilhado de estado travado (única fonte do lugar permitido).
+# Uma linha por arquivo do módulo, no formato scripts/estado-travado/<arquivo>.
+# Todos ficam neste diretório; arquivo novo aqui sem editar esta lista falha na
+# guarda (scripts/guarda-sementes.mjs). Só cresce com edição explícita visível no diff.
+scripts/estado-travado/nucleo.mjs
+scripts/estado-travado/presets-estudo.mjs
+scripts/estado-travado/presets-pares-b11.mjs
+scripts/estado-travado/presets-b11-captura.mjs
+scripts/estado-travado/presets-roteiros.mjs
+scripts/estado-travado/presets-opencode.mjs

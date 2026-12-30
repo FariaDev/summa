@@ -1,0 +1,67 @@
+/* Modelo Resumo: "A ideia.", regra em quadro de filete
+   fino, exemplo resolvido em passos 1) 2) 3), e "Erros comuns" / "Para
+   revisar" em duas colunas. */
+
+@page resumo{
+  size:A4;
+  margin:27mm 16mm 22mm;
+  @top-left{
+    width:50%;
+    font:9pt "STIX Two Text","Latin Modern Roman","CMU Serif",Palatino,"Palatino Linotype","Times New Roman",serif;
+    color:#111;
+    text-align:left;
+    border-bottom:.5pt solid #111;
+    vertical-align:bottom;
+    padding-bottom:1.6mm;
+    margin-bottom:5mm;
+  }
+  @top-right{
+    width:50%;
+    font:9pt "STIX Two Text","Latin Modern Roman","CMU Serif",Palatino,"Palatino Linotype","Times New Roman",serif;
+    color:#111;
+    text-align:right;
+    border-bottom:.5pt solid #111;
+    vertical-align:bottom;
+    padding-bottom:1.6mm;
+    margin-bottom:5mm;
+  }
+  @bottom-left{
+    width:75%;
+    font:9pt "STIX Two Text","Latin Modern Roman","CMU Serif",Palatino,"Palatino Linotype","Times New Roman",serif;
+    color:#111;
+    text-align:left;
+    vertical-align:top;
+    padding-top:2.5mm;
+  }
+  @bottom-right{
+    width:25%;
+    font:9pt "STIX Two Text","Latin Modern Roman","CMU Serif",Palatino,"Palatino Linotype","Times New Roman",serif;
+    color:#111;
+    text-align:right;
+    vertical-align:top;
+    padding-top:2.5mm;
+  }
+}
+
+.pdf-doc .pdf-model[data-model="resumo"]{page:resumo}
+.pdf-doc .pdf-model[data-model="resumo"] ol{padding-left:1.8em}
+.pdf-doc .pdf-model[data-model="resumo"] ol>li{list-style-type:pdf-parentese}
+.pdf-doc .pdf-model[data-model="resumo"] ol>li::marker{font-weight:700}
+.pdf-doc .pdf-model[data-model="resumo"] ul{padding-left:1.4em}
+
+.pdf-doc .pdf-model[data-model="resumo"] .pdf-regra{
+  border:.75pt solid #111;
+  padding:2.6mm 4mm;
+  margin:.9em 0;
+  break-inside:avoid;
+}
+.pdf-doc .pdf-model[data-model="resumo"] .pdf-regra p{margin:0}
+
+.pdf-doc .pdf-model[data-model="resumo"] .pdf-duo{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  column-gap:var(--col-gap);
+  margin-top:.6em;
+  break-inside:avoid;
+}
+.pdf-doc .pdf-model[data-model="resumo"] .pdf-duo-col>:is(h2,h3):first-child{margin-top:.2em}

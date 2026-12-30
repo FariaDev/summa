@@ -1,0 +1,341 @@
+{
+  "versao": 1,
+  "entradas": [
+    {
+      "caminho": "casca-real/config-shim.mjs",
+      "simbolo": "sementeConfig",
+      "motivo": "equivalente ao seedConfig da fiel (config.cjs:330-337): monta config.json vazio/default sem dados de estudo; confirmado em RESULTADO-SEM-SEMENTE-PORTE §1.5",
+      "dono": "porte"
+    },
+    {
+      "caminho": "casca-real/estudo-shim.mjs",
+      "simbolo": "gravarAgendaStore",
+      "motivo": "persistência real do usuário no shim (handler/controle grava a loja do aluno); não é semente de boot",
+      "dono": "porte"
+    },
+    {
+      "caminho": "casca-real/estudo-shim.mjs",
+      "simbolo": "gravarReviewStore",
+      "motivo": "persistência real do usuário no shim (handler/controle grava a loja do aluno); não é semente de boot",
+      "dono": "porte"
+    },
+    {
+      "caminho": "casca-real/estudo-shim.mjs",
+      "simbolo": "gravarStoreStats",
+      "motivo": "persistência real do usuário no shim (handler/controle grava a loja do aluno); não é semente de boot",
+      "dono": "porte"
+    },
+    {
+      "caminho": "casca-real/estudo-shim.mjs",
+      "simbolo": "persistirNotas",
+      "motivo": "persistência real do usuário no shim (handler/controle grava a loja do aluno); não é semente de boot",
+      "dono": "porte"
+    },
+    {
+      "caminho": "scripts/capturar-153-atualizador-local.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-b11f10.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-b11f12.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-b11f3.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "wrapper que só chama montarEstadoTravado(\"revisao-b7a\") do módulo travado; nome de semente fora do padrão, candidato a renomear na recaptura da parte 1",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-b11f5.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-b11f6.mjs",
+      "simbolo": "preparar",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por escrita de desk/estado com studyPlan): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-b11f8.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-b11r5.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; escrita de pdf-notes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-b11r5menu.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; escrita de pdf-notes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-b11sel.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; escrita de pdf-notes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-b7.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; cópia de estado semente (livros/virgem/template); escrita de desk/estado com studyPlan): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-caderno-anotacoes.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; cópia de estado semente (livros/virgem/template); escrita de desk/estado com studyPlan): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-fullscreen.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; cópia de estado semente (livros/virgem/template); escrita de desk/estado com studyPlan): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-opencode-estrutural.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1). Mantida na allowlist (regra do Duet, lote E): preservar o disco byte a byte impede hash igual fiel×porte — a fiel grava conversa nativa em desk.session (tutorSessoes com sessão), o porte provar-tauri-opencode-estrutural grava estudo/tutor-sessoes.json com sessions:[] (tutorSessoes null) e seleção viva em modelRecents/modelLast/selecao; a projeção de conferirEstadoTravado diverge (hash fiel ed5ea254… ≠ porte 788c5b9e…).",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-opencode-popover-rolagem.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1). Mantida na allowlist (regra do Duet, lote E): preservar o disco byte a byte impede hash igual fiel×porte — a fiel grava conversa nativa em desk.session (tutorSessoes com sessão), o porte provar-tauri-opencode-popover-rolagem grava estudo/tutor-sessoes.json com sessions:[] (tutorSessoes null) e seleção viva em modelRecents/modelLast/selecao; a projeção de conferirEstadoTravado diverge (hash fiel ed5ea254… ≠ porte 788c5b9e…).",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-phone-sonda-fonte.mjs",
+      "simbolo": "semear",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-phonepar.mjs",
+      "simbolo": "semear",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-tutormesa.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/capturar-153-tutorreal.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/isolamento-captura.mjs",
+      "simbolo": "ARQUIVOS_DA_SEMENTE",
+      "motivo": "guarda de isolamento: lista de arquivos que conferirSementeSintetica lê antes do spawn; não grava semente",
+      "dono": "harness"
+    },
+    {
+      "caminho": "scripts/isolamento-captura.mjs",
+      "simbolo": "conferirSementeSintetica",
+      "motivo": "guarda de isolamento: lê config/estado/desk/pending/review da pasta semeada e exige o marcador sintético; não grava semente",
+      "dono": "harness"
+    },
+    {
+      "caminho": "scripts/medir-acessibilidade-mac.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; escrita de desk/estado com studyPlan): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/prova-instalador-windows.mjs",
+      "simbolo": "semearRuntimeIsolado",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/prova-isolamento-webview.mjs",
+      "simbolo": "semearCasca",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-atualizador-local.mjs",
+      "simbolo": "(nível do módulo)",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por cópia de estado semente (livros/virgem/template)): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-fiel-opencode-catalogo.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1). Mantida na allowlist (regra do Duet, lote E): preservar o disco byte a byte impede hash igual fiel×porte — a fiel grava conversa nativa em desk.session (tutorSessoes com sessão), o porte provar-tauri-opencode-catalogo grava estudo/tutor-sessoes.json com sessions:[] (tutorSessoes null) e selecao:null; a projeção de conferirEstadoTravado diverge (hash fiel ed5ea254… ≠ porte 788c5b9e…).",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-fiel-opencode-real-copia.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1). Mantida na allowlist (regra do Duet, lote E): preservar o disco byte a byte impede hash igual fiel×porte — a fiel usa cursoId curso-estudo-b1, conversa nativa em desk.session (tutorSessoes com sessão) e PDF sintético opcional; o porte provar-opencode-real-copia usa cursoId curso-opencode-real, sessions:[] e selecao do modelo grátis; a projeção de conferirEstadoTravado diverge em cursoId e tutorSessoes (hash fiel c2fca688… sem PDF ≠ porte 788c5b9e…).",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-fiel-xournal-e2e.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-fix-livros-progresso.mjs",
+      "simbolo": "semearConfigSintetica",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-opencode-real-copia.mjs",
+      "simbolo": "(nível do módulo)",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por escrita de tutor-sessoes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1). Mantida na allowlist (regra do Duet, lote E): preservar o disco byte a byte impede hash igual fiel×porte — o porte usa cursoId curso-opencode-real, sessions:[] e selecao do modelo grátis, enquanto a fiel provar-fiel-opencode-real-copia usa cursoId curso-estudo-b1, conversa nativa em desk.session (tutorSessoes com sessão) e PDF sintético opcional; a projeção de conferirEstadoTravado diverge em cursoId e tutorSessoes (hash fiel c2fca688… sem PDF ≠ porte 788c5b9e…).",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-anotacao-remover.mjs",
+      "simbolo": "semeadaNoDisco",
+      "motivo": "leitura de conferência do roteiro (verifica se a nota semeada está no disco; não grava); roteiro depende de semente removida e vai para a recaptura da parte 1 (RESULTADO-SEM-SEMENTE-PORTE §3)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-anotacao-remover.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-b11f12.mjs",
+      "simbolo": "(nível do módulo)",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por cópia de estado semente (livros/virgem/template)): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-b11porte.mjs",
+      "simbolo": "conferirSementeSintetica",
+      "motivo": "guarda local do roteiro: lê config/estado antes do spawn e aborta se a semente sintética não confere; não grava semente",
+      "dono": "harness"
+    },
+    {
+      "caminho": "scripts/provar-tauri-b11r5menu.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; escrita de pdf-notes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-b11sel.mjs",
+      "simbolo": "semearRuntime",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; escrita de pdf-notes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-b7.mjs",
+      "simbolo": "semearConfigB7",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-caderno-anotacoes.mjs",
+      "simbolo": "semearPorte",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; cópia de estado semente (livros/virgem/template); escrita de tutor-sessoes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-opencode-catalogo.mjs",
+      "simbolo": "(nível do módulo)",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por escrita de tutor-sessoes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1). Mantida na allowlist (regra do Duet, lote E): preservar o disco byte a byte impede hash igual fiel×porte — o porte grava sessions:[] em estudo/tutor-sessoes.json (tutorSessoes null) e selecao:null, enquanto a fiel provar-fiel-opencode-catalogo grava conversa nativa em desk.session (tutorSessoes com sessão); a projeção de conferirEstadoTravado diverge (hash fiel ed5ea254… ≠ porte 788c5b9e…).",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-opencode-estrutural.mjs",
+      "simbolo": "lojaSemeada",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1). Mantida na allowlist (regra do Duet, lote E): preservar o disco byte a byte impede hash igual fiel×porte — o porte grava sessions:[] em estudo/tutor-sessoes.json (tutorSessoes null) e seleção viva em modelRecents/modelLast/selecao, enquanto a fiel capturar-153-opencode-estrutural grava conversa nativa em desk.session (tutorSessoes com sessão); a projeção de conferirEstadoTravado diverge (hash fiel ed5ea254… ≠ porte 788c5b9e…).",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-opencode-estrutural.mjs",
+      "simbolo": "semear",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; escrita de tutor-sessoes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1). Mantida na allowlist (regra do Duet, lote E): preservar o disco byte a byte impede hash igual fiel×porte — o porte grava sessions:[] em estudo/tutor-sessoes.json (tutorSessoes null) e seleção viva em modelRecents/modelLast/selecao, enquanto a fiel capturar-153-opencode-estrutural grava conversa nativa em desk.session (tutorSessoes com sessão); a projeção de conferirEstadoTravado diverge (hash fiel ed5ea254… ≠ porte 788c5b9e…).",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-opencode-popover-rolagem.mjs",
+      "simbolo": "semear",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; escrita de tutor-sessoes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1). Mantida na allowlist (regra do Duet, lote E): preservar o disco byte a byte impede hash igual fiel×porte — o porte grava sessions:[] em estudo/tutor-sessoes.json (tutorSessoes null) e seleção viva em modelRecents/modelLast/selecao, enquanto a fiel capturar-153-opencode-popover-rolagem grava conversa nativa em desk.session (tutorSessoes com sessão); a projeção de conferirEstadoTravado diverge (hash fiel ed5ea254… ≠ porte 788c5b9e…).",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-phone-sonda-fonte.mjs",
+      "simbolo": "semear",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; escrita de desk/estado com studyPlan; escrita de tutor-sessoes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-phonepar.mjs",
+      "simbolo": "semear",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por nome de semente; escrita de desk/estado com studyPlan; escrita de tutor-sessoes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-tutormesa.mjs",
+      "simbolo": "(nível do módulo)",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por cópia de estado semente (livros/virgem/template); escrita de tutor-sessoes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-tutorreal.mjs",
+      "simbolo": "(nível do módulo)",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por cópia de estado semente (livros/virgem/template); escrita de tutor-sessoes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/provar-tauri-xournal-e2e.mjs",
+      "simbolo": "(nível do módulo)",
+      "motivo": "semente B do inventário (RESULTADO-INVENTARIO-SEMENTES-HARNESS §1.3/§1.4; detectada por escrita de tutor-sessoes.json): estado sintético próprio do script fora do módulo; migração para o módulo travado pendente (recaptura parte 1)",
+      "dono": "orquestradora"
+    },
+    {
+      "caminho": "scripts/retrato-dados-reais.mjs",
+      "simbolo": "semearSentinelasSinteticas",
+      "motivo": "guarda de CI: sentinelas sintéticas nas pastas de dados reais só com CI=true; não é semente de par",
+      "dono": "harness"
+    },
+    {
+      "caminho": "src-tauri/src/estudo.rs",
+      "simbolo": "quarentena_preserva_corrompido_com_carimbo_fiel",
+      "motivo": "fixture de teste Rust (quarentena de pdf-notes.json corrompido); não é semente de par",
+      "dono": "porte"
+    },
+    {
+      "caminho": "src-tauri/src/estudo.rs",
+      "simbolo": "quarentena_renomeia_diretorio_no_lugar_da_loja",
+      "motivo": "fixture de teste Rust (quarentena de pdf-notes.json corrompido); não é semente de par",
+      "dono": "porte"
+    },
+    {
+      "caminho": "src-tauri/src/migracao_testes.rs",
+      "simbolo": "semear",
+      "motivo": "fixture de teste Rust (cria pasta temporária da migração); não é semente de par",
+      "dono": "porte"
+    }
+  ]
+}

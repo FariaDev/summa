@@ -1,0 +1,60 @@
+{
+  "origem": "fixtures geradas do código antigo de scripts/provar-tauri-b11follow.mjs antes da migração (divida-sementes-c)",
+  "passos": {
+    "fimpar-claro": {
+      "dirs": [
+        "casca",
+        "casca/curso-b1",
+        "casca/curso-b1/material",
+        "casca/estudo"
+      ],
+      "arquivos": {
+        "casca/config.json": "{\"vaultPath\":\"\",\"runtimePath\":\"__BASE__/casca\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"__REPO__/testes-fakes/fake-opencode.mjs\",\"courses\":[{\"id\":\"curso-b1\",\"name\":\"Estudo (B.1)\",\"path\":\"__BASE__/casca/curso-b1\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+        "casca/estado.json": "{\"theme\":\"light\",\"uiLanguage\":\"pt-BR\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763}}\n",
+        "casca/estudo/tutor-sessoes.json": "{\"counter\":1,\"current\":\"ses_local_1\",\"sessions\":[{\"id\":\"ses_local_1\",\"path\":\"summa-nativo-b3\",\"label\":\"Conversa sintética da captura\",\"preview\":\"Página marcada do guia\",\"started\":__T1__,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\",\"instruida\":false}],\"selecao\":null,\"resumos\":{}}\n"
+      }
+    },
+    "notapar-claro": {
+      "dirs": [
+        "casca",
+        "casca/curso-b1",
+        "casca/curso-b1/material",
+        "casca/estudo"
+      ],
+      "arquivos": {
+        "casca/config.json": "{\"vaultPath\":\"\",\"runtimePath\":\"__BASE__/casca\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"__REPO__/testes-fakes/fake-opencode.mjs\",\"courses\":[{\"id\":\"curso-b1\",\"name\":\"Estudo (B.1)\",\"path\":\"__BASE__/casca/curso-b1\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+        "casca/estado.json": "{\"theme\":\"light\",\"uiLanguage\":\"pt-BR\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763}}\n",
+        "casca/estudo/cards.json": "{\n  \"sessions\": {\n    \"__CHAVE__\": {\n      \"session\": \"summa-nativo-b3\",\n      \"cards\": [\n        {\n          \"schemaVersion\": 1,\n          \"id\": \"card-11111111-2222-4333-8444-555555555555\",\n          \"kind\": \"note\",\n          \"session\": \"summa-nativo-b3\",\n          \"createdAt\": 1780000005000,\n          \"state\": {\n            \"$\": \"NoteStatus.Pending\"\n          },\n          \"answer\": {},\n          \"title\": \"Nota sintética da captura\",\n          \"content\": \"Resumo sintético para o par visual do cartão Guardar.\"\n        }\n      ]\n    }\n  }\n}\n",
+        "casca/estudo/tutor-sessoes.json": "{\"counter\":1,\"current\":\"ses_local_1\",\"sessions\":[{\"id\":\"ses_local_1\",\"path\":\"summa-nativo-b3\",\"label\":\"Conversa sintética da captura\",\"preview\":\"Página marcada do guia\",\"started\":__T1__,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\",\"instruida\":false}],\"selecao\":null,\"resumos\":{}}\n"
+      }
+    },
+    "notaguard-escuro": {
+      "dirs": [
+        "casca",
+        "casca/curso-b1",
+        "casca/curso-b1/material",
+        "casca/estudo"
+      ],
+      "arquivos": {
+        "casca/config.json": "{\"vaultPath\":\"\",\"runtimePath\":\"__BASE__/casca\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"__REPO__/testes-fakes/fake-opencode.mjs\",\"courses\":[{\"id\":\"curso-b1\",\"name\":\"Estudo (B.1)\",\"path\":\"__BASE__/casca/curso-b1\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+        "casca/estado.json": "{\"theme\":\"dark\",\"uiLanguage\":\"pt-BR\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763}}\n",
+        "casca/estudo/cards.json": "{\n  \"sessions\": {\n    \"__CHAVE__\": {\n      \"session\": \"summa-nativo-b3\",\n      \"cards\": [\n        {\n          \"schemaVersion\": 1,\n          \"id\": \"card-11111111-2222-4333-8444-555555555555\",\n          \"kind\": \"note\",\n          \"session\": \"summa-nativo-b3\",\n          \"createdAt\": 1780000005000,\n          \"state\": {\n            \"$\": \"NoteStatus.Pending\"\n          },\n          \"answer\": {},\n          \"title\": \"Nota sintética da captura\",\n          \"content\": \"Resumo sintético para o par visual do cartão Guardar.\"\n        }\n      ]\n    }\n  }\n}\n",
+        "casca/estudo/tutor-sessoes.json": "{\"counter\":1,\"current\":\"ses_local_1\",\"sessions\":[{\"id\":\"ses_local_1\",\"path\":\"summa-nativo-b3\",\"label\":\"Conversa sintética da captura\",\"preview\":\"Página marcada do guia\",\"started\":__T1__,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\",\"instruida\":false}],\"selecao\":null,\"resumos\":{}}\n"
+      }
+    },
+    "histpar-claro": {
+      "dirs": [
+        "casca",
+        "casca/curso-b1",
+        "casca/curso-b1/material",
+        "casca/estudo"
+      ],
+      "arquivos": {
+        "casca/config.json": "{\"vaultPath\":\"\",\"runtimePath\":\"__BASE__/casca\",\"piPath\":\"\",\"claudePath\":\"\",\"xournalPath\":\"\",\"opencodePath\":\"__REPO__/testes-fakes/fake-opencode.mjs\",\"courses\":[{\"id\":\"curso-b1\",\"name\":\"Estudo (B.1)\",\"path\":\"__BASE__/casca/curso-b1\",\"color\":\"#graphite\"}],\"hiddenCourses\":[]}\n",
+        "casca/estado.json": "{\"theme\":\"light\",\"uiLanguage\":\"pt-BR\",\"chatWidth\":390,\"pdfSplit\":0.5,\"releaseNotesSeen\":\"1.5.3\",\"bounds\":{\"x\":69,\"y\":49,\"width\":1191,\"height\":763}}\n",
+        "casca/estudo/tutor-sessoes.json": "{\"counter\":1,\"current\":\"ses_local_1\",\"sessions\":[{\"id\":\"ses_local_1\",\"path\":\"summa-nativo-b3\",\"label\":\"Conversa sintética da captura\",\"preview\":\"Página marcada do guia\",\"started\":__T1__,\"engine\":\"opencode\",\"origin\":\"mesa\",\"model\":\"\",\"instruida\":false}],\"selecao\":null,\"resumos\":{}}\n",
+        "fake-seed.json": "{\"sessions\":{\"ses_local_1\":{\"messages\":[{\"id\":\"msg_b11follow_u1\",\"type\":\"user\",\"text\":\"Mostra a página marcada do guia, por favor.\",\"time\":{\"created\":__T1__}},{\"id\":\"msg_b11follow_a1\",\"type\":\"assistant\",\"time\":{\"created\":1780000001000},\"tokens\":{\"input\":900,\"output\":120,\"reasoning\":0,\"cache\":{\"read\":0,\"write\":0}},\"model\":{\"id\":\"gpt-5-mini\",\"providerID\":\"opencode\"},\"content\":[{\"type\":\"text\",\"text\":\"Aqui está a página 1 marcada do guia sintético:\"},{\"type\":\"tool\",\"id\":\"call_b11follow1\",\"name\":\"mesa_ler_pdf\",\"state\":{\"status\":\"completed\",\"input\":{\"caminho\":\"guia-sintetico.pdf\",\"pagina\":1,\"marcas\":[{\"x\":0.1,\"y\":0.2}]},\"content\":[{\"type\":\"text\",\"text\":\"página 1\"},{\"type\":\"image\",\"data\":\"cG5nLXNpbnRldGljb3M=\",\"mimeType\":\"image/png\",\"page\":1,\"file\":\"guia-sintetico.pdf\"}]},\"time\":{\"created\":1780000001000,\"completed\":1780000002000}}]}]}}}"
+      }
+    }
+  }
+}

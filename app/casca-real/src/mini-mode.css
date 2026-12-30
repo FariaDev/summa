@@ -1,0 +1,33 @@
+/* Modo mini (passo 9, protótipo r7): a mesma janela da Mesa encolhe para só o
+   chat do tutor (`mini-mode.mjs` liga `body.mini-mode` junto de `body.chat-full`,
+   que já esconde os leitores). Aqui saem o cabeçalho e as abas da Mesa, o
+   cabeçalho do tutor, a calculadora e o chat lateral preso; entra o cabeçalho
+   mini: o título da conversa (a matéria em cinza), "Sempre por cima" e "Voltar
+   à Mesa". A barra serve para arrastar a janela. Movimento: --t-base e
+   --ease-move; com "reduzir movimento" a troca é imediata. */
+#mini-head{display:none}
+body.mini-mode>header,body.mini-mode #chat .chat-top,body.mini-mode #calculator,body.mini-mode #chat-restore{display:none}
+/* A lateral não aparece aqui: o espaço dela também não. */
+body.mini-mode{--side-w:0px}
+body.mini-mode main{height:100vh}
+/* Com 480px de altura a coluna entra no modo de janela baixa (conversations-dividers.css): o #chat é o
+   scroller e o cabeçalho fica colado ao topo, como o `.chat-top` que ele substitui. */
+body.mini-mode #mini-head{
+ display:flex;align-items:center;gap:2px;position:sticky;top:0;z-index:6;flex:none;height:46px;padding:0 var(--space-3) 0 var(--space-5);
+ background:var(--side);-webkit-app-region:drag;user-select:none;
+}
+#mini-head button{-webkit-app-region:no-drag;width:32px;height:32px;border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;color:var(--muted)}
+#mini-head .icon-btn:hover{background:var(--hover);color:var(--fg)}
+#mini-head #mini-pin[aria-pressed="true"]{background:transparent;color:var(--subject)}
+#mini-head #mini-pin[aria-pressed="true"] .icon{fill:currentColor}
+#mini-head .mini-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-lg);font-weight:600;color:var(--fg)}
+#mini-fold .icon{transition:transform var(--t-fast) var(--ease-out)}
+#mini-fold[aria-expanded=false] .icon{transform:rotate(180deg)}
+/* A caixa fica rente às bordas, sem a linha de baixo do tutor. */
+body.mini-mode #composer{padding:0 10px 10px}
+body.mini-mode #composer>#composer-foot{display:none}
+body.mini-folded #chat>:not(#mini-head,#composer){display:none}
+@keyframes mini-in{from{opacity:0;transform:var(--from-zoom)}}
+body.mini-mode #sidebar{animation:mini-in var(--t-base) var(--ease-move)}
+@media (prefers-reduced-motion:reduce){body.mini-mode #sidebar{animation:none}}
+:root[data-motion=reduce] body.mini-mode #sidebar{animation:none}

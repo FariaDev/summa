@@ -1,0 +1,239 @@
+/* Configurações e Guia: abas da folha com a mesma casca (redesenho, fatia 12).
+   Uma lateral de 208px com a busca e as seções; à direita, a seção numa coluna
+   de até 620px. Cada linha tem o rótulo à esquerda, o controle à direita e um
+   fio em cima; a primeira depois de um título não tem fio. */
+
+.folha-guia{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;overflow:auto;background:var(--surface);container:folha-guia/inline-size;font-size:var(--fs-xl);line-height:1.45}
+.folha-guia[hidden],.folha-guia [hidden]{display:none!important}
+.folha-guia ::selection{background:var(--selection)}
+
+/* ---------- lateral ---------- */
+
+/* Uma coluna com cor própria: separa as seções do que se ajusta. */
+.settings-nav{box-sizing:border-box;flex:none;width:208px;height:100%;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:var(--space-4);border-right:1px solid var(--border);background:var(--nav)}
+.settings-search{position:relative;display:block;margin:0}
+.settings-search .icon{position:absolute;left:10px;top:50%;width:16px;height:16px;color:var(--muted);transform:translateY(-50%);pointer-events:none}
+.folha-guia .settings-search input{box-sizing:border-box;width:100%;height:36px;padding:0 var(--space-3) 0 36px;border:0;border-radius:var(--r-md);background:var(--hover);color:var(--fg);font-size:var(--fs-lg);transition:background var(--t-fast) var(--ease-out)}
+.folha-guia .settings-search input:hover{background:var(--selected)}
+.settings-search input::placeholder{color:var(--muted)}
+.settings-tabs{display:flex;flex-direction:column;gap:var(--space-1)}
+.settings-tabs button{
+ min-height:36px;padding:0 10px;border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;justify-content:flex-start;gap:10px;
+ color:var(--fg);font-size:var(--fs-lg);font-weight:400;text-align:left;
+}
+.settings-tabs .icon{flex:none;width:16px;height:16px;color:var(--muted)}
+.settings-tabs button:hover{background:var(--hover)}
+.settings-tabs button[aria-current=page]{background:var(--selected);font-weight:600}
+.settings-tabs button[aria-current=page] .icon{color:var(--fg)}
+
+/* ---------- corpo ---------- */
+
+.folha-guia .settings-body{flex:1;min-width:0;height:100%;max-height:none;overflow:auto;padding:14px 28px 48px;border:0;background:none}
+.settings-body>*{max-width:600px}
+.settings-body h3{margin:0 0 var(--space-5);font-size:var(--fs-3xl);font-weight:600;line-height:1.3;letter-spacing:0;text-transform:none;color:var(--fg-strong)}
+.settings-body h3:focus{outline:none}
+.settings-body h3:focus-visible{outline:2px solid var(--ring);outline-offset:4px;border-radius:var(--r-xs)}
+.settings-body h4{margin:calc(var(--space-7) + var(--space-4)) 0 var(--space-1);font-size:var(--fs-xl);font-weight:600;line-height:1.45;color:var(--fg)}
+.settings-body h3+h4,.settings-body h3+div>h4:first-child{margin-top:0}
+.set-lead,.settings-empty{margin:calc(-1 * var(--space-2)) 0 var(--space-6);color:var(--muted)}
+.settings-empty{margin:0}
+.settings-hint{margin:0 0 var(--space-6);padding:10px 14px;border-radius:var(--r-md);background:var(--raised);color:var(--fg)}
+.settings-notices{margin:0 0 var(--space-6)}
+.settings-filtered{display:none!important}
+
+/* ---------- linhas ---------- */
+
+.settings-body .set-row{
+ display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:var(--space-2) 20px;width:100%;min-height:52px;margin:0;padding:var(--space-4) 0;
+ border:0;border-top:1px solid var(--row-line);color:var(--fg);font-size:var(--fs-xl);
+}
+.settings-body :is(h3,h4,summary)+.set-row,#keys-fixed>.keys-row:first-child,.settings-body :is(h3,h4)+div>.set-row:first-child,.settings-body h3+div>div:first-child>.set-row:first-child,.settings-body .settings-filtered+.set-row{border-top:0}
+.set-text{display:flex;flex-direction:column;flex:1;min-width:0}
+.set-desc{display:block;font-size:var(--fs-sm);line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.set-desc:empty{display:none}
+/* Caminho comprido: o corte fica antes do último nome; o inteiro, na dica. */
+.set-path{display:flex;white-space:nowrap}
+.set-path span{overflow:hidden;text-overflow:ellipsis}
+.set-path span:last-child{flex:none;max-width:100%}
+.set-path span:first-child:not(:last-child){flex:0 1 auto;min-width:0}
+.set-btns{flex:none;display:flex;align-items:center;gap:var(--space-2)}
+.settings-body .set-btn,.op-provider>[data-action]:not(.set-link){
+ height:30px;padding:0 14px;border:0;border-radius:var(--r-round);background:var(--btn);box-shadow:var(--btn-line);color:var(--fg);font-size:var(--fs-lg);font-weight:400;white-space:nowrap;
+}
+.settings-body .set-btn:hover:not(:disabled),.op-provider>[data-action]:not(.set-link):hover:not(:disabled){background:var(--btn-hover)}
+.set-link{align-self:flex-start;height:auto;min-height:30px;padding:0;border:0;background:transparent;box-shadow:none;color:var(--fg);font-size:var(--fs-lg);font-weight:400;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:4px}
+.set-link:hover{background:transparent;text-decoration-color:currentColor}
+.settings-body .set-add{
+ height:40px;margin:14px 0 18px -12px;padding:0 var(--space-5);display:flex;align-items:center;gap:var(--space-3);border:0;border-radius:var(--r-sm);
+ background:transparent;box-shadow:none;color:var(--fg);font-size:var(--fs-xl);font-weight:400;
+}
+.settings-body .set-add:hover:not(:disabled){background:var(--hover)}
+.set-add .icon{width:18px;height:18px;color:var(--muted)}
+.set-error{margin:0 0 var(--space-4);font-size:var(--fs-sm);line-height:1.45;color:var(--danger-text)}
+.fine{margin:0 0 var(--space-4);font-size:var(--fs-sm);line-height:1.45;color:var(--muted)}
+
+/* ---------- controles ---------- */
+
+.settings-body .set-row>.effort-strip{flex:none;display:flex;width:auto;margin:0;align-self:center}
+.settings-body .effort-strip button{height:32px;padding:0 13px;display:flex;align-items:center;gap:var(--space-3);font-size:var(--fs-lg);font-weight:400;white-space:nowrap}
+.settings-body .effort-strip button[aria-checked=true]{font-weight:600}
+.settings-body :is(input[type=text],input[type=password],input[type=number]){
+ width:220px;max-width:100%;height:38px;padding:0 14px;border:0;border-radius:var(--r-md);background:var(--field-fill);color:var(--fg);font-size:var(--fs-lg);
+}
+.settings-body input[type=number]{width:96px}
+.settings-body input::placeholder{color:var(--faint)}
+.folha-guia input:not([type=checkbox]):focus-visible{outline:2px solid var(--ring);outline-offset:-2px;box-shadow:none}
+
+/* Interruptor: contorno e bolinha; ligado, enche com a cor principal. O input
+   continua um checkbox e o label inteiro alterna. */
+.set-check{display:flex;flex-direction:row;align-items:center;gap:var(--space-3);cursor:pointer}
+.set-check input[type=checkbox]{
+ appearance:none;-webkit-appearance:none;position:relative;width:var(--toggle-w);height:var(--toggle-h);flex:none;margin:0;padding:0;
+ border:var(--toggle-line) solid var(--border-strong);border-radius:var(--r-round);background:transparent;
+ cursor:pointer;transition:background var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out);
+}
+.set-check input[type=checkbox]::before{
+ content:"";position:absolute;top:var(--toggle-inset);left:var(--toggle-inset);width:var(--toggle-knob);height:var(--toggle-knob);border-radius:var(--r-round);
+ background:var(--border-strong);transition:transform var(--t-fast) var(--ease-out),background var(--t-fast) var(--ease-out);
+}
+.set-check input[type=checkbox]:checked{background:var(--accent-fill);border-color:var(--accent-fill)}
+.set-check input[type=checkbox]:checked::before{transform:translateX(var(--toggle-shift));background:var(--accent-fg)}
+.set-check input[type=checkbox]:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.set-check:has(input:disabled){cursor:not-allowed}
+.set-check input:disabled{cursor:not-allowed;opacity:max(.5,var(--dim-min,0))}
+/* Alto contraste pinta trilho e botão com Canvas: o botão some. Cores de sistema mantêm o estado à vista. */
+@media (forced-colors:active){
+ .set-check input[type=checkbox]{forced-color-adjust:none;background:Canvas;border-color:CanvasText}
+ .set-check input[type=checkbox]::before{background:CanvasText}
+ .set-check input[type=checkbox]:checked{background:Highlight;border-color:Highlight}
+ .set-check input[type=checkbox]:checked::before{background:HighlightText}
+ .set-check input[type=checkbox]:focus-visible{outline-color:Highlight}
+}
+
+/* Cartões do layout. */
+.set-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:var(--space-4) 0 14px}
+.set-cards button{height:auto;padding:0;display:flex;flex-direction:column;align-items:center;gap:var(--space-3);border:0;background:transparent;box-shadow:none;color:var(--muted);font-size:var(--fs-xl);font-weight:400}
+.set-cards svg{display:block;width:100%;height:auto;border-radius:var(--r-inner);background:var(--bg);box-shadow:0 0 0 1px var(--border)}
+.set-cards button:is(:hover,[aria-checked=true]){background:transparent;color:var(--fg)}
+.set-cards button:hover svg{box-shadow:0 0 0 1px var(--fg)}
+.set-cards button[aria-checked=true]{font-weight:600}
+.set-cards button[aria-checked=true] svg{outline:2px solid var(--subject);outline-offset:2px}
+.set-cards button:focus-visible{outline:2px solid var(--ring);outline-offset:6px;border-radius:var(--r-inner)}
+.set-cards .a{fill:var(--raised)}.set-cards .f{fill:var(--selected)}.set-cards .b{fill:var(--fg)}.set-cards .c{fill:var(--muted)}
+.set-cards .k1{fill:var(--sub-calc)}.set-cards .k2{fill:var(--sub-fis)}.set-cards .k3{fill:var(--sub-alg)}
+
+/* O que se muda pouco fica fechado; a busca abre quando acha algo aqui dentro. */
+.set-more{margin-top:var(--space-6)}
+.set-more>summary{display:flex;align-items:center;min-height:var(--ctl);width:max-content;padding:0 10px;margin:0 -10px var(--space-2);border-radius:var(--r-sm);color:var(--fg);font-size:var(--fs-xl);transition:background var(--t-fast) var(--ease-out)}
+.set-more>summary:hover{background:var(--hover)}
+.set-more>summary:focus-visible{outline:2px solid var(--ring);outline-offset:0}
+
+/* ---------- Matérias ---------- */
+
+.set-courses{display:flex;flex-direction:column}
+.settings-body .set-course{
+ width:100%;height:auto;min-height:60px;padding:var(--space-3) 0;display:flex;align-items:center;gap:14px;border:0;border-top:1px solid var(--row-line);border-radius:0;
+ background:transparent;box-shadow:none;color:var(--fg);font-size:var(--fs-xl);font-weight:400;text-align:left;
+}
+.settings-body .set-course:first-child{border-top:0}
+.settings-body .set-course:hover{background:transparent}
+.set-course:hover strong{text-decoration:underline;text-underline-offset:4px}
+.set-course strong{font-weight:600}
+.set-course .subject-fig{flex:none;width:30px;height:30px}
+.set-course>.icon{flex:none;width:16px;height:16px;color:var(--muted)}
+
+.dialog-more{display:flex;gap:var(--space-5);margin-left:auto}
+
+/* ---------- PDFs ---------- */
+
+.set-editor{display:flex;flex-direction:column;gap:var(--space-3);margin:0 0 var(--space-6);padding:var(--space-6);border-radius:var(--r-lg);background:var(--raised)}
+.set-editor input[type=text]{--field-fill:var(--surface);width:100%}
+.set-label{display:flex;flex-direction:column;gap:var(--space-2);margin:0}
+.set-label-text{font-size:var(--fs-lg)}
+.set-terms{display:flex;flex-direction:column;gap:var(--space-2)}
+.set-term{display:flex;align-items:center;gap:var(--space-2)}
+.set-term .icon-btn{flex:none;width:var(--ctl);height:var(--ctl);font-size:var(--fs-2xl);font-weight:400;line-height:1;color:var(--muted)}
+.set-editor .fine{margin:0}
+
+/* ---------- Atalhos ---------- */
+
+.keys-group h4{margin:calc(var(--space-7) + var(--space-4)) 0 var(--space-1);font-size:var(--fs-xl);font-weight:600}
+.keys-group:first-child h4{margin-top:0}
+.keys-row{display:flex;align-items:center;gap:var(--space-3);min-height:48px;padding:var(--space-2) 0;border-top:1px solid var(--row-line)}
+.keys-group h4+.keys-row{border-top:0}
+.keys-label{flex:1;min-width:0}
+.keys-note{font-size:var(--fs-sm);color:var(--muted)}
+.settings-body .keys-kbd{flex:none;min-width:52px;height:30px;padding:0 var(--space-5);display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--r-inner);background:var(--btn);box-shadow:var(--btn-line);color:var(--fg);font-family:inherit;font-size:var(--fs-lg);font-weight:400}
+.settings-body button.keys-kbd:hover{background:var(--btn-hover)}
+.settings-body .keys-kbd.empty{color:var(--muted)}
+.settings-body kbd.keys-kbd{background:transparent;box-shadow:none;color:var(--muted)}
+.settings-body .keys-row.recording .keys-kbd{outline:2px solid var(--ring);outline-offset:0;background:var(--surface)}
+.settings-body .keys-reset{height:30px;padding:0 var(--space-3);border:0;background:transparent;box-shadow:none;color:var(--muted);font-size:var(--fs-sm)}
+.settings-body .keys-reset:hover{color:var(--fg)}
+.keys-status{position:sticky;bottom:-56px;margin:var(--space-3) 0 0;padding:var(--space-3) 0;background:var(--surface);font-size:var(--fs-lg);color:var(--muted)}
+.keys-status:empty{display:none}
+.keys-status[data-kind=ok]{color:var(--success-text)}
+.keys-status[data-kind=error]{color:var(--danger-text)}
+
+/* ---------- Tutor: contas e modelos grátis ---------- */
+
+/* Contas e chave são dois jeitos de ligar o tutor: um respiro separa, sem fio. */
+.cfg-free-models{margin-top:var(--space-4)}
+.cfg-free-models .set-row{border-top:0}
+.set-field{display:flex;align-items:center;gap:var(--space-2);margin:0 0 var(--space-4)}
+.settings-body .set-field input{flex:1;width:auto;min-width:0;height:38px}
+.settings-body .set-field .set-btn{height:38px}
+/* Sem chave no campo não há o que guardar. */
+.set-field input:placeholder-shown+.set-btn{display:none}
+
+/* ---------- Sobre ---------- */
+
+.set-brand{display:flex;align-items:center;gap:18px;margin:0 0 var(--space-6)}
+/* A marca não muda com a matéria nem com o acento. */
+.set-brand .brand-mark{flex:none;height:44px}
+.set-brand .brand-mark-bars{fill:var(--sub-calc)}
+.set-brand-id{display:flex;flex-direction:column;min-width:0;color:var(--muted)}
+.set-brand-id strong{font-size:var(--fs-2xl);font-weight:600;line-height:1.3;color:var(--fg)}
+
+/* ---------- Guia ---------- */
+
+.guide-topics{margin:0}
+.guide-topic{padding:14px 0;border-top:1px solid var(--row-line)}
+.guide-topic:first-child{padding-top:0;border-top:0}
+.guide-topic dt{font-weight:600;color:var(--fg)}
+.guide-topic dd{margin:var(--space-1) 0 0;color:var(--muted)}
+.guide-topic dd :is(strong,code,kbd){color:var(--fg)}
+.guide-topic dd strong{font-weight:600}
+.guide-topic code{padding:1px 5px;border-radius:var(--r-xs);background:var(--code);font-size:var(--fs-sm);white-space:nowrap}
+.guide-topic kbd{white-space:nowrap}
+.guide-combo{display:inline-flex;flex-wrap:wrap;gap:var(--space-1);align-items:center}
+.guide-hit-section{height:auto;margin-left:var(--space-3);padding:0;border:0;background:transparent;box-shadow:none;color:var(--muted);font-size:var(--fs-sm);font-weight:400;text-decoration:underline;text-underline-offset:3px}
+.guide-hit-section:hover{background:transparent;color:var(--fg)}
+.guide-link{align-self:flex-start;height:30px;padding:0;border:0;background:transparent;box-shadow:none;color:var(--accent-text)}
+.guide-link:hover{text-decoration:underline}
+
+/* Com o tutor recolhido, a caixa solta fica por cima do fim da folha. */
+body.chat-collapsed .folha-guia .settings-body{padding-bottom:130px}
+
+/* ---------- folha estreita ---------- */
+
+@container folha-guia (max-width:640px){
+ .settings-nav{flex-basis:100%;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--border)}
+ .settings-tabs{flex-direction:row;flex-wrap:wrap}
+ .settings-tabs button{min-height:34px}
+ .folha-guia .settings-body{flex-basis:100%;height:auto;overflow:visible;padding:14px 24px 40px}
+}
+/* Baixa também: as seções ficam mais juntas, e o conteúdo continua à vista. */
+@media (max-height:760px){
+ @container folha-guia (max-width:640px){
+  .settings-nav{max-width:100%;gap:var(--space-2);padding:8px 10px}
+  .settings-tabs{gap:2px}
+  .settings-tabs button{flex:none;min-height:30px;padding:0 8px;font-size:var(--fs-md);white-space:nowrap}
+ }
+}
+/* A coluna fica estreita na folha estreita e também logo que a lateral de seções aparece. */
+@container folha-guia (max-width:470px) or ((min-width:641px) and (max-width:740px)){
+ .settings-body .set-row:has(>.effort-strip,>input:not([type=checkbox])){flex-direction:column;align-items:flex-start;padding:var(--space-5) 0}
+ .settings-body .set-row>.effort-strip{align-self:flex-start;max-width:100%;overflow-x:auto}
+ .settings-body .effort-strip button{padding:0 10px}
+}

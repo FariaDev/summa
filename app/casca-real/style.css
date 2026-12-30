@@ -1,0 +1,429 @@
+/* Mesa de Estudos — sistema visual do Conversa (T3 Code, MIT), adaptado à Mesa.
+   Tokens, estados, profundidade, movimento e componentes numa linguagem só.
+   O JS lê --chat, --calc, --pdf-left e --pdf-other: não renomeie esses. */
+
+/* ---------- Tokens ---------- */
+
+:root{
+ color-scheme:light dark;
+ /* Cor */
+ /* Papéis: --bg é o fundo do app e da conversa, --nav a lateral, --surface a
+    folha e os diálogos, --raised o que flutua ou se destaca (menu, campo, bloco).
+    Cinzas sempre neutros (r=g=b): o branco da página não pode destoar. */
+ --bg:light-dark(#ffffff,#161616);
+ --desk:light-dark(#ffffff,#101010);
+ --surface:light-dark(#ffffff,#212121);
+ --side:var(--bg);
+ --nav:light-dark(#f5f5f5,#1d1d1d);
+ --stage:var(--raised);
+ --fg:light-dark(#161616,#f4f4f4);
+ --fg-strong:light-dark(#0e0e0e,#ffffff);
+ --muted:light-dark(#565656,#b0b0b0);
+ /* #819 (A9): no claro, --faint e --success-text ficavam a 4,1:1 sobre
+    --hover; os degraus abaixo passam AA também no hover (4,83 e 5,18),
+    medido em tests/contrast.test.mjs. */
+ --faint:light-dark(#626262,#a8a8a8);
+ --border:light-dark(#dcdcdc,#343434);
+ --row-line:light-dark(#efefef,#2a2a2a); /* fio entre opções de uma lista: mais apagado que a borda */
+ /* Borda de controle: 3:1 sobre --raised e --hover nos dois temas. */
+ --border-strong:light-dark(#808080,#7f7f7f);
+ --raised:light-dark(#f1f1f1,#2a2a2a);
+ /* Cor da matéria: `data-subject` escolhe o tom, em `<html>` e em cada figura
+    (src/subject.mjs). Ela marca a aba ativa, a ação principal, a citação, o
+    que está ligado e o progresso; nunca é cor de texto, e o texto sobre ela é
+    sempre --subject-fg. `--sub-none` é a Livre, a matéria sem figura e quem
+    escolhe Grafite (`data-accent`). */
+ --sub-calc:light-dark(#8f7ddb,#a596e6);
+ --sub-fis:light-dark(#b88518,#d9ab45);
+ --sub-alg:light-dark(#409674,#62ac8d);
+ --sub-comp:light-dark(#3a93a8,#5bacbf);
+ --sub-geo:light-dark(#468bca,#6fa8dc);
+ --sub-est:light-dark(#bb6ca8,#cf8bc0);
+ --sub-qui:light-dark(#808e27,#a9b84f);
+ /* Só dos desenhos: o lápis da Livre e o cartão da letra. */
+ --sub-free:light-dark(#cf7257,#e08e75);--sub-letter:light-dark(#a6a6a6,#7c7c7c);
+ --sub-none:light-dark(#303030,#e6e6e6);--sub-none-fg:light-dark(#ffffff,#161616);
+
+ --subject:var(--sub-none);
+ --subject-fg:var(--sub-none-fg);
+ --subject-hover:light-dark(color-mix(in oklab,var(--subject) 90%,white),color-mix(in oklab,var(--subject) 84%,var(--fg)));
+ /* Notas da revisão: cor de texto; o fundo é a mesma cor a 13%. */
+ --grade-again:light-dark(#ad1f2d,#f29a9c);
+ --grade-hard:light-dark(#7d5200,#e9bd62);
+ --grade-good:light-dark(#1a6b46,#84cba6);
+ --grade-easy:light-dark(#1c5a9e,#8dbcf0);
+ /* Grafite: a página do celular lê estes dois no Rust (phone/pagina.rs). */
+ --acc-graphite:light-dark(#303030,#e6e6e6);--acc-graphite-text:light-dark(#303030,#e6e6e6);
+ --accent-fill:var(--subject);--accent-text:var(--fg);--accent-fg:var(--subject-fg);--accent-paper:#303030;
+ /* Trio (#100): o corpo, o claro, o membro, o sinal e a tinta de cada mascote
+    seguem o acento. As cores são as da tabela do ticket; os valores abaixo
+    sobem o mínimo para 3:1 de desenho e 4,5:1 dos sinais, medido em
+    tests/contrast.test.mjs. O membro do escuro usa o tom claro: o da tabela
+    sumia no fundo. */
+ --trio-graphite-corpo:light-dark(#55555c,#a8a8b0);
+ --trio-graphite-claro:light-dark(#7c7c84,#c8c8ce);
+ --trio-graphite-membro:light-dark(#44444a,#8e8e96);
+ --trio-graphite-sinal:light-dark(#2c2c30,#d4d4d8);
+ --trio-graphite-tinta:light-dark(#18181a,#18181a);
+ --trio-corpo:var(--trio-graphite-corpo);--trio-claro:var(--trio-graphite-claro);
+ --trio-membro:var(--trio-graphite-membro);--trio-sinal:var(--trio-graphite-sinal);
+ --trio-tinta:var(--trio-graphite-tinta);
+ /* A ação principal: a cor da matéria escurecida até a letra branca passar de
+    4,5:1 (`--fill`, abaixo), igual nos dois temas. O secundário é contorno. */
+ --primary:var(--sub-none);--primary-hover:var(--subject-hover);--primary-fg:var(--sub-none-fg);
+ --btn:var(--surface);--btn-hover:light-dark(#ececec,#333333);
+ --btn-edge:light-dark(#b8b8b8,#606060);--btn-line:inset 0 0 0 1px var(--btn-edge);
+ --ring:var(--fg);
+ --danger:light-dark(#dc2626,#e2483d);
+ --success:light-dark(#24a148,#42be65);
+ --info:light-dark(#2f6fd6,#6ea1f0);
+ --warn:light-dark(#d97706,#fbbf24);
+ /* #67: as três acima pintam ícone, borda e fundo; como cor de texto elas
+    ficavam abaixo de 4,5:1 (o verde e o âmbar no claro, o vermelho nos dois).
+    Texto de status usa as versões -text, que passam AA em --bg, --surface e
+    --side; tests/contrast.test.mjs confere. O erro é o rosa aprovado do
+    Carbon r2 (docs/design/DECISOES.md, 2026-11-11). */
+ /* As quatro notas: revisão do Caderno e correção da prova. */
+ --grade-missed:light-dark(#ad1f2d,#f29a9c);--grade-hard:light-dark(#7d5200,#e9bd62);--grade-good:light-dark(#1a6b46,#84cba6);--grade-easy:light-dark(#1c5a9e,#8dbcf0);
+ --danger-text:light-dark(#ba1b65,#e78eaa);
+ --success-text:light-dark(#166e31,#42be65);
+ --warn-text:light-dark(#945207,#fbbf24);
+ /* Fundo do campo. Dentro de menu, que já é --raised, sobe um degrau. */
+ --field-fill:var(--raised);
+ --user:var(--raised);
+ --code:var(--raised);
+ --code-str:light-dark(#0f766e,#5eead4);
+ --code-num:light-dark(#985c06,#fbbf24);
+ --code-kw:light-dark(#a626a4,#c678dd);
+ --code-fn:light-dark(#3b6ea5,#61afef);
+ --code-type:light-dark(#836900,#e5c07b);
+ /* Séries das figuras do tutor (#60): escuras no claro, claras no escuro. */
+ --plot-1:light-dark(#2548c7,#8fa8ff);--plot-2:light-dark(#c2410c,#fb923c);--plot-3:light-dark(#0f7b55,#34d399);
+ --plot-4:light-dark(#a21caf,#e879f9);--plot-5:light-dark(#6d28d9,#a78bfa);--plot-6:light-dark(#a16207,#facc15);--plot-bg:var(--surface);
+ --scrim:light-dark(rgb(0 0 0/.28),rgb(0 0 0/.55));
+ /* Estados: --hover < --active; --selected é a escolha atual, em cinza neutro;
+    --tint é o alternador ligado (o acento fica na ação principal, em links e
+    em alternadores ligados); foco é sempre --ring. */
+ --hover:light-dark(#ebebeb,#292929);
+ --active:light-dark(#d4d4d4,#454545);
+ --selected:light-dark(#dfdfdf,#3a3a3a);
+ /* Linha sob o mouse nos menus: um degrau acima do --raised, abaixo da escolhida
+    (--active). */
+ --hover-row:var(--selected);
+ --tint:var(--selected);
+ --mark:color-mix(in oklab,var(--fg) 16%,transparent);
+ --selection:color-mix(in oklab,var(--ring) 26%,transparent);
+ /* Achados da busca no material ficam sobre a página, sempre branca: âmbar fixo
+    lê nos dois temas com qualquer acento (o acento no escuro pode ser claro). */
+ --find-mark:rgb(250 204 21/.42);
+ --find-current:rgb(249 115 22/.6);
+ /* Papéis fixos fora do par claro/escuro: a página branca do PDF, a seleção
+    dela e a cena da primeira abertura não seguem o tema. */
+ /* Chevron do seletor de documento do leitor (desenho do Lucide, em máscara:
+    a cor vem de --muted, então acompanha os dois temas). */
+ --pdf-select:rgb(0 0 255/.25);
+ --sheet-line:light-dark(#9a9aa6,#6f6f6f);
+ --search-mark:#ffe58a;
+ --active-strong:light-dark(#d4d4d4,#454545);
+ --mix-black:#000;--mix-white:#fff;
+ --trio-spark:#e8862a;
+ /* Profundidade: sombra só no que flutua (menus, diálogos, avisos), discreta.
+    (light-dark só em posição de cor: a sombra inteira não pode ser envolvida) */
+ --shadow-pop:0 10px 32px rgb(0 0 0/.22);--shadow-pop-up:0 -8px 28px rgb(0 0 0/.16);
+ /* Contorno do botão preso ao menu dele: aberto do lado do menu. */
+ --edge-open-down:-1px 0 var(--border),1px 0 var(--border),0 -1px var(--border);--edge-open-up:-1px 0 var(--border),1px 0 var(--border),0 1px var(--border);
+ --shadow-dialog:0 18px 60px rgb(0 0 0/.36);
+ --ring-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 16%,transparent);
+ --ring-shadow-inset:inset 0 0 0 2px color-mix(in oklab,var(--ring) 30%,transparent);
+ /* Raios: quadradinho de cor, marca dentro do texto, controle, folha, menu, cartão, diálogo e caixa
+    de mensagem; --r-round é círculo ou pílula. As folhas não escrevem px. */
+ --r-mark:3px;--r-xs:6px;--r-inner:8px;--r-sm:10px;--r-seg:11px;--r-md:12px;--r-lg:14px;--r-card:16px;--r-dialog:20px;--r-xl:22px;--r-toast:24px;--r-round:999px;
+ /* Tipografia: nenhum texto abaixo de 13px. */
+ --fs-2xs:13px;--fs-xs:13px;--fs-sm:13px;--fs-md:14px;--fs-lg:14px;--fs-xl:15px;--fs-field:17px;--fs-2xl:20px;--fs-3xl:22px;--fs-title:26px;--fs-display:30px;--fs-hero:32px;--fs-clock:40px;
+ /* Espaçamento (ritmo de 2px; a escala de 4 a 24 cobre o dia a dia) */
+ --space-hairline:1px;--space-0:2px;--space-1:4px;--space-2:6px;--space-3:8px;--space-4:10px;--space-5:12px;--space-6:16px;--space-7:24px;
+ /* Interruptor: 34×20 com contorno de 1,5px e bolinha de 11px a 3px da borda. */
+ --toggle-w:34px;--toggle-h:20px;--toggle-line:1.5px;--toggle-knob:11px;--toggle-inset:3px;
+ --toggle-shift:calc(var(--toggle-w) - var(--toggle-knob) - var(--toggle-inset) * 2 - var(--toggle-line) * 2);
+ /* Movimento (docs/design/movimento.md, #63): 3 durações, 2 curvas, o ritmo
+    dos laços e o ponto de partida de cada entrada. O portão
+    tests/motion-tokens.test.mjs recusa valor escrito fora daqui. */
+ --t-fast:90ms;--t-base:200ms;--t-slow:600ms;--t-loop:1.2s;
+ --ease-out:cubic-bezier(.2,0,.1,1);--ease-move:cubic-bezier(.4,0,.2,1);
+ --from-drop:translateY(-3px) scale(.995);--from-rise:translateY(4px);--from-zoom:scale(.985);
+ /* Layout: painéis colados, separados só por linhas de 1px. --header é a
+    barra superior; --bar é a altura de cada linha de barra de painel (leitor,
+    tutor, chat lateral); --ctl é a altura dos controles dentro dela e --bar-y
+    o que sobra em cima e embaixo; --pad é o recuo interno dos painéis. Um
+    botão de ícone (--ctl, desenho de 16px) na ponta de uma barra traz folga
+    própria: --bar-end a desconta para o desenho alinhar no recuo. */
+ --reading-size:var(--fs-xl);
+ /* Leitura do chat (#106): o padrão resolve nos mesmos 15px/720px de antes e os
+    degraus só trocam `--reading-size`/`--reading-column`; a tabela e os títulos
+    acompanham pela conta abaixo. A tela inteira (#98) tem coluna própria, mais
+    abaixo. Código e fórmulas têm degrau
+    próprio (#206): o padrão é "igual ao texto" — o código usa o tamanho do
+    texto e a fórmula mantém a proporção 1.21 do KaTeX. */
+ --reading-column:720px;
+ --reading-h1-size:calc(var(--reading-size) + 2px);
+ --reading-h2-size:calc(var(--reading-size) + 1px);
+ --reading-code-size:var(--reading-size);
+ --reading-math-size:1.21em;
+ --reading-table-size:calc(var(--reading-size) - 2px);
+ /* Página escura do PDF (#107): Inverter usa o cinza da folha no escuro
+    e deixa o texto branco; Suave baixa também o brilho do texto e das cores. */
+ --pdf-dark-filter:invert(1) hue-rotate(180deg);
+ --pdf-dark-paper:#212121;--pdf-line:0 -4px 0 -3px #dcdcdc;--pdf-dark-line:0 -4px 0 -3px #343434;
+ --livros-papel:#fff;
+ --side-w:232px;--chat:432px;--calc:220px;--header:44px;--bar:40px;--ctl:32px;--field:42px;--control-md:40px;--pad:12px;
+ --strip:34px;
+ --bar-y:calc((var(--bar) - var(--ctl)) / 2);--bar-end:calc(var(--pad) - (var(--ctl) - 16px) / 2);
+ font-family:var(--font-sans);
+ font-size:var(--fs-md);color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased;
+}
+/* Primeira abertura e Novidades: a escala delas sobe um degrau; a Mesa atrás continua na
+   padrão. Os títulos têm medida própria. */
+body[data-first-run] #setup,#news{
+ --fs-lg:15px;--fs-xl:16px;
+ --fs-setup:42px;--fs-setup-small:36px;--fs-setup-start-small:44px;
+}
+/* Degraus de leitura: pequenos e nomeados, sem slider. Quem não escolheu não
+   tem atributo e cai nos valores acima. */
+:root[data-reading-size=small]{--reading-size:14px}
+:root[data-reading-size=large]{--reading-size:16px}
+:root[data-reading-size=larger]{--reading-size:17px}
+:root[data-reading-width=narrow]{--reading-column:560px}
+:root[data-reading-width=wide]{--reading-column:880px}
+/* Tutor em tela cheia: a letra padrão sobe um degrau e a coluna se mede pela letra,
+   para a linha ter umas 66, 80 ou 100 letras em qualquer tamanho (Wix Madefor em
+   português: perto de meio em por letra). O modo mini fica como era. */
+:root:has(>body.chat-full:not(.mini-mode)){--reading-size:16px;--reading-column:calc(var(--reading-size) * 40)}
+:root[data-reading-size=small]:has(>body.chat-full:not(.mini-mode)){--reading-size:14px}
+:root[data-reading-size=large]:has(>body.chat-full:not(.mini-mode)){--reading-size:17px}
+:root[data-reading-size=larger]:has(>body.chat-full:not(.mini-mode)){--reading-size:18px}
+:root[data-reading-width=narrow]:has(>body.chat-full:not(.mini-mode)){--reading-column:calc(var(--reading-size) * 33)}
+:root[data-reading-width=wide]:has(>body.chat-full:not(.mini-mode)){--reading-column:calc(var(--reading-size) * 50)}
+/* Código e fórmulas (#206): o degrau é próprio, mas o padrão acompanha o
+   texto; "menor" e "maior" desviam 2px e a fórmula escala junto. */
+:root[data-code-size=small]{--reading-code-size:calc(var(--reading-size) - 2px);--reading-math-size:1.09em}
+:root[data-code-size=large]{--reading-code-size:calc(var(--reading-size) + 2px);--reading-math-size:1.33em}
+/* No WebKit do Linux o `lighten` não mistura e o papel sairia preto: ali o próprio
+   filtro leva o branco à cor do fundo e o preto à do texto. `invert(a)` dá 1-a e
+   a; o brilho põe os dois no lugar. O recorte do exercício fica sobre --raised. */
+:root[data-platform=linux]{
+ --pdf-dark-filter:invert(.8854) hue-rotate(180deg) brightness(1.1294);--formula-dark-filter:var(--pdf-dark-filter);
+ --exercise-dark-filter:invert(.8586) hue-rotate(180deg) brightness(1.1647);
+}
+:root[data-pdf-dark=soft]{--pdf-dark-filter:invert(.85) hue-rotate(180deg) brightness(.92);--pdf-dark-paper:#232323}
+:root[data-platform=linux][data-pdf-dark=soft]{
+ --formula-dark-filter:invert(.8854) hue-rotate(180deg) brightness(1.1294);--exercise-dark-filter:invert(.826) hue-rotate(180deg) brightness(.9467);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+/* Primeira pintura (#836): com o idioma inicial em inglês, o script inline do
+   <head> põe `i18n-pending` no <html> e o texto dos fallbacks em PT fica
+   transparente até o catálogo aplicar (a classe sai em ui-text.mjs). Só o
+   glifo some: fundo, borda, ícone e a caixa do layout ficam, então nada
+   desloca. O texto do composer é light DOM e cai na mesma regra. */
+html.i18n-pending body,html.i18n-pending body *{color:transparent!important;text-shadow:none!important;caret-color:transparent}
+html.i18n-pending *::placeholder{color:transparent!important;-webkit-text-fill-color:transparent}
+html.i18n-pending svg text{fill:transparent}
+/* Acessibilidade (src/settings/accessibility-preferences.mjs). Mais contraste:
+   o texto secundário e as bordas sobem um degrau na escala de cinzas (texto
+   secundário ≥ 7:1, borda ≥ 3:1 sobre a superfície). Sublinhar links: tudo o
+   que é link ou botão com cara de link fica sublinhado o tempo todo, não só no
+   hover. A redução de movimento escolhida fica em motion.css. */
+:root[data-contrast=more]{--muted:light-dark(#393939,#e0e0e0);--faint:light-dark(#474747,#d0d0d0);--border:light-dark(#8d8d8d,#7a7a7a);--row-line:var(--border);--btn-edge:light-dark(#525252,#a8a8a8);--border-strong:light-dark(#525252,#a8a8a8);--sheet-edge-dark:var(--border);--selected:light-dark(#cfcfcf,#4a4a4a);--active:light-dark(#c4c4c4,#5a5a5a);--dim-min:.75}
+/* O pedido do sistema vale sem precisar ligar aqui, como em Reduzir movimento.
+   Aqui só as cores da primeira pintura: accessibility-preferences.mjs põe
+   `data-contrast` também quando o pedido é do sistema, e o resto vem por ele. */
+@media (prefers-contrast:more){:root{--muted:light-dark(#393939,#e0e0e0);--faint:light-dark(#474747,#d0d0d0);--border:light-dark(#8d8d8d,#7a7a7a);--row-line:var(--border);--btn-edge:light-dark(#525252,#a8a8a8);--border-strong:light-dark(#525252,#a8a8a8);--sheet-edge-dark:var(--border);--selected:light-dark(#cfcfcf,#4a4a4a);--active:light-dark(#c4c4c4,#5a5a5a);--dim-min:.75}}
+/* Foco mais grosso. Onde o foco era só um fio na borda da caixa, a caixa ganha o anel. */
+:root[data-contrast=more] :focus-visible{outline-width:3px!important}
+:root[data-contrast=more] :is(.livros-tutor-caixa,#sidechat-box,.livros-arxiv,.inline-in,.material-search):focus-within,
+:root[data-contrast=more] :is(#expression,.conv-search,.livros-exercicio-form input,.notebook-note-editor):focus-visible{outline:3px solid var(--ring)!important;outline-offset:-1px}
+/* Campo e botão cheio não têm contorno, só um cinza perto do fundo. A linha é
+   por dentro: nada muda de tamanho. */
+:root[data-contrast=more] :is(
+ input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],.palette-input,.material-search-input,#expression,.livros-arxiv input,.find-field input),
+ select,textarea:not(#prompt,#sidechat-prompt,.livros-tutor-caixa textarea,.inline-in textarea,.notebook-note-editor,.queue-edit,.study-plan-text),
+ .find-field,.livros-arxiv,.field-button,.review-ref-trigger,.op-select,
+ .settings-body .set-btn,.op-provider>[data-action],.keys-kbd,.setup-choices button,.check-row:not([aria-pressed=true]),.plan-pill,
+ .review-actions button,.review-kind-next,.review-show-all,.review-kind-chip,.treino-tomorrow,.notebook-note-actions button,
+ .figure-choices button[aria-checked=true],#tabs-nav .icon-btn[aria-current=true],#image-dialog .image-tools button[aria-pressed=true],
+ .livros-exercicio-form button,.livros-exercicio-acoes button,.livros-quiz-opcoes button,.livros-quiz-foot button,.livros-resolver
+):not([aria-invalid=true]){box-shadow:inset 0 0 0 1px var(--border-strong)!important}
+/* Efeitos leves (redesenho nº 26): sem sombra nem desfoque. A animação sai pelo
+   mesmo caminho de Reduzir movimento. */
+:root[data-effects=light]{--shadow-pop:0 0 0 1px var(--border);--shadow-pop-up:var(--shadow-pop);--shadow-dialog:0 0 0 1px var(--border)}
+:root[data-effects=light] *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* Texto espaçado: entrelinha e vão entre parágrafos na conversa, nos Livros e no
+   Caderno. Título, código e fórmula têm a entrelinha deles e não mudam; a
+   página do PDF é desenho. */
+:root[data-text-spacing] :is(.message,.message.user .body,.livros-texto,.livros-tutor-chat,.livros-exercicio,.livros-exercicio-pergunta,.livros-quiz,.livros-quiz-pergunta,.notebook-note-document,.notebook-note-editor,.review-main,.review-all){line-height:1.9}
+:root[data-text-spacing] :is(.message,.livros-tutor-fala,.livros-exercicio,.livros-quiz,.notebook-note-markdown,.review-main) :is(p,ul,ol,blockquote,.codeblock):not(:last-child){margin-bottom:1.4em}
+:root[data-text-spacing] :is(.message,.livros-tutor-fala,.notebook-note-markdown) li+li{margin-top:.5em}
+:root[data-text-spacing] .livros-texto>:is(p,figure,pre){margin-bottom:1.5em}
+:root[data-text-spacing] .livros-texto-atual:has(+ .livros-texto-atual)::before{bottom:-1.5em}
+:root[data-underline-links] :is(a[href],.set-link,.guide-link,.component-link,.step-link,.setup-link){text-decoration:underline;text-underline-offset:.18em}
+[data-subject]{--subject-fg:#161616}
+[data-subject]{--primary:var(--fill,#303030);--primary-fg:#ffffff;--primary-hover:color-mix(in oklab,var(--fill,#303030) 88%,black)}
+[data-subject]{--subject-hover:light-dark(color-mix(in oklab,var(--subject) 90%,white),color-mix(in oklab,var(--subject) 84%,var(--fg)))}
+[data-subject=calc]{--subject:var(--sub-calc);--fill:#7764c0}
+[data-subject=fis]{--subject:var(--sub-fis);--fill:#9a6800}
+[data-subject=alg]{--subject:var(--sub-alg);--fill:#26805f}
+[data-subject=comp]{--subject:var(--sub-comp);--fill:#1c7c90}
+[data-subject=geo]{--subject:var(--sub-geo);--fill:#3076b3}
+[data-subject=est]{--subject:var(--sub-est);--fill:#a45792}
+[data-subject=qui]{--subject:var(--sub-qui);--fill:#6c7902}
+[data-subject=own]{--subject:var(--sub-own);--fill:var(--sub-own-fill)}
+[data-subject=free]{--subject:var(--sub-free)}
+[data-subject=letter]{--subject:var(--sub-letter)}
+:root[data-accent=graphite],:root[data-accent=graphite] [data-subject]{--subject:var(--sub-none);--subject-fg:var(--sub-none-fg);--primary:var(--sub-none);--primary-hover:var(--subject-hover);--primary-fg:var(--sub-none-fg)}
+/* Figura da matéria: parada; mexe uma vez com o mouse em cima ou com o foco. */
+.subject-fig{width:20px;height:20px;flex:none;overflow:visible;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.subject-fig .c{fill:var(--subject);stroke:none}
+.subject-fig text{fill:currentColor;stroke:none}
+.subject-fig .barra{transform-box:fill-box;transform-origin:50% 100%}
+.subject-fig .pend{transform-origin:24px 7px;transform:rotate(26deg)}
+.subject-fig .cis{transform-origin:24px 40px}
+.subject-fig :is(.gira,.reta){transform-origin:24px 25px}
+:is(button:hover,button:focus-visible,.review-done)>.subject-fig .barra{animation:fig-barra .6s var(--ease-out) calc(var(--n)*70ms) backwards}
+:is(button:hover,button:focus-visible,.review-done)>.subject-fig .risca{stroke-dasharray:1 2;animation:fig-risca .9s var(--ease-out)}
+:is(button:hover,button:focus-visible,.review-done)>.subject-fig .pend{animation:fig-pend 2.4s cubic-bezier(.45,0,.55,1)}
+:is(button:hover,button:focus-visible,.review-done)>.subject-fig .cis{animation:fig-cis 1.1s var(--ease-out)}
+:is(button:hover,button:focus-visible,.review-done)>.subject-fig .gira{animation:fig-gira 1.3s cubic-bezier(.6,0,.2,1)}
+:is(button:hover,button:focus-visible,.review-done)>.subject-fig .reta{animation:fig-reta 1.2s var(--ease-out)}
+:is(button:hover,button:focus-visible,.review-done)>.subject-fig .no{animation:fig-no .35s ease-out calc(var(--n)*260ms) backwards}
+@keyframes fig-barra{from{transform:scaleY(0)}}
+@keyframes fig-risca{from{stroke-dashoffset:1}}
+@keyframes fig-pend{0%,100%{transform:rotate(26deg)}50%{transform:rotate(-26deg)}}
+@keyframes fig-cis{from{transform:skewX(26deg)}}
+@keyframes fig-gira{from{transform:rotate(-120deg)}}
+@keyframes fig-reta{0%{transform:rotate(38deg)}55%{transform:rotate(-9deg)}}
+@keyframes fig-no{from{opacity:0}}
+
+*{box-sizing:border-box}
+/* Barras de rolagem finas e neutras em toda a Summa (pedido do Lucas,
+   2026-12-04): a clássica do Chromium, com setas e trilho, destoava no campo
+   do tutor e nos painéis. `:where` deixa as regras próprias (ex.: listas que
+   escondem a barra) valerem por cima; a cor herda da raiz. */
+:root{scrollbar-color:light-dark(#c4c4c4,#4a4a4a) transparent}
+:where(*){scrollbar-width:thin}
+/* No Windows, `scrollbar-width` e `scrollbar-color` trazem a barra clássica, com
+   setas. Sem os dois valem os pseudo-elementos: os mesmos 11px de calha, só com o
+   traço fino. Quem esconde a barra usa `::-webkit-scrollbar{display:none}`. */
+:root[data-platform=win32],:root[data-platform=win32] *{scrollbar-width:auto!important;scrollbar-color:auto!important}
+:root[data-platform=win32] ::-webkit-scrollbar{width:11px;height:11px}
+:root[data-platform=win32] ::-webkit-scrollbar-button{display:none}
+:root[data-platform=win32] ::-webkit-scrollbar-track,:root[data-platform=win32] ::-webkit-scrollbar-corner{background:transparent}
+:root[data-platform=win32] ::-webkit-scrollbar-thumb{min-height:32px;border:3px solid transparent;border-radius:var(--r-round);background:light-dark(#c4c4c4,#4a4a4a) content-box}
+:root[data-platform=win32] ::-webkit-scrollbar-thumb:hover{background-color:var(--border-strong)}
+/* Seção que abre e fecha (<details>): o triângulo cheio do sistema dava cara
+   de página antiga (pedido do Lucas, 2026-12-04). No lugar, o mesmo chevron
+   fino que gira ao abrir, como no "Mais opções" da primeira abertura. Quem
+   desenha o próprio marcador tem especificidade maior e ganha. */
+:where(details)>:where(summary){list-style:none;cursor:pointer}
+:where(details)>:where(summary)::-webkit-details-marker{display:none}
+:where(details)>:where(summary)::before{content:"";display:inline-block;flex:none;width:6px;height:6px;margin:0 8px 2px 2px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--t-fast) var(--ease-out);vertical-align:middle}
+:where(details[open])>:where(summary)::before{transform:rotate(45deg) translate(-2px,-1px)}
+body{margin:0;height:100vh;overflow:hidden;background:var(--bg)}
+::selection{background:var(--selection)}
+/* Escondido é escondido, mesmo em quem tem `display` próprio. A saída animada
+   continua: transição de `display` vence `!important` (motion.css). */
+[hidden]{display:none!important}
+button,input,textarea,select{font:inherit;color:inherit}
+:where(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),textarea,select){border:0;border-radius:var(--r-md);background:var(--field-fill);padding:10px 14px}
+/* Peças. Botão comum é pílula de contorno (`--btn`), o principal é cheio
+   (`--primary`) e cinza cheio é só o desligado; quem mora em lista, barra ou
+   menu troca o canto e tira o contorno na própria folha. Campo é preenchido, sem
+   contorno; o foco é o anel global. */
+button{
+ cursor:pointer;background:var(--btn);box-shadow:var(--btn-line);border:1px solid transparent;
+ border-radius:var(--r-round);padding:6px 14px;
+ display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);
+ transition:background var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out),color var(--t-fast) var(--ease-out),box-shadow var(--t-fast) var(--ease-out);
+}
+button:hover{background:var(--btn-hover)}
+button:active{background:var(--active)}
+/* #819 (A10): a .45 o texto de um botão desabilitado comum compunha a ~3:1
+   sobre a superfície e sumia; a .65 o --fg composto passa AA nos dois temas
+   (5,57 claro, 7,43 escuro) e o botão segue visivelmente apagado. */
+button:disabled{cursor:default;opacity:.65}
+:is(.chat-pop,.attach-pop,.phone-pop,.material-pop,.livros-pop){--field-fill:var(--selected)}
+input::placeholder,textarea::placeholder{color:var(--faint);opacity:1}
+/* Caixa de marcar: círculo de 18px que enche com a cor principal. O interruptor
+   (`.set-check`, em settings.css) é outra peça. */
+input[type=checkbox]:not(.set-check>*){
+ appearance:none;-webkit-appearance:none;display:grid;place-items:center;flex:none;width:18px;height:18px;margin:0;padding:0;
+ border:1.5px solid var(--border-strong);border-radius:var(--r-round);background:transparent;cursor:pointer;
+ transition:background var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out);
+}
+input[type=checkbox]:not(.set-check>*)::before{content:"";width:4px;height:8px;margin-top:-2px;border:solid var(--primary-fg);border-width:0 2px 2px 0;transform:rotate(45deg);opacity:0}
+input[type=checkbox]:not(.set-check>*):hover{border-color:var(--fg)}
+input[type=checkbox]:not(.set-check>*):checked{background:var(--primary);border-color:var(--primary)}
+input[type=checkbox]:not(.set-check>*):checked::before{opacity:1}
+input[type=checkbox]:disabled{opacity:.65;cursor:default}
+/* Alto contraste do Windows: o que só mudava de cor de fundo ou de sombra some.
+   As cores do sistema mantêm o estado à vista. */
+@media (forced-colors:active){
+ input[type=checkbox]:not(.set-check>*){forced-color-adjust:none;background:Canvas;border-color:CanvasText}
+ input[type=checkbox]:not(.set-check>*):checked{background:Highlight;border-color:Highlight}
+ input[type=checkbox]:not(.set-check>*)::before{border-color:HighlightText}
+ .quiz-option[aria-checked=true],#window-dialog .check-row[aria-pressed=true]{outline:3px solid Highlight;outline-offset:-3px}
+ .quiz-option.correct,.quiz-option.wrong{outline:3px solid Highlight;outline-offset:-3px}
+ .quiz-option.wrong{outline-style:dashed}
+ :is(.review-bar-track,.livros-barra){forced-color-adjust:none;background:Canvas;border:1px solid CanvasText}
+ :is(.review-bar-track,.livros-barra)::-webkit-progress-bar{background:Canvas}
+ :is(.review-bar-track,.livros-barra)::-webkit-progress-value{background:Highlight}
+ #context-dock .switch,#context-dock .switch::after{forced-color-adjust:none;border-color:CanvasText}
+ #context-dock .switch::after{background:CanvasText}
+ #context-dock [aria-checked=true] .switch{background:Highlight;border-color:Highlight}
+ #context-dock [aria-checked=true] .switch::after{background:HighlightText}
+}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+/* Só para leitor de tela (o status "N resultados" dos Cadernos). */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+/* Link de salto (#819, A11): fora da vista até o foco; no foco aparece sobre o
+   cabeçalho com a superfície raised e o anel global (:focus-visible). */
+.skip-link{position:fixed;top:-64px;left:var(--space-3);z-index:81;padding:var(--space-2) var(--space-4);background:var(--raised);color:var(--fg);border:1px solid var(--border-strong);border-radius:var(--r-sm);text-decoration:none}
+.skip-link:focus{top:var(--space-3)}
+/* Travado durante a resposta (#42): as abas de matéria e o Conferir não apagam —
+   o rótulo fica em --muted, sem opacidade, e a dica (do núcleo) diz por quê. */
+#course-tabs button[role="tab"]:disabled,.composer-actions #check.waiting:disabled{opacity:1}
+#course-tabs button[role="tab"]:disabled:not(.active),.composer-actions #check.waiting:disabled{color:var(--muted)}
+#course-tabs button[role="tab"]:disabled:not(.active):hover{background:transparent}
+:focus-visible{outline:2px solid var(--ring);outline-offset:-1px}
+.icon{width:16px;height:16px;flex-shrink:0;stroke-width:1.75}
+.icon-btn{
+ width:var(--ctl);height:var(--ctl);padding:0;border-radius:var(--r-sm);border-color:transparent;background:transparent;
+ color:var(--muted);box-shadow:none;
+}
+.icon-btn:hover{background:var(--hover);border-color:transparent;color:var(--fg)}
+.icon-btn:active{background:var(--active)}
+/* Indisponível não reage ao mouse. */
+.icon-btn:disabled:is(:hover,:active){background:transparent;color:inherit}
+
+/* Citação do material dentro da resposta (pdfref.bend): abre a página no leitor. */
+.pdf-ref{
+ display:inline;padding:0;margin:0;border:0;border-radius:2px;background:transparent;
+ color:var(--fg);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;
+ text-decoration-color:var(--subject);text-decoration-thickness:2px;text-underline-offset:4px;
+}
+.pdf-ref:hover{background:var(--hover)}
+.pdf-ref:active{background:var(--active)}
+.pdf-ref:disabled{cursor:default;opacity:1;color:var(--muted)}
+
+/* Linha de contexto do tutor (r2): botão de uma linha logo abaixo da barra do
+   cabeçalho, que abre o painel Contexto; vazia, some. O texto começa na mesma
+   borda do texto do título (padding da barra + padding do título). */
+#context-line{
+ display:flex;align-items:center;justify-content:flex-start;gap:var(--space-1);
+ width:calc(100% - 2 * var(--pad));max-width:calc(100% - 2 * var(--pad));height:auto;min-height:24px;margin:var(--space-1) var(--pad) 0;padding:0 var(--space-2);overflow:hidden;
+ border:0;background:transparent;box-shadow:none;color:var(--muted);
+ font-size:var(--fs-sm);font-weight:400;line-height:1.3;text-align:left;white-space:nowrap;text-decoration:none;
+}
+#context-line:hover{background:transparent;color:var(--fg);text-decoration:none}
+#context-line[hidden]{display:none}
+#context-line #context-summary{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

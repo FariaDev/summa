@@ -1,0 +1,982 @@
+# Builds de instaladores do protótipo Tauri (app) — Etapa A.3.
+#
+# Pronto para rodar em push que toque o protótipo (ou workflow_dispatch).
+# Não roda boot de app: gera e envia os instaladores de cada SO.
+#
+# Assinatura (documentada, nunca inventada):
+# - macOS: o passo de build chama scripts/build-macos-assinado.sh, que
+#   resolve a identidade nesta ordem: $APPLE_SIGNING_IDENTITY (secret),
+#   "Learning Canvas Code Signing" se existir no keychain, senão "-"
+#   (ad-hoc). Com APPLE_ID + APPLE_PASSWORD + APPLE_TEAM_ID (secrets) o
+#   bundler notariza e faz staple; o step "verificacao macOS" roda
+#   codesign --verify e imprime spctl/stapler como diagnóstico.
+#   Para assinar de verdade no CI: importar o certificado Developer ID
+#   (secrets APPLE_CERTIFICATE / APPLE_CERTIFICATE_PASSWORD) num keychain
+#   temporário ANTES do build e pôr o nome em APPLE_SIGNING_IDENTITY —
+#   esse passo de importação fica de fora de propósito enquanto não há
+#   certificado nem conta para ele (nada foi executado sem credencial).
+# - Windows: com WINDOWS_CERTIFICATE_THUMBPRINT (secret, certificado já
+#   instalado no runner/self-hosted), o bundler assina NSIS/MSI. Sem esse
+#   secret, os instaladores saem sem assinatura (SmartScreen avisará).
+# - Linux: AppImage/deb/rpm não têm assinatura equivalente neste fluxo.
+
+name: app-testes
+
+on:
+  workflow_dispatch:
+    inputs:
+      # Fatia tutor-linux-workflow (D2=b): medição do Tutor real no
+      # WebKitGTK aproveitando o build debug do job dois-monitores-linux.
+      # Desligada por padrão: push nenhum paga os passos; só o dispatch
+      # manual com `-f medir_tutor_linux=true` roda a medição.
+      medir_tutor_linux:
+        description: "Medir o Tutor real no Linux/WebKitGTK (Xvfb + DPR 2, job dois-monitores-linux)"
+        type: boolean
+        default: false
+      # Fatia linux-scrollbar-opcao-a (condição 2 do Duet 20/12 09:21 BRT):
+      # mede a barra fina (`scrollbar-width:thin`) do `.model-list` no
+      # WebKitGTK (Host OpenCode) e, no mesmo job dois-monitores-linux, a
+      # fiel 1.5.3 Linux real do popover (maiúscula: o valor medido decide o
+      # ajuste do `.model-list` no porte, sem 294 previsto). Desligada por
+      # padrão: push nenhum paga os passos; só o dispatch manual com
+      # `-f medir_rolagem_linux=true` roda a medição. Com
+      # `medir_tutor_linux=true` no mesmo dispatch a fiel 1.5.3 é
+      # baixada/preparada uma vez só (gate OR dos passos de checkout/preparo).
+      medir_rolagem_linux:
+        description: "Medir a barra fina do popover de modelos no Linux/WebKitGTK × fiel 1.5.3 (job dois-monitores-linux)"
+        type: boolean
+        default: false
+  push:
+    paths:
+      - "app/**"
+      # Ignora apenas markdown de topo (RESULTADO-*.md, README.md, etc.) e
+      # docs/ futuro. Não usar **/*.md para não pular templates Rust
+      # (src-tauri/templates/*.md), fixtures de captura nem casca-real/src/**/*.md.
+      - "!app/*.md"
+      - "!app/docs/**"
+      - "app/comum/pesado.sh"
+      - ".github/workflows/app-testes.yml"
+
+permissions:
+  contents: read
+  # O job leve da main lê runs/jobs do próprio repo via gh api.
+  actions: read
+
+# Ritmo (Duet 15/12 16:32): runs superados de branch t3/* são
+# cancelados; runs de main NUNCA são cancelados (cada
+# run de main cai num grupo próprio por run_id, sem fila que
+# substitua run anterior).
+concurrency:
+  group: ${{ startsWith(github.ref, 'refs/heads/t3/') && format('{0}-{1}', github.workflow, github.ref) || format('{0}-{1}-run-{2}', github.workflow, github.ref, github.run_id) }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/t3/') }}
+
+jobs:
+  # Atalho seguro da main: quando o SHA exato já rodou a suíte
+  # inteira verde nos 3 SOs numa branch t3/* (caso típico do merge
+  # --ff-only, em que a main recebe o mesmo SHA da branch), não
+  # repete build/testes: este job leve confere via gh api os 3 jobs
+  # verdes daquele SHA exato e registra a prova. Se o SHA não tiver
+  # essa prova, a matriz instaladores roda inteira como hoje.
+  confirmar-verificado-em-t3:
+    name: confirmar SHA já verificado em t3/*
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pular: ${{ steps.conferir.outputs.pular }}
+    steps:
+      - name: Conferir run verde nos 3 SOs no SHA exato (gh api)
+        id: conferir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pular=false
+          # Só na main (push) o atalho se aplica; nas demais refs o
+          # job termina em ~2 s dizendo pular=false e a matriz roda.
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            # Só runs deste workflow, no SHA exato, em branch t3/*,
+            # concluídos com sucesso. (Filtra por sufixo do path para
+            # não citar o nome do binário do app em linha de run: —
+            # a guarda varredura real: run: dos workflows.)
+            runs=$(gh api --paginate "repos/$GH_REPO/actions/runs?head_sha=$SHA&per_page=100" \
+              --jq '.workflow_runs[]
+                | select(.path | endswith("app-testes.yml"))
+                | select(.head_sha == "'"$SHA"'")
+                | select(.head_branch != null and (.head_branch | startswith("t3/")))
+                | select(.status == "completed" and .conclusion == "success")
+                | .id')
+            for rid in $runs; do
+              ok=$(gh api "repos/$GH_REPO/actions/runs/$rid/jobs?per_page=100" \
+                --jq '[.jobs[] | select(.conclusion == "success") | .name | select(test("^testes \\((macos|windows|linux)\\)$"))] | unique | length')
+              if [ "$ok" = "3" ]; then
+                echo "SHA $SHA já verificado verde nos 3 SOs na branch t3/* (run $rid); suíte pesada pulada."
+                pular=true
+                break
+              fi
+            done
+            if [ "$pular" != "true" ]; then
+              echo "SHA $SHA sem run verde nos 3 SOs em t3/*; suíte completa será executada."
+            fi
+          else
+            echo "Ref $GITHUB_REF / evento $GITHUB_EVENT_NAME: atalho da main não se aplica; suíte completa."
+          fi
+          echo "pular=$pular" >> "$GITHUB_OUTPUT"
+
+  # Checagem rápida embutida no início de cada SO de `testes` (sem job
+  # matriz intermediário): assim Linux e Windows não ficam parados
+  # esperando a fila do macos-15, e cada SO só precisa de um runner.
+  # Checkout, Node/cache, sentinelas, `npm run check` e `npm test`
+  # rodam ANTES de apt/Rust/Bun/Bend/build — se falhar aqui, os passos
+  # pesados daquele SO nem começam.
+  testes:
+    name: testes (${{ matrix.label }})
+    needs: confirmar-verificado-em-t3
+    # Roda sempre, exceto com a prova positiva do SHA exato em t3/*.
+    if: ${{ needs.confirmar-verificado-em-t3.outputs.pular != 'true' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            label: macos
+          - os: windows-latest
+            label: windows
+          - os: ubuntu-22.04
+            label: linux
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/app/src-tauri/target
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      WINDOWS_CERTIFICATE_THUMBPRINT: ${{ secrets.WINDOWS_CERTIFICATE_THUMBPRINT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Restaurar cache de node_modules
+        id: node-modules-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/node_modules
+          key: ${{ runner.os == 'Linux' && matrix.os || runner.os }}-node-modules-${{ hashFiles('app/package-lock.json') }}
+
+      - name: npm ci
+        working-directory: app
+        shell: bash
+        env:
+          NODE_MODULES_CACHE_HIT: ${{ steps.node-modules-cache.outputs.cache-hit }}
+        run: |
+          if [ "$NODE_MODULES_CACHE_HIT" = "true" ] && [ -f node_modules/@tauri-apps/api/core.js ]; then
+            echo "node_modules restaurado do cache (npm ci pulado)"
+            exit 0
+          fi
+          npm ci
+          # Flaky de instalação do runner (2 ocorrências Linux,
+          # run 49101557716 e 49118413068): o @tauri-apps/api aparecia
+          # sem o core.js e o casca-b11-phone quebrava com
+          # ERR_MODULE_NOT_FOUND. Se faltar, reinstala uma vez.
+          if [ ! -f node_modules/@tauri-apps/api/core.js ]; then
+            echo "npm ci incompleto: @tauri-apps/api/core.js ausente; reinstalando"
+            rm -rf node_modules
+            npm ci
+          fi
+          test -f node_modules/@tauri-apps/api/core.js
+
+      - name: Salvar cache de node_modules
+        if: steps.node-modules-cache.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/t3/ci-rapido')
+        uses: actions/cache/save@v4
+        with:
+          path: app/node_modules
+          key: ${{ steps.node-modules-cache.outputs.cache-primary-key }}
+
+      # Guarda (b): no CI não há dados reais — semeia sentinelas
+      # sintéticas nas pastas de dados do runner (só CI=true, só onde
+      # a pasta não existe) e tira o retrato por lstat antes dos
+      # testes; o conferir depois reprova qualquer toque (lista vazia
+      # também reprova). Fora do CI a semeadura nunca escreve nelas.
+      - name: Sentinelas e retrato dos dados reais (antes dos testes)
+        working-directory: app
+        shell: bash
+        run: |
+          node scripts/retrato-dados-reais.mjs semear
+          node scripts/retrato-dados-reais.mjs tirar
+
+      - name: Verificadores de sintaxe e guarda-sementes
+        working-directory: app
+        run: npm run check
+
+      - name: Testes npm (suíte Node nos três sistemas)
+        working-directory: app
+        run: npm test
+
+      - name: Dependencias Linux (WebKitGTK/GTK)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            patchelf \
+            poppler-utils
+
+      - name: Rust (toolchain estavel padrao do runner)
+        uses: dtolnay/rust-toolchain@stable
+
+      # Cache Rust/cargo (Swatinem/rust-cache): registry/git do cargo
+      # + target por SO/plataforma. Salvar só na main (e nesta branch
+      # de prova do workflow): branches t3/* efêmeras deixavam 49
+      # caches / 11,6 GB (> cota 10 GB) e a evicção LRU derrubava o
+      # cache da main (build macOS frio 769–947 s vs quente 271 s).
+      - name: Cache Rust (cargo + target)
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+          # Não reutilizar objetos Linux compilados contra outra glibc.
+          key: ${{ runner.os == 'Linux' && matrix.os || runner.os }}-tauri
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/t3/ci-rapido' }}
+
+      # Camada de medição de capturas (scripts/comparar-capturas.mjs,
+      # pixelmatch+pngjs puros, Node >= 22): prova nos três SOs, sobre
+      # as fixtures determinísticas do repo, que iguais dao 0%, a
+      # diferenca conhecida dao 4% com bbox e o heatmap sai no par.
+      # O teste do comparador tambem roda dentro do `npm test` acima;
+      # este passo nomeado deixa a prova da camada visivel no log.
+      - name: Comparador de capturas (fixtures nos três SOs)
+        working-directory: app
+        shell: bash
+        run: |
+          node scripts/comparar-capturas.mjs fixtures-capturas/iguais-a.png fixtures-capturas/iguais-b.png --estado fixtures-capturas/estado-fixture-ci.json
+          node scripts/comparar-capturas.mjs fixtures-capturas/dif-a.png fixtures-capturas/dif-b.png --heatmap heatmap-fixture.png --estado fixtures-capturas/estado-fixture-ci.json
+          node --test tests/comparar-capturas.test.mjs
+
+      # B.11 fatia 18: os testes de modelo do tear rodam no Bun (o `tear
+      # test` precisa dele no PATH mesmo em projeto Node); as propriedades
+      # PBT já correram dentro do `npm test` acima, sem Bun. O binário do
+      # CLI tear vem do pacote npm da plataforma (optionalDependencies do
+      # @anomaly/tear), instalada pelo `npm ci`. O mesmo bun pinado serve
+      # à toolchain do Bend no passo Provas Bend abaixo.
+      - name: Bun (runtime dos testes de modelo tear)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+
+      - name: Testes tear de modelo (200 corridas determinísticas)
+        working-directory: app
+        run: npm run test:tear
+
+      - name: Verificadores de paridade (fidelidade, sintaxe, paridade)
+        working-directory: app
+        run: |
+          npm run verify:fidelidade
+          npm run check
+          npm run test:parity
+
+      # Toolchain do Bend pinada pela 1.5.3 (core/toolchain.json):
+      # bendlang/bend no commit 9e8d7b79…; o CLI é o próprio
+      # bend2/main.ts rodando com o bun pinado acima (sem dependências npm).
+      - name: Checkout do bend pinado
+        uses: actions/checkout@v4
+        with:
+          repository: bendlang/bend
+          ref: 9e8d7b7958ebb3bb72464dfb6b6b5f06949fbcad
+          path: .bend-ci
+          fetch-depth: 1
+
+      # Patch pinado do bend 2.0.39: em book_load, o bend extrai o
+      # diretório do arquivo cortando o fs.realpathSync na última '/',
+      # mas no Windows o realpath volta com '\' — o diretório sai vazio
+      # e os imports resolvem contra o cwd ("no such file:
+      # .../tauri/LAWS.bend", run 48849292315). O patch usa a API
+      # node:path já importada no bend.ts (path.dirname + path.sep;
+      # resolve/relative da plataforma), idêntico nos três SOs: em
+      # POSIX o comportamento é o mesmo de antes.
+      - name: Patch do bend pinado (caminho Windows)
+        run: git -C "${{ github.workspace }}/.bend-ci" apply "${{ github.workspace }}/app/scripts/provas-bend/bend-windows-path.patch"
+
+      # No CI o test:proof tem de provar Bend de verdade nos três SOs:
+      # REQUIRE_BEND=1 faz a ausência do binário reprovar (localmente
+      # segue tolerante, como o core/proof.mjs fiel) e não há mais
+      # tolerância a falha — o patch acima corrige o caminho do bend
+      # no Windows. BEND_BIN aponta para o main.ts pinado patcheado,
+      # que o verificador roda via bun.
+      - name: Provas Bend (CI exige bend presente)
+        working-directory: app
+        env:
+          REQUIRE_BEND: "1"
+          BEND_BIN: ${{ github.workspace }}/.bend-ci/bend2/main.ts
+        run: npm run test:proof
+
+      # O artefato JS de cada lei tem de sair da fonte em provas-bend/. O
+      # resultado não depende do SO e o checkout do Windows troca os finais
+      # de linha, então Mac e Linux bastam.
+      - name: Leis Bend (gerado e fonte batem)
+        if: runner.os != 'Windows'
+        working-directory: app
+        env:
+          BEND_BIN: ${{ github.workspace }}/.bend-ci/bend2/main.ts
+          BUN_BIN: bun
+        run: npm run leis:conferir
+
+      # CI por fatia: constrói o app para os testes, SEM instaladores
+      # (NSIS/dmg/msi etc. ficam no workflow app-instaladores.yml).
+      # No macOS o .app é necessário para o medidor pdf-escala; a assinatura é a
+      # mesma resolução do build local (secret > keychain > ad-hoc "-"), sem notarizar.
+      - name: Build do app sem instaladores (macOS, .app)
+        if: runner.os == 'macOS'
+        working-directory: app
+        shell: bash
+        run: |
+          identidades=$(security find-identity -v -p codesigning 2>&1 || true)
+          identidade="${APPLE_SIGNING_IDENTITY:-}"
+          if [ -z "$identidade" ] && printf '%s' "$identidades" | grep -q 'Learning Canvas Code Signing'; then
+            identidade="Learning Canvas Code Signing"
+          fi
+          if [ -z "$identidade" ]; then identidade="-"; fi
+          case "$identidade" in
+            *'"'*|*'\'*)
+              echo "erro: identidade recebida '${identidade}', esperada sem aspas nem barra invertida" >&2
+              exit 1 ;;
+          esac
+          override=$(printf '{"bundle":{"macOS":{"signingIdentity":"%s"}}}' "$identidade")
+          unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+          export APPLE_SIGNING_IDENTITY="$identidade"
+          SUMMA_SHIM_PROVA=1 npx tauri build --features prova-harness --config "$override" --bundles app
+
+      - name: Build do app sem instaladores (Windows/Linux)
+        if: runner.os != 'macOS'
+        working-directory: app
+        shell: bash
+        run: |
+          [ -n "$WINDOWS_CERTIFICATE_THUMBPRINT" ] || unset WINDOWS_CERTIFICATE_THUMBPRINT
+          SUMMA_SHIM_PROVA=1 npx tauri build --features prova-harness --no-bundle
+
+      # cargo test COMPLETO (guarda d): --locked no perfil release do
+      # build, nos três sistemas, depois do build: `generate_context!`
+      # exige o `dist/` que ele gera (CI 49407676625). Inclui as regressões que antes eram
+      # passos filtrados (processo::… no Windows, abrir_so::).
+      # HOME/APPDATA/XDG temporários, preservando CARGO_HOME e
+      # RUSTUP_HOME: dir_casca() copia arquivos para a pasta padrão
+      # quando SUMMA_NATIVO_CASCA_DIR não está definida (PR #29),
+      # então um teste que a chame sem a variável cai no HOME
+      # temporário deste passo — nunca nos dados reais do runner.
+      - name: cargo test completo (Rust, release negativo)
+        working-directory: app/src-tauri
+        shell: bash
+        run: |
+          unset SUMMA_NATIVO_CASCA_DIR
+          export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+          export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+          TEST_HOME="$RUNNER_TEMP/summa-home-teste"
+          mkdir -p "$TEST_HOME"
+          export HOME="$TEST_HOME"
+          export APPDATA="$TEST_HOME/AppData/Roaming"
+          export LOCALAPPDATA="$TEST_HOME/AppData/Local"
+          export USERPROFILE="$TEST_HOME"
+          export XDG_CONFIG_HOME="$TEST_HOME/.config"
+          export XDG_DATA_HOME="$TEST_HOME/.local/share"
+          cargo test --locked --release --features tauri/custom-protocol
+
+      - name: cargo test completo (Rust, release prova-harness)
+        working-directory: app/src-tauri
+        shell: bash
+        run: |
+          unset SUMMA_NATIVO_CASCA_DIR
+          export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+          export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+          TEST_HOME="$RUNNER_TEMP/summa-home-teste"
+          mkdir -p "$TEST_HOME"
+          export HOME="$TEST_HOME"
+          export APPDATA="$TEST_HOME/AppData/Roaming"
+          export LOCALAPPDATA="$TEST_HOME/AppData/Local"
+          export USERPROFILE="$TEST_HOME"
+          export XDG_CONFIG_HOME="$TEST_HOME/.config"
+          export XDG_DATA_HOME="$TEST_HOME/.local/share"
+          cargo test --locked --release --features tauri/custom-protocol,prova-harness
+
+      # E2E da migração para pasta própria: app do build, HOME
+      # temporário e sem SUMMA_NATIVO_CASCA_DIR (a cópia só roda assim).
+      - name: Migração pasta própria E2E (sintético)
+        working-directory: app
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ] && command -v xvfb-run >/dev/null; then
+            E2E_MIGRACAO_EXIGIR=1 xvfb-run -a node --test tests/migracao-pasta-e2e.test.mjs
+          else
+            E2E_MIGRACAO_EXIGIR=1 node --test tests/migracao-pasta-e2e.test.mjs
+          fi
+      # Fatia pdf-escala: o PDF DE VERDADE do material (sonda pdfescala
+      # isolada) medido contra a referência 1.5.3 versionada
+      # (scripts/pdf-escala-referencia.json). Reprova quebra diferente,
+      # título sozinho no pé, marcador faltando/duplicado e escala fora
+      # da tolerância — no Linux, reprova o código anterior à correção.
+      - name: Medidor PDF do material (pdf-escala)
+        working-directory: app
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            command -v pdftotext >/dev/null || brew install poppler
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            command -v pdftotext >/dev/null || choco install poppler -y --no-progress
+            if ! command -v pdftotext >/dev/null; then
+              POP=$(dirname "$(find /c/ProgramData/chocolatey -name pdftotext.exe 2>/dev/null | head -1)")
+              [ -n "$POP" ] && export PATH="$POP:$PATH"
+            fi
+            # O pdftotext do Chocolatey é o do Xpdf (sem -bbox-layout):
+            # o medidor cai para o extrator pdfminer (scripts/medir-pdf-material-bbox.py).
+            python -m pip install pdfminer.six
+          fi
+          command -v pdftotext || { echo "BLOQUEIO: pdftotext (poppler) indisponivel neste runner"; exit 1; }
+          ALVO="$GITHUB_WORKSPACE/app/src-tauri/target/release"
+          PRE=""
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            BIN="$ALVO/summa-nativo-tauri"
+            command -v xvfb-run >/dev/null && PRE="xvfb-run -a"
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            BIN="$ALVO/summa-nativo-tauri.exe"
+          else
+            BIN="$ALVO/bundle/macos/Summa.app/Contents/MacOS/summa-nativo-tauri"
+          fi
+          test -x "$BIN" || { echo "BLOQUEIO: binario do porte ausente em $BIN"; exit 1; }
+          $PRE node scripts/provar-pdf-escala.mjs --binario "$BIN" --saida "pdf-escala-medicao/${{ matrix.label }}" --ref scripts/pdf-escala-referencia.json --png
+
+      # G1/AT1: condição de merge nos três SOs. O script sobe listener
+      # loopback efêmero, lança o app já construído com isolamento obrigatório
+      # e exige fim da sonda + controle positivo (/controle-positivo,
+      # conexoesControle >= 1) + conexoesVazamento == 0 nos alvos com porta +
+      # evidência `[anti-loopback-rust]` de cada alvo sem porta; a sonda roda
+      # na janela auxiliar `mesa-prova` do host, fora da CSP da casca que
+      # mascararia fetch/iframe, sem afrouxar a CSP de casca.html. No Windows
+      # também exige o load da forma
+      # `http://mesa-activity.<id>--v<n>.mesa-activity.localhost`.
+      # Compatibilidade S1-E/F: o modo `antiloopback-<porta>` em janela.rs
+      # fica atrás de `#[cfg(any(feature = "prova-sondas", debug_assertions))]`;
+      # este step roda no build de teste com `prova-harness` (nunca no release
+      # limpo dos instaladores).
+      - name: Probe anti-loopback mesa-activity (WebView real)
+        working-directory: app
+        shell: bash
+        run: |
+          ALVO="$GITHUB_WORKSPACE/app/src-tauri/target/release"
+          PRE=""
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            BIN="$ALVO/summa-nativo-tauri"
+            command -v xvfb-run >/dev/null && PRE="xvfb-run -a"
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            BIN="$ALVO/summa-nativo-tauri.exe"
+          else
+            BIN="$ALVO/bundle/macos/Summa.app/Contents/MacOS/summa-nativo-tauri"
+          fi
+          test -x "$BIN" || { echo "BLOQUEIO: binario do porte ausente em $BIN"; exit 1; }
+          $PRE node scripts/provar-anti-loopback.mjs --binario "$BIN" --timeout-ms 60000
+
+      - name: Artefato medicao pdf-escala
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf-escala-medicao-${{ matrix.label }}
+          path: app/pdf-escala-medicao/
+          if-no-files-found: warn
+
+      - name: Conferir retrato dos dados reais (depois dos testes)
+        if: always()
+        working-directory: app
+        shell: bash
+        run: node scripts/retrato-dados-reais.mjs conferir
+
+      # B.11 capturas multiplataforma (scripts/captura-cdp.mjs +
+      # capturar-tauri-webdriver.mjs): tentativa honesta de capturar a
+      # fiel 1.5.3 por CDP e o porte por tauri-driver/WebDriver nos
+      # runners, sem Swift/screencapture. continue-on-error: o passo
+      # registra o bloqueio real no log (fonte da fiel indisponível,
+      # driver sem WebKitWebDriver, Electron sem libs) sem derrubar o
+      # job de testes acima. Nada é escrito no repo da Summa:
+      # o checkout da tag é só leitura no workspace do runner.
+      - name: Checkout da fiel 1.5.3 (somente leitura)
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: FariaDev/summa
+          ref: v1.5.3
+          path: ref153-src
+          fetch-depth: 1
+
+      - name: Captura CDP da fiel (tentativa nos tres SOs)
+        continue-on-error: true
+        shell: bash
+        run: |
+          cd app
+          mkdir -p capturas-ci
+          if [ ! -f "$GITHUB_WORKSPACE/ref153-src/desk/main.cjs" ]; then
+            echo "BLOQUEIO: fonte desk da v1.5.3 indisponivel neste runner (checkout acima falhou; repo privado sem token nao baixa)."
+            echo "BLOQUEIO registrado no resumo; o caminho local e preparar-fiel-cdp.mjs + capturar-153-cdp.mjs (ver CAPTURAS-MULTIPLATAFORMA.md)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          node scripts/preparar-fiel-cdp.mjs --origem "$GITHUB_WORKSPACE/ref153-src/desk" --destino "$GITHUB_WORKSPACE/ref153"
+          PRE=""; [ "$RUNNER_OS" = "Linux" ] && command -v xvfb-run >/dev/null && PRE="xvfb-run -a"
+          $PRE node scripts/capturar-153-cdp.mjs claro --desk "$GITHUB_WORKSPACE/ref153" --saida capturas-ci/fiel-claro.png --base "$GITHUB_WORKSPACE/captura-base"
+          $PRE node scripts/capturar-153-cdp.mjs escuro --desk "$GITHUB_WORKSPACE/ref153" --saida capturas-ci/fiel-escuro.png --base "$GITHUB_WORKSPACE/captura-base"
+          echo "fiel capturada por CDP nos dois temas (ver artefato capturas-ci-${{ matrix.label }})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Captura WebDriver do porte (tentativa Linux/Windows)
+        continue-on-error: true
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          cd app
+          mkdir -p capturas-ci
+          cargo install tauri-driver --version '^2' --locked || cargo install tauri-driver --version '^2'
+          export PATH="$HOME/.cargo/bin:$PATH"
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            for d in /usr/libexec/webkit2gtk-4.1 /usr/lib/webkit2gtk-4.1; do
+              [ -x "$d/WebKitWebDriver" ] && export PATH="$d:$PATH"
+            done
+            which WebKitWebDriver || echo "AVISO: WebKitWebDriver fora do PATH; a sessao WebDriver tende a falhar (bloqueio registrado abaixo)."
+            BIN="$GITHUB_WORKSPACE/app/src-tauri/target/release/summa-nativo-tauri"
+            PRE=""; command -v xvfb-run >/dev/null && PRE="xvfb-run -a"
+          else
+            BIN="$GITHUB_WORKSPACE/app/src-tauri/target/release/summa-nativo-tauri.exe"
+            PRE=""
+          fi
+          $PRE node scripts/capturar-tauri-webdriver.mjs --binario "$BIN" --saida capturas-ci/porte.png || echo "BLOQUEIO porte: captura WebDriver nao saiu neste runner (saida acima); caminho manual no CAPTURAS-MULTIPLATAFORMA.md." >> "$GITHUB_STEP_SUMMARY"
+          if [ -f capturas-ci/fiel-claro.png ] && [ -f capturas-ci/porte.png ]; then
+            node scripts/comparar-capturas.mjs capturas-ci/fiel-claro.png capturas-ci/porte.png | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "par fiel x porte incompleto neste runner; comparacao nao rodada." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Artefato capturas CI (PNGs da tentativa)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-ci-${{ matrix.label }}
+          path: app/capturas-ci/*.png
+          if-no-files-found: warn
+
+  # Fatia runner-linux-notificacao: prova de entrega da notificação no
+  # Linux em CI. Sobe um barramento de sessão (dbus-run-session), grava o
+  # tráfego de org.freedesktop.Notifications com dbus-monitor e um Xvfb,
+  # builda o porte em debug, dispara a sonda de boot existente
+  # SUMMA_NATIVO_NOTIFICAR_PROVA (mesmo caminho mostrar -> plugin) numa
+  # base isolada e confere app_name/summary/body com
+  # scripts/prova-notificacao-linux.mjs contra o que a 1.5.3 mandaria.
+  notificacao-linux:
+    name: notificacao Linux (dbus-monitor)
+    needs: confirmar-verificado-em-t3
+    if: ${{ needs.confirmar-verificado-em-t3.outputs.pular != 'true' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependencias Linux (WebKitGTK/GTK + dbus/Xvfb)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            patchelf \
+            poppler-utils \
+            dbus \
+            xvfb
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Rust (toolchain estavel padrao do runner)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust (cargo + target)
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+          key: ubuntu-22.04-tauri
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/t3/ci-rapido' }}
+
+      - name: Restaurar cache de node_modules
+        id: node-modules-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/node_modules
+          key: ubuntu-22.04-node-modules-${{ hashFiles('app/package-lock.json') }}
+
+      - name: npm ci
+        working-directory: app
+        shell: bash
+        env:
+          NODE_MODULES_CACHE_HIT: ${{ steps.node-modules-cache.outputs.cache-hit }}
+        run: |
+          if [ "$NODE_MODULES_CACHE_HIT" = "true" ] && [ -f node_modules/@tauri-apps/api/core.js ]; then
+            echo "node_modules restaurado do cache (npm ci pulado)"
+            exit 0
+          fi
+          npm ci
+          if [ ! -f node_modules/@tauri-apps/api/core.js ]; then
+            echo "npm ci incompleto: @tauri-apps/api/core.js ausente; reinstalando"
+            rm -rf node_modules
+            npm ci
+          fi
+          test -f node_modules/@tauri-apps/api/core.js
+
+      - name: Salvar cache de node_modules
+        if: steps.node-modules-cache.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/t3/ci-rapido')
+        uses: actions/cache/save@v4
+        with:
+          path: app/node_modules
+          key: ${{ steps.node-modules-cache.outputs.cache-primary-key }}
+
+      - name: Build debug do porte (Linux)
+        working-directory: app
+        shell: bash
+        run: SUMMA_SHIM_PROVA=1 npx tauri build --debug --features prova-harness --no-bundle
+
+      - name: Prova de notificação Linux (dbus-monitor)
+        working-directory: app
+        shell: bash
+        run: |
+          BIN="$GITHUB_WORKSPACE/app/src-tauri/target/debug/summa-nativo-tauri"
+          test -x "$BIN" || { echo "BLOQUEIO: binário debug ausente em $BIN"; exit 1; }
+          mkdir -p prova-notificacao-linux
+          export BIN
+          export LOG="$GITHUB_WORKSPACE/app/prova-notificacao-linux/dbus-monitor.log"
+          : > "$LOG"
+          dbus-run-session -- bash -c '
+            set -euo pipefail
+            stdbuf -oL -eL dbus-monitor "interface=org.freedesktop.Notifications" > "$LOG" 2>&1 &
+            MONITOR_PID=$!
+            trap "kill $MONITOR_PID 2>/dev/null || true; wait $MONITOR_PID 2>/dev/null || true" EXIT
+            sleep 1
+            xvfb-run -a -s "-screen 0 1600x1200x24" node scripts/prova-notificacao-linux.mjs --binario "$BIN" --log "$LOG"
+          '
+
+      - name: Artefato prova notificação Linux (logs)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prova-notificacao-linux
+          path: app/prova-notificacao-linux/
+          if-no-files-found: warn
+
+  # Fatia runner-linux-dois-monitores: prova no CI Linux (Xvfb + RandR
+  # com dois monitores) que o porte, em debug, posiciona a janela no 2º
+  # monitor e recoloca bounds fora de todos conforme o placeWindow da
+  # 1.5.3. Só adiciona este job; nada dos jobs existentes muda.
+  dois-monitores-linux:
+    name: dois monitores Linux (Xvfb + RandR)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/app/src-tauri/target
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependencias Linux (WebKitGTK/GTK + Xvfb)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            patchelf \
+            poppler-utils \
+            xvfb \
+            xauth \
+            x11-xserver-utils \
+            x11-utils \
+            xdotool
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Rust (toolchain estavel padrao do runner)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust (cargo + target)
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+          key: ${{ runner.os }}-tauri-dois-monitores
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/t3/ci-rapido' }}
+
+      - name: npm ci
+        working-directory: app
+        shell: bash
+        run: |
+          npm ci
+          if [ ! -f node_modules/@tauri-apps/api/core.js ]; then
+            echo "npm ci incompleto: @tauri-apps/api/core.js ausente; reinstalando"
+            rm -rf node_modules
+            npm ci
+          fi
+          test -f node_modules/@tauri-apps/api/core.js
+
+      - name: Build debug do porte (sem bundle)
+        working-directory: app
+        run: SUMMA_SHIM_PROVA=1 npx tauri build --debug --features prova-harness --no-bundle
+
+      - name: Prova dois monitores (Xvfb + RandR)
+        working-directory: app
+        shell: bash
+        run: |
+          # Xvfb 21.1.12 (Ubuntu 24.04) aceita dois monitores RandR 1.5 sobre a
+          # mesma saida screen; -noreset mantem os monitores entre os xrandr.
+          Xvfb :99 -screen 0 3200x1080x24 -nolisten tcp -ac -noreset > /tmp/xvfb-dois-monitores.log 2>&1 &
+          XVFB_PID=$!
+          trap 'kill "$XVFB_PID" 2>/dev/null || true' EXIT
+          export DISPLAY=:99
+          for tentativa in $(seq 1 40); do
+            xrandr --query >/dev/null 2>&1 && break
+            sleep 0.25
+          done
+          xrandr --query
+          xrandr --setmonitor '*esquerdo' 1920/508x1080/286+0+0 screen
+          xrandr --setmonitor 'direito' 1280/339x800/212+1920+0 screen
+          xrandr --listmonitors
+          node scripts/prova-dois-monitores-linux.mjs --binario "$GITHUB_WORKSPACE/app/src-tauri/target/debug/summa-nativo-tauri"
+
+      # Fatia tutor-linux-workflow (D2=b): mede o Tutor real no WebKitGTK
+      # reaproveitando o build debug acima (sem runner/build novo). O
+      # harness reusa a sonda `mesacorrecao` que já existe, o fake do
+      # OpenCode e a resposta travada do par, e fotografa a janela sob
+      # Xvfb (ImageMagick) com DPR 2. Só roda no dispatch manual com a
+      # entrada acima; nenhum push paga a medição. Hard-fail apenas se a
+      # medição/foto não sair — o aceite da paridade é decisão do Duet.
+      - name: Medir Tutor real Linux/WebKitGTK (Xvfb + DPR 2)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.medir_tutor_linux == true }}
+        working-directory: app
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          command -v import >/dev/null || { echo "BLOQUEIO: ImageMagick (import) indisponível"; exit 1; }
+          command -v xdotool >/dev/null || { echo "BLOQUEIO: xdotool indisponível"; exit 1; }
+          BIN="$GITHUB_WORKSPACE/app/src-tauri/target/debug/summa-nativo-tauri"
+          test -x "$BIN" || { echo "BLOQUEIO: binário debug ausente em $BIN"; exit 1; }
+          # Xvfb próprio (o :99 do passo anterior morre com ele): 2600x1800
+          # cabe a janela 1190×731 CSS a DPR 2 (2380×1462) na posição da
+          # semente (40,50); -noreset evita o reset entre os dois temas.
+          Xvfb :98 -screen 0 2600x1800x24 -nolisten tcp -ac -noreset > /tmp/xvfb-tutor-linux.log 2>&1 &
+          XVFB_PID=$!
+          trap 'kill "$XVFB_PID" 2>/dev/null || true' EXIT
+          export DISPLAY=:98
+          for tentativa in $(seq 1 40); do
+            xrandr --query >/dev/null 2>&1 && break
+            sleep 0.25
+          done
+          xrandr --query
+          mkdir -p provas-tutor-linux
+          for tema in claro escuro; do
+            node scripts/provar-tauri-tutormesa-linux.mjs --binario "$BIN" --tema "$tema" --saida provas-tutor-linux
+          done
+
+      # Fatia tutor-linux-fiel-json (716 px) + condição 2 da Opção A do
+      # scrollbar Linux: a fiel 1.5.3 é medida no MESMO run e no MESMO Linux
+      # (Electron/Chromium sob Xvfb) para comparar com o porte WebKitGTK — o
+      # JSON da fiel versionado em capturas-pre-linha-derivada é do macOS e
+      # não distingue porte de motor. O checkout/preparo abaixo serve os dois
+      # gates manuais (OR: medir_tutor_linux ou medir_rolagem_linux), então a
+      # fiel é baixada e preparada UMA vez mesmo com os dois no mesmo
+      # dispatch; push nenhum paga checkout/npm/Electron. O repo da fiel é
+      # público (sem token); o checkout é tolerante a falha e o passo
+      # seguinte registra o bloqueio real com nome.
+      - name: Checkout da fiel 1.5.3 (somente leitura)
+        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.medir_tutor_linux == true || inputs.medir_rolagem_linux == true) }}
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: FariaDev/summa
+          ref: v1.5.3
+          path: ref153-src
+          fetch-depth: 1
+
+      - name: Preparar a fiel 1.5.3 para CDP (Linux)
+        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.medir_tutor_linux == true || inputs.medir_rolagem_linux == true) }}
+        working-directory: app
+        shell: bash
+        run: |
+          test -f "$GITHUB_WORKSPACE/ref153-src/desk/main.cjs" || {
+            echo "BLOQUEIO: fonte desk da v1.5.3 indisponível em $GITHUB_WORKSPACE/ref153-src/desk (checkout acima falhou)"
+            exit 1
+          }
+          # Electron no ubuntu-24.04: bibliotecas de runtime que o runner
+          # pode não trazer prontas (o apt-get update já rodou no job).
+          sudo apt-get install -y --no-install-recommends libnss3 libgbm1 libasound2t64 libxss1 libxtst6
+          node scripts/preparar-fiel-cdp.mjs --origem "$GITHUB_WORKSPACE/ref153-src/desk" --destino "$GITHUB_WORKSPACE/ref153"
+          sudo chown root:root "$GITHUB_WORKSPACE/ref153/node_modules/electron/dist/chrome-sandbox"
+          sudo chmod 4755 "$GITHUB_WORKSPACE/ref153/node_modules/electron/dist/chrome-sandbox"
+
+      - name: Medir fiel 1.5.3 no Linux/WebKitGTK (Xvfb + DPR 2)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.medir_tutor_linux == true }}
+        working-directory: app
+        shell: bash
+        run: |
+          DESK="$GITHUB_WORKSPACE/ref153"
+          test -f "$DESK/main.cjs" || { echo "BLOQUEIO: cópia isolada da fiel ausente em $DESK"; exit 1; }
+          # Xvfb próprio (:97): o :98 do porte morre com o passo dele.
+          # 2600x1800 cabe a janela da fiel na posição da semente (40,50).
+          Xvfb :97 -screen 0 2600x1800x24 -nolisten tcp -ac -noreset > /tmp/xvfb-tutor-linux-fiel.log 2>&1 &
+          XVFB_PID=$!
+          trap 'kill "$XVFB_PID" 2>/dev/null || true' EXIT
+          export DISPLAY=:97
+          for tentativa in $(seq 1 40); do
+            xrandr --query >/dev/null 2>&1 && break
+            sleep 0.25
+          done
+          xrandr --query
+          mkdir -p provas-tutor-linux
+          for tema in claro escuro; do
+            node scripts/capturar-153-tutormesa-linux.mjs --desk "$DESK" --tema "$tema" --saida provas-tutor-linux
+          done
+
+      # Comparadores do par já existentes, sem mudança de critério: o da
+      # mesa (caixas KaTeX/código + pixel diff) e o do traço (área/largura
+      # do `const`). A pasta preparada tem o fiel versionado do último par
+      # e o porte Linux; `--base` só troca a raiz de onde o analisador lê.
+      - name: Analisar medição do Tutor Linux (comparadores do par)
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.medir_tutor_linux == true }}
+        working-directory: app
+        shell: bash
+        run: |
+          D=provas-tutor-linux
+          mkdir -p "$D/rodada2"
+          cp fixtures-capturas/pre-linha-derivada/fiel-mesa-*.json "$D/rodada2/"
+          cp fixtures-capturas/pre-linha-derivada/fiel-mesa-*.png "$D/rodada2/"
+          cp fixtures-capturas/pre-linha-derivada/medicao-fiel-*.json "$D/rodada2/"
+          cp "$D"/porte-mesa-*.json "$D/rodada2/"
+          cp "$D"/porte-mesa-*.png "$D/rodada2/"
+          cp "$D"/medicao-porte-*.json "$D/rodada2/"
+          node scripts/analisar-tutormesa-katex-codigo.mjs --dir "$D/rodada2" --json > "$D/analise-katex-codigo.json"
+          node scripts/analisar-tutormesa-katex-codigo.mjs --dir "$D/rodada2" | tee "$D/analise-katex-codigo.txt"
+          node scripts/analisar-traco-pre-mono.mjs --base "$D" --json > "$D/traco.json"
+          node scripts/analisar-traco-pre-mono.mjs --base "$D" | tee "$D/traco.txt"
+          cat "$D/analise-katex-codigo.txt" "$D/traco.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      # Leitura da fiel do MESMO run (Linux) contra o porte: o comparador
+      # da mesa agora com a fiel Linux (KaTeX/código + pixels; a versão
+      # com a fiel macOS em rodada2 segue acima, sem mudança de critério)
+      # e o comparador novo que lista elementos sumindo/sobrando/andando
+      # >2 px e a linha yDevice=716 (yCss 358 na foto = 326 no conteúdo,
+      # por causa da faixa de 32 px CSS no topo). Não decide aceite; falha
+      # nomeada só se o JSON/PNG da fiel não tiver saído.
+      - name: Comparar fiel 1.5.3 Linux × porte (mesmo run)
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.medir_tutor_linux == true }}
+        working-directory: app
+        shell: bash
+        run: |
+          D=provas-tutor-linux
+          for tema in claro escuro; do
+            for arq in "fiel-mesa-$tema.json" "fiel-mesa-$tema.png" "porte-mesa-$tema.json" "porte-mesa-$tema.png" "sem-rolagem-fiel-$tema.json" "sem-rolagem-porte-$tema.json"; do
+              test -f "$D/$arq" || { echo "BLOQUEIO: $D/$arq ausente (medição do mesmo run não saiu: fiel 1.5.3 × porte)"; exit 1; }
+            done
+          done
+          node scripts/analisar-tutormesa-katex-codigo.mjs --dir "$D" --json > "$D/analise-katex-codigo-fiel-linux.json"
+          node scripts/analisar-tutormesa-katex-codigo.mjs --dir "$D" | tee "$D/analise-katex-codigo-fiel-linux.txt"
+          node scripts/comparar-fiel-porte-linux.mjs --dir "$D" --json > "$D/comparacao-fiel-linux.json"
+          node scripts/comparar-fiel-porte-linux.mjs --dir "$D" | tee "$D/comparacao-fiel-linux.txt"
+          cat "$D/analise-katex-codigo-fiel-linux.txt" "$D/comparacao-fiel-linux.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Artefato medição Tutor Linux (WebKitGTK)
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.medir_tutor_linux == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutor-linux-webkitgtk
+          path: app/provas-tutor-linux/
+          if-no-files-found: warn
+
+      # Fatia medir-rolagem-thin-linux (19296505) + condição 2 do Duet 20/12
+      # 09:21 BRT (Opção A do scrollbar Linux): mede no WebKitGTK a largura
+      # da linha e da barra `scrollbar-width:thin` do `.model-list` com a
+      # sonda `modelosrolagem` já existente e o tutor fake, no mesmo binário
+      # debug do job; `larguraBarra = larguraLista − paddingHorizontalLista
+      # − larguraLinha` com o padding horizontal computado medido. Só roda no
+      # dispatch manual acima; nenhum push paga a medição. Hard-fail apenas
+      # se a medição não sair — o aceite da largura é decisão do Duet.
+      - name: Medir barra fina do popover de modelos Linux/WebKitGTK (Xvfb)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.medir_rolagem_linux == true }}
+        working-directory: app
+        shell: bash
+        run: |
+          command -v xdotool >/dev/null || { echo "BLOQUEIO: xdotool indisponível"; exit 1; }
+          BIN="$GITHUB_WORKSPACE/app/src-tauri/target/debug/summa-nativo-tauri"
+          test -x "$BIN" || { echo "BLOQUEIO: binário debug ausente em $BIN"; exit 1; }
+          # Xvfb próprio (:95): 1600x1000 a 96 dpi (DPR 1) comporta a
+          # janela 1100×700 na posição da semente (40,50). :95 e não :97
+          # porque o passo da fiel do tutor (linha 858) usa :97 no mesmo job.
+          Xvfb :95 -screen 0 1600x1000x24 -dpi 96 -nolisten tcp -ac -noreset > /tmp/xvfb-rolagem-linux.log 2>&1 &
+          XVFB_PID=$!
+          trap 'kill "$XVFB_PID" 2>/dev/null || true' EXIT
+          export DISPLAY=:95
+          for tentativa in $(seq 1 40); do
+            xrandr --query >/dev/null 2>&1 && break
+            sleep 0.25
+          done
+          xrandr --query
+          mkdir -p provas-rolagem-linux
+          for tema in claro escuro; do
+            node scripts/provar-tauri-opencode-rolagem-linux.mjs --binario "$BIN" --tema "$tema" --saida provas-rolagem-linux
+          done
+          cat provas-rolagem-linux/resumo-*.json >> "$GITHUB_STEP_SUMMARY"
+
+      # Condição 2 (a seu tempo, no mesmo job e junto da medição do porte): a
+      # fiel 1.5.3 Linux Electron do popover `.model-list`
+      # (`larguraLista`, `larguraLinha`, `larguraBarra`,
+      # `paddingHorizontalLista`). Reusa a cópia `ref153` preparada acima pelo
+      # gate OR — com ou sem `medir_tutor_linux` no dispatch, sem baixar 2×.
+      - name: Medir fiel 1.5.3 do popover de modelos no Linux (Xvfb + DPR 1)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.medir_rolagem_linux == true }}
+        working-directory: app
+        shell: bash
+        run: |
+          DESK="$GITHUB_WORKSPACE/ref153"
+          test -f "$DESK/main.cjs" || { echo "BLOQUEIO: cópia isolada da fiel ausente em $DESK"; exit 1; }
+          # Xvfb próprio (:96): 1600x1000 a 96 dpi (DPR 1) comporta a janela
+          # 1100×700 na posição da semente (40,50).
+          Xvfb :96 -screen 0 1600x1000x24 -dpi 96 -nolisten tcp -ac -noreset > /tmp/xvfb-rolagem-fiel-linux.log 2>&1 &
+          XVFB_PID=$!
+          trap 'kill "$XVFB_PID" 2>/dev/null || true' EXIT
+          export DISPLAY=:96
+          for tentativa in $(seq 1 40); do
+            xrandr --query >/dev/null 2>&1 && break
+            sleep 0.25
+          done
+          xrandr --query
+          mkdir -p provas-rolagem-linux
+          for tema in claro escuro; do
+            node scripts/capturar-153-opencode-rolagem-linux.mjs --desk "$DESK" --tema "$tema" --saida provas-rolagem-linux
+          done
+          cat provas-rolagem-linux/fiel-resumo-*.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Artefato medição barra fina Linux (WebKitGTK × fiel 1.5.3)
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.medir_rolagem_linux == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rolagem-linux-webkitgtk
+          path: app/provas-rolagem-linux/
+          if-no-files-found: warn

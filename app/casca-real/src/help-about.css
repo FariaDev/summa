@@ -1,0 +1,111 @@
+/* Sobre (Configurações → Sobre) e o diálogo de atualização. O Guia e as linhas
+   moram em `settings/settings.css`. */
+/* #109: de onde o app se atualiza. Uma linha discreta; o caminho corta por
+   CSS e o completo fica no `title` (o Sobre é do próprio usuário). */
+.about-origin{display:flex;align-items:baseline;min-width:0;margin:2px 0 0;font-size:var(--fs-xs);line-height:1.5;color:var(--faint);white-space:nowrap}
+.about-origin[hidden]{display:none}
+.about-origin-label{flex:none}
+.about-origin-path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-mono);color:var(--muted)}
+.about-update{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:52px;margin:0 0 var(--space-3);padding:var(--space-3) 14px;border-radius:var(--r-lg);background:var(--raised)}
+.about-update:empty{display:none}
+.update-icon{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:var(--r-round);font-size:var(--fs-sm);font-weight:600;line-height:1;background:var(--selected);color:var(--muted)}
+.update-icon[data-state="ok"]{background:color-mix(in oklab,var(--success) 22%,transparent);color:var(--success-text)}
+.update-icon .icon{width:12px;height:12px;display:block}
+.update-icon[data-state="new"]{background:var(--accent-fill);color:var(--accent-fg)}
+.update-icon[data-state="warn"]{background:color-mix(in oklab,var(--warn) 22%,transparent);color:var(--warn-text)}
+.about-update .update-text{flex:1;min-width:0;margin:0;font-size:var(--fs-sm)}
+.update-main{font-weight:600;color:var(--fg-strong)}
+.update-muted{color:var(--muted)}
+.about-update button:not(.icon-btn){height:30px;padding:0 10px}
+.about-update button:not(.icon-btn,.btn-layer){border:0;background:transparent;box-shadow:none;color:var(--accent-text)}
+.about-update button:not(.icon-btn,.btn-layer):hover{text-decoration:underline}
+.about-update button.primary{padding:0 14px;background:var(--primary);box-shadow:none;color:var(--primary-fg);border-radius:var(--r-round)}
+.about-update button.primary:hover{text-decoration:none;background:var(--primary-hover)}
+.about-update button.primary[disabled]{background:var(--selected);color:var(--faint);opacity:1}
+.about-update .icon-btn{width:30px;height:30px;color:var(--muted)}
+.update-icon[data-state="download"]{background:transparent;border:2px solid var(--border);border-top-color:var(--accent-text);box-sizing:border-box;animation:update-spin var(--t-loop) linear infinite}
+.update-about-steps{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;font-size:var(--fs-xs);color:var(--muted);line-height:1.2}
+.update-about-steps span:first-child{font-weight:600;color:var(--accent-text)}
+.update-about-steps span+span::before{content:'›';margin-inline-end:6px}
+@keyframes update-spin{to{transform:rotate(1turn)}}
+
+body>header:is([data-update-phase="downloading"],[data-update-phase="verifying"]),
+#update-notice{position:relative}
+:is(body>header,#update-notice,#about-update):is([data-update-phase="downloading"],[data-update-phase="verifying"])::after{
+ content:'';position:absolute;bottom:0;left:0;height:2px;width:100%;
+ background:var(--accent-text);transform-origin:left;transform:scaleX(var(--update-progress,0));transition:transform var(--t-base) var(--ease-move);pointer-events:none
+}
+:is(body>header,#update-notice,#about-update)[data-update-phase="verifying"]::after{
+ width:30%;transform:translateX(0);transition:none;animation:update-scan var(--t-loop) var(--ease-move) infinite alternate
+}
+@keyframes update-scan{to{transform:translateX(233.33%)}}
+@media(prefers-reduced-motion:reduce){
+ .update-icon[data-state="download"]{animation:none}
+ :is(body>header,#update-notice,#about-update)::after{animation:none!important;transition:none!important}
+}
+:root[data-motion=reduce]{
+ .update-icon[data-state="download"]{animation:none}
+ :is(body>header,#update-notice,#about-update)::after{animation:none!important;transition:none!important}
+}
+
+#update-panel{width:min(480px,94vw);max-width:480px}
+#update-panel-notes{margin:14px 0 0;padding:0;list-style:none}
+#update-panel-notes li{padding:11px 0;color:var(--muted)}
+#update-panel-notes li+li{border-top:1px solid var(--border)}
+#update-panel-notes strong{display:block;font-weight:600;color:var(--fg)}
+#update-panel [hidden]{display:none}
+#update-panel-steps{display:grid;gap:6px;margin:10px 0;padding-inline-start:22px;color:var(--muted)}
+#update-panel-steps li{padding-inline-start:4px}
+#update-panel-steps[data-update-phase="downloading"] li:nth-child(1),
+#update-panel-steps[data-update-phase="verifying"] li:nth-child(2),
+#update-panel-steps:is([data-update-phase="ready"],[data-update-phase="applying"]) li:nth-child(3){font-weight:600;color:var(--accent-text)}
+#update-panel-bytes{float:inline-end;font-weight:400;font-variant-numeric:tabular-nums}
+#update-panel-bar{clear:both}
+.about-installer-switch{padding:var(--space-2) 0}
+.about-installer-switch button{min-height:30px;max-width:100%;white-space:normal;font-size:var(--fs-sm)}
+.update-notes{flex-basis:100%;margin:0 0 4px;padding-left:30px;font-size:var(--fs-xs);color:var(--faint);white-space:pre-wrap}
+/* Avisos de atualização (#45): uma linha por ferramenta, sem toast nem modal. */
+.about-notices{display:flex;flex-direction:column}
+.about-notice{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:var(--space-3) 0}
+.about-notice + .about-notice{border-top:1px solid var(--row-line)}
+.about-notice .update-text{flex:1 1 180px;min-width:0;margin:0;font-size:var(--fs-sm)}
+.about-notice .notice-btn{height:28px;padding:0 8px;border:0;background:transparent;box-shadow:none;color:var(--accent-text);font-size:var(--fs-sm)}
+.about-notice .notice-btn:hover{text-decoration:underline}
+.component-rows{display:flex;flex-direction:column}
+.component-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-top:1px solid var(--row-line)}
+.component-row:first-child{border-top:0}
+.component-main{flex:1;min-width:0}
+.component-head{display:flex;align-items:center;gap:8px;font-size:var(--fs-sm)}
+.component-name{font-weight:600;color:var(--fg-strong)}
+.component-version{font-variant-numeric:tabular-nums;color:var(--muted)}
+.component-dot{flex:none;width:7px;height:7px;border-radius:var(--r-round);background:var(--faint)}
+.component-dot[data-state="ok"]{background:var(--success)}
+.component-dot[data-state="new"]{background:var(--accent-text)}
+.component-dot[data-state="warn"]{background:var(--warn)}
+.component-dot[data-state="busy"]{background:var(--faint);opacity:.6}
+.component-state{color:var(--muted)}
+.component-hint{display:block;margin-top:2px;font-size:var(--fs-xs);line-height:1.45;color:var(--faint)}
+.component-actions{flex:none;display:flex;align-items:center;gap:4px}
+.component-link,.component-update{height:30px;padding:0 10px;border:0;background:transparent;box-shadow:none;color:var(--accent-text);font-size:var(--fs-sm)}
+.component-link:hover,.component-update:hover{text-decoration:underline}
+.component-ahead{font-size:var(--fs-xs);color:var(--warn-text)}
+.component-wait{flex-basis:100%;font-size:var(--fs-xs);color:var(--faint)}
+.component-update[disabled]{opacity:max(.55,var(--dim-min,0));cursor:not-allowed}
+.component-update[disabled]:hover{text-decoration:none}
+/* Confirmação e saída do "Atualizar": ocupa a largura da linha, embaixo. */
+.component-run{flex-basis:100%;min-width:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--code)}
+.run-line{margin:0;font-size:var(--fs-sm);color:var(--fg)}
+.run-command{font-family:var(--font-mono);font-size:var(--fs-xs);padding:2px 6px;border-radius:var(--r-xs);background:var(--selected);overflow-wrap:anywhere}
+.run-warn{margin:0;font-size:var(--fs-xs);line-height:1.45;color:var(--warn-text)}
+.run-result{font-weight:600;color:var(--fg-strong)}
+.component-run[data-phase="failed"] .run-result{color:var(--warn-text)}
+.run-output{margin:0;max-height:140px;overflow:auto;padding:8px;border-radius:var(--r-sm);background:var(--bg);color:var(--muted);font:var(--fs-xs)/1.5 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.run-actions{display:flex;justify-content:flex-end;gap:8px}
+.run-actions button{height:30px;padding:0 12px}
+.run-cancel,.run-close{border:0;background:transparent;box-shadow:none;color:var(--accent-text)}
+.run-confirm{border-radius:var(--r-sm)}
+.about-credits{padding:0 0 var(--space-6)}
+.about-credits ul{margin:0;padding-left:18px;font-size:var(--fs-sm);line-height:1.6;color:var(--muted)}
+.about-repo{margin:8px 0 0;font-size:var(--fs-xs);color:var(--faint)}
+/* Aviso da licença MIT do que foi adaptado de perto (#42): texto pequeno, rola se precisar. */
+.about-license{margin:8px 0 0;max-height:96px;overflow:auto;font-size:var(--fs-2xs);line-height:1.5;color:var(--faint)}

@@ -1,0 +1,128 @@
+/* Seletor de modelo e esforço (#59, redesenho): uma coluna, com a busca em
+   cima, a lista no meio e o esforço embaixo. `.chat-pop.model-pop` (duas
+   classes) porque o `.chat-pop` do tutor-chat.css vem depois na cascata. */
+.chat-pop.model-pop{gap:0;width:min(330px,calc(100% - var(--space-3)));padding:6px;overflow:hidden}
+.pi-settings{display:flex;flex-direction:column;min-height:0}
+.pi-settings[hidden]{display:none}
+/* O campo encolhe quando o popover é limitado pela janela (`fitPop` do
+   `tutor-header.mjs`): quem cede altura é a lista (#567). */
+.model-field{display:flex;flex-direction:column;min-height:0}
+.model-field[hidden]{display:none}
+.model-picker{position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;background:transparent}
+
+/* OpenCode Go e Zen dividem a marca; a letra pequena diz a assinatura. O fundo
+   e a borda vêm dos tokens, então a letra aparece no claro e no escuro. */
+.provider-mark{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.provider-mark-badge{
+ position:absolute;right:-2px;bottom:-2px;display:flex;align-items:center;justify-content:center;
+ min-width:9px;height:9px;padding:0 1px;border:1px solid var(--border-strong);border-radius:var(--r-xs);
+ background:var(--surface);color:var(--fg-strong);font-size:7px;font-weight:700;line-height:7px;box-sizing:content-box;
+}
+.model-indicator .mi-logo .provider-mark-badge{min-width:7px;height:7px;font-size:6px;line-height:6px}
+/* Monograma do provedor sem logo (ajustes do seletor): as letras do nome na cor
+   da paleta categórica (`--mesa-chart-N`, posta na caixa por `model-picker-view`),
+   sobre o mesmo tom bem claro. */
+.provider-mono{
+ --mono:var(--mesa-chart-1,var(--accent-text));
+ display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:var(--r-xs);
+ background:color-mix(in oklab,var(--mono) 16%,transparent);color:var(--mono);
+ font-size:var(--fs-2xs);font-weight:600;line-height:1;letter-spacing:-.02em;
+}
+.provider-mono[data-slot="2"]{--mono:var(--mesa-chart-2,var(--accent-text))}
+.provider-mono[data-slot="3"]{--mono:var(--mesa-chart-3,var(--accent-text))}
+.provider-mono[data-slot="4"]{--mono:var(--mesa-chart-4,var(--accent-text))}
+.provider-mono[data-slot="5"]{--mono:var(--mesa-chart-5,var(--accent-text))}
+.provider-mono[data-slot="6"]{--mono:var(--mesa-chart-6,var(--accent-text))}
+
+/* ---------- busca ---------- */
+.model-search{flex:none;display:block;box-sizing:border-box;width:calc(100% - 4px);height:36px;margin:2px 2px 6px;padding:0 14px 0 38px;border:0;border-radius:var(--r-round);background:var(--selected);font-size:var(--fs-md);color:var(--fg)}
+.model-search:focus-visible{outline:2px solid var(--fg);outline-offset:0}
+.model-search::placeholder{color:var(--muted)}
+.model-picker[data-disabled="1"] .model-search{color:var(--muted)}
+.model-search-icon{position:absolute;top:12px;left:14px;display:inline-flex;color:var(--muted);pointer-events:none}
+.model-search-icon .icon{width:16px;height:16px}
+
+/* ---------- lista ---------- */
+.model-list{flex:1 1 auto;min-height:0;max-height:min(420px,52vh);overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:var(--space-1);scrollbar-width:thin;scrollbar-color:transparent transparent}
+.model-list:hover{scrollbar-color:var(--border-strong) transparent}
+.model-list:empty{display:none}
+.model-empty{order:2;margin:0;padding:10px 12px;font-size:var(--fs-md);color:var(--muted);overflow-wrap:anywhere}
+.model-empty[hidden],.model-connect[hidden]{display:none}
+.model-empty-text{margin-right:var(--space-1)}
+/* A área clicável tem 24px; a margem devolve o que o recuo somaria ao texto. */
+button.model-connect.model-connect{width:auto;height:auto;min-height:24px;margin-block:-3px;padding:3px 0;border:0;background:transparent;box-shadow:none;color:var(--fg);font:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--subject);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
+.model-group-title{padding:10px 12px 4px;font-size:var(--fs-sm);color:var(--muted)}
+.model-section-title{padding:8px 12px 2px;font-size:var(--fs-sm);font-weight:600;color:var(--fg)}
+/* 48px por linha: são centenas, e as fora da vista não entram no layout
+   (`content-visibility`). A reserva é a do conteúdo: 20 + 16 = 36px. */
+.model-row{display:flex;align-items:center;gap:var(--space-2);min-height:48px;padding:6px 10px 6px 12px;border-radius:var(--r-sm);cursor:pointer;color:var(--fg)}
+.model-row[data-row]{content-visibility:auto;contain-intrinsic-size:auto 36px}
+.model-row.active{background:var(--hover-row)}
+.model-row-text{flex:1;min-width:0;display:flex;flex-direction:column}
+.model-row-top{display:flex;align-items:center;gap:var(--space-2);min-width:0}
+.model-row-name{min-width:0;font-size:var(--fs-md);line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model-row[aria-selected="true"]{background:var(--selected)}
+.model-row[aria-selected="true"] .model-row-name{font-weight:600}
+.model-row-meta{display:flex;min-width:0;font-size:var(--fs-sm);line-height:16px;color:var(--muted)}
+.model-row-note{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* A política de dados do grátis não se corta: em coluna estreita, quebra. */
+.model-row[data-free] .model-row-note{white-space:normal;overflow-wrap:anywhere}
+.model-row-vision{display:inline-flex;flex:none;color:var(--muted)}
+.model-row-vision .icon{width:16px;height:16px}
+.model-row-check{order:3;display:none;flex:none}
+.model-row-check .icon{width:18px;height:18px}
+.model-row[aria-selected="true"] .model-row-check{display:inline-flex}
+/* A estrela aparece na linha sob o ponteiro (ou ativa) e fica no favorito. */
+.model-row-star{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:var(--r-sm);color:var(--muted);opacity:0;transition:opacity var(--t-fast) var(--ease-out)}
+.model-row-star .icon{width:16px;height:16px}
+.model-row:is(:hover,.active) .model-row-star,.model-row-star[data-favorite="1"]{opacity:1}
+.model-row-star:hover{background:var(--selected);color:var(--fg)}
+.model-row-star[data-favorite="1"]{color:var(--fg)}
+.model-row-star[data-favorite="1"] .icon{fill:currentColor}
+/* "Padrão": o modelo das sessões novas; quem marca é a caixa do rodapé. */
+.model-row-default-badge{flex:none;font-size:var(--fs-sm);color:var(--muted)}
+.model-picker-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.model-row[aria-disabled="true"],.model-list[aria-disabled="true"] .model-row{cursor:default}
+.model-list[aria-disabled="true"] .model-row-name{color:var(--muted)}
+
+/* ---------- esforço e modelo das sessões novas ---------- */
+.effort-field{flex:none;margin-top:6px;padding:10px 6px 6px;border-top:1px solid var(--border);font-size:var(--fs-md);color:var(--fg)}
+.effort-field[hidden]{display:none}
+.effort-label{display:block;margin:0 6px 8px}
+.effort-lone{display:block;padding:0 6px 4px;color:var(--muted)}
+.effort-field:has(.effort-lone:not([hidden])) .effort-label{display:none}
+.effort-lone[hidden],.effort-strip[hidden],.effort-line[hidden]{display:none}
+.effort-strip{display:flex;gap:2px;min-width:0}
+.effort-field>.effort-strip{padding:3px;border-radius:var(--r-seg);background:var(--selected)}
+.chat-pop .effort-strip .effort-option{flex:1 1 auto;width:auto;height:32px;padding:0 6px;justify-content:center;border:0;border-radius:var(--r-inner);background:transparent;box-shadow:none;color:var(--muted);font-size:var(--fs-md);font-weight:400;white-space:nowrap}
+.chat-pop .effort-strip .effort-option:hover{color:var(--fg)}
+.chat-pop .effort-strip .effort-option[aria-checked="true"]{background:var(--raised);color:var(--fg);font-weight:600}
+.effort-strip .effort-option:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+.chat-pop .effort-strip[aria-disabled="true"] .effort-option{cursor:default;color:var(--muted)}
+/* Níveis demais para uma faixa: uma linha que abre a lista no lugar dos modelos. */
+.effort-field.many{padding:6px 0 0}
+.effort-field.many .effort-label{display:none}
+.chat-pop .effort-line{display:flex;align-items:center;gap:var(--space-2);width:100%;height:38px;padding:0 12px;border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;color:var(--fg);font-size:var(--fs-md);font-weight:400}
+.chat-pop .effort-line:hover{background:var(--hover)}
+.effort-line b{margin-left:auto;font-weight:400;color:var(--muted)}
+.effort-line .icon{width:16px;height:16px;color:var(--muted);transition:transform var(--t-fast) var(--ease-out)}
+.effort-line[aria-expanded=true] .icon{transform:rotate(180deg)}
+.effort-field.many>.effort-strip{display:none}
+.effort-field.many.open>.effort-strip{display:flex;flex-direction:column;padding:0;background:none}
+.chat-pop .effort-field.many .effort-option{flex:none;height:38px;padding:0 12px;justify-content:flex-start;border-radius:var(--r-sm);color:var(--fg);text-align:left}
+.chat-pop .effort-field.many .effort-option:hover{background:var(--hover)}
+.chat-pop .effort-field.many .effort-option[aria-checked="true"]{background:var(--selected)}
+.pi-settings:has(>.effort-field.open)>:is(.model-field,.model-default-field){display:none}
+.pi-settings:has(>.effort-field.open)>.effort-field{margin-top:0;border-top:0;padding-top:0}
+.model-default-field{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px 6px;font-size:var(--fs-md);color:var(--fg);cursor:pointer}
+.model-default-field[hidden]{display:none}
+.model-default-field input{margin:0;flex:none}
+.model-default-field:has(input:disabled){cursor:default;color:var(--muted)}
+/* Sem seletor (tutor desligado, motor fixo), o aviso do núcleo ocupa a superfície. */
+.chat-pop.model-pop .model-pop-note{padding:10px 12px}
+
+/* ---------- tutor do livro e conversa à parte (#548) ---------- */
+/* O mesmo popover, ancorado acima do nome do modelo: a lista cede altura para
+   caber na coluna (#796). */
+.chat-pop.model-pop[data-variant="footer"]{position:absolute;top:auto;right:var(--space-1);bottom:calc(100% + var(--space-1));left:auto;z-index:12;width:min(330px,calc(100% - var(--space-2)));max-width:none}
+.chat-pop.model-pop[data-variant="footer"] .model-list{max-height:min(320px,40vh)}

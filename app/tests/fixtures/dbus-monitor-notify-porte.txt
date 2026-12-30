@@ -1,0 +1,17 @@
+signal time=1797521339.417789 sender=org.freedesktop.DBus -> destination=:1.0 serial=2 path=/org/freedesktop/DBus; interface=org.freedesktop.DBus; member=NameAcquired
+   string ":1.0"
+signal time=1797521339.417821 sender=org.freedesktop.DBus -> destination=:1.0 serial=4 path=/org/freedesktop/DBus; interface=org.freedesktop.DBus; member=NameLost
+   string ":1.0"
+method call time=1797521339.931423 sender=:1.1 -> destination=org.freedesktop.Notifications serial=3 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify
+   string "summa-nativo-tauri"
+   uint32 0
+   string "summa-nativo-tauri"
+   string "Summa"
+   string "Resumo da matéria pronto para revisar."
+   array [
+      string "default"
+      string ""
+   ]
+   array [
+   ]
+   int32 -1

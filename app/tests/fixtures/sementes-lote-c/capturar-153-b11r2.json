@@ -1,0 +1,35 @@
+{
+  "origem": "fixtures geradas do código antigo de scripts/capturar-153-b11r2.mjs antes da migração (divida-sementes-c)",
+  "passos": {
+    "claro": {
+      "dirs": [
+        "runtime",
+        "runtime/config",
+        "runtime/conversations",
+        "runtime/curso-sintetico"
+      ],
+      "arquivos": {
+        "runtime/chat-library.json": "{\n  \"version\": 1,\n  \"items\": {\n    \"[\\\"curso-b1\\\",\\\"conversations/opencode-00000000-0000-4000-8000-000000000002.json\\\"]\": {\n      \"title\": \"Equações — treino\",\n      \"topic\": \"Equação\",\n      \"favorite\": true\n    }\n  }\n}\n",
+        "runtime/config.json": "{\n  \"vaultPath\": \"__BASE__/runtime\",\n  \"runtimePath\": \"__BASE__/runtime\",\n  \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"__BASE__/runtime/curso-sintetico\"\n    }\n  ]\n}\n",
+        "runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\n  \"schemaVersion\": 1,\n  \"engine\": \"opencode\",\n  \"id\": \"00000000-0000-4000-8000-000000000001\",\n  \"nativeSessionId\": null,\n  \"nativeEstablished\": false,\n  \"courseId\": \"curso-b1\",\n  \"started\": __T1__,\n  \"preview\": \"Como faço fração?\"\n}\n",
+        "runtime/conversations/opencode-00000000-0000-4000-8000-000000000002.json": "{\n  \"schemaVersion\": 1,\n  \"engine\": \"opencode\",\n  \"id\": \"00000000-0000-4000-8000-000000000002\",\n  \"nativeSessionId\": null,\n  \"nativeEstablished\": false,\n  \"courseId\": \"curso-b1\",\n  \"started\": __T2__,\n  \"preview\": \"Treino de equações\"\n}\n",
+        "runtime/desk.json": "{\n  \"courseId\": \"curso-b1\",\n  \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-b1\": {\n      \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n          \"started\": __T1__,\n          \"preview\": \"Como faço fração?\"\n        },\n        {\n          \"path\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000002.json\",\n          \"started\": __T2__,\n          \"preview\": \"Treino de equações\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"bounds\": {\n    \"x\": 69,\n    \"y\": 49,\n    \"width\": 1191,\n    \"height\": 763\n  },\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": []\n}\n"
+      }
+    },
+    "escuro": {
+      "dirs": [
+        "runtime",
+        "runtime/config",
+        "runtime/conversations",
+        "runtime/curso-sintetico"
+      ],
+      "arquivos": {
+        "runtime/chat-library.json": "{\n  \"version\": 1,\n  \"items\": {\n    \"[\\\"curso-b1\\\",\\\"conversations/opencode-00000000-0000-4000-8000-000000000002.json\\\"]\": {\n      \"title\": \"Equações — treino\",\n      \"topic\": \"Equação\",\n      \"favorite\": true\n    }\n  }\n}\n",
+        "runtime/config.json": "{\n  \"vaultPath\": \"__BASE__/runtime\",\n  \"runtimePath\": \"__BASE__/runtime\",\n  \"opencodePath\": \"__REPO__/testes-fakes/fake-opencode.mjs\",\n  \"courses\": [\n    {\n      \"id\": \"curso-b1\",\n      \"name\": \"Estudo (B.1)\",\n      \"path\": \"__BASE__/runtime/curso-sintetico\"\n    }\n  ]\n}\n",
+        "runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\n  \"schemaVersion\": 1,\n  \"engine\": \"opencode\",\n  \"id\": \"00000000-0000-4000-8000-000000000001\",\n  \"nativeSessionId\": null,\n  \"nativeEstablished\": false,\n  \"courseId\": \"curso-b1\",\n  \"started\": __T1__,\n  \"preview\": \"Como faço fração?\"\n}\n",
+        "runtime/conversations/opencode-00000000-0000-4000-8000-000000000002.json": "{\n  \"schemaVersion\": 1,\n  \"engine\": \"opencode\",\n  \"id\": \"00000000-0000-4000-8000-000000000002\",\n  \"nativeSessionId\": null,\n  \"nativeEstablished\": false,\n  \"courseId\": \"curso-b1\",\n  \"started\": __T2__,\n  \"preview\": \"Treino de equações\"\n}\n",
+        "runtime/desk.json": "{\n  \"courseId\": \"curso-b1\",\n  \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-b1\": {\n      \"session\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n          \"started\": __T1__,\n          \"preview\": \"Como faço fração?\"\n        },\n        {\n          \"path\": \"__BASE__/runtime/conversations/opencode-00000000-0000-4000-8000-000000000002.json\",\n          \"started\": __T2__,\n          \"preview\": \"Treino de equações\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"dark\",\n  \"uiLanguage\": \"pt-BR\",\n  \"chatWidth\": 390,\n  \"pdfSplit\": 0.5,\n  \"bounds\": {\n    \"x\": 69,\n    \"y\": 49,\n    \"width\": 1191,\n    \"height\": 763\n  },\n  \"releaseNotesSeen\": \"1.5.3\",\n  \"pdfs\": []\n}\n"
+      }
+    }
+  }
+}

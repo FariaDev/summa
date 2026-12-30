@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- Página de impressão do material (B.11 D2): espelho da print.html fiel
+     (1.5.3), carregada na janela escondida do porte. O Rust disparou o
+     render por evaluateJavaScript, lê o relatório de window.__summaMaterialResultado
+     e só então chama createPDFWithConfiguration: na mesma webview. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>Summa</title>
+<style id="model-page-style"></style>
+<style>
+/* WebKitGTK ignora as caixas de margem de @page. Mantém o texto
+   corrente no fluxo, sem imprimir o número fictício da prévia. */
+@media print {
+  [data-margens-no-fluxo] .pdf-doc .pdf-run-head,
+  [data-margens-no-fluxo] .pdf-doc :is([data-model="lista"], [data-model="formulario"]) .pdf-run-foot {
+    display: flex;
+    break-inside: avoid;
+  }
+  [data-margens-no-fluxo] .pdf-doc .pdf-run-foot .pdf-run-r { display: none }
+  /* Fatia pdf-escala (causa medida, RESULTADO-PDF-ESCALA.md): o
+     layout de impressão do WebKitGTK arredonda a altura de linha
+     para cima em pixel inteiro (96 dpi) e os avanços de glifo para
+     inteiros — pitch 17,62 pt e "Óptica" 33,67 pt contra 17,05 pt
+     e 30,79 pt da fiel, independente da família da fonte. O maior
+     tamanho cuja entrelinha (×1,55) não passa do degrau de 22 px é
+     22/1,55 px = 10,64 pt; nesse tamanho o pitch impresso (16,82 pt)
+     e os avanços (+0,9%) casam com a fiel dentro da tolerância.
+     O título vai junto do bloco seguinte (wrap em
+     material-print.mjs): o `break-after: avoid` do template não é
+     honrado pela fragmentação de impressão do WebKitGTK. */
+  [data-margens-no-fluxo] .pdf-doc { font-size: 10.64pt }
+  /* Fatia pdf-linux-titulos: os títulos têm font-size fixo em pt
+     (20/14,5/12,5 pt) e não herdam os 10,64 pt do corpo. Medido no
+     PDF real (scripts/medir-pdf-material.mjs): h1 230,07×24,36 pt
+     e h2 "Parte" 42,25×21,00 pt no Linux contra 217,54×22,80 pt e
+     39,54×19,65 pt na fiel — escala impressa ×1,068 nas alturas
+     dos dois e na largura do h2. O inverso da escala medida
+     (1/1,0685 ≈ 0,9358) sobre os tamanhos do template dá
+     18,72/13,57/11,70 pt; a largura impressa do h2 responde
+     menos que a altura neste tamanho (arredondamento de
+     avanço), e 13,43 pt é o ponto balanceado entre as duas
+     dimensões medido no CI. A especificidade vence o template
+     (0,1,1) e perde para os modelos (.pdf-model, 0,3,1), que
+     seguem como estavam; macOS/Windows não recebem o atributo.
+     Medido antes/depois nos 3 SOs no CI (RESULTADO). */
+  [data-margens-no-fluxo] .pdf-doc h1 { font-size: 18.72pt }
+  [data-margens-no-fluxo] .pdf-doc h2 { font-size: 13.43pt }
+  [data-margens-no-fluxo] .pdf-doc h3 { font-size: 11.7pt }
+  [data-margens-no-fluxo] .pdf-keep { break-inside: avoid; page-break-inside: avoid }
+}
+/* macOS (WKWebView createPDFWithConfiguration: captura em layout de tela):
+   barra de rolagem clássica (AppleShowScrollBars=Always ou mouse externo)
+   encolhe a viewport CSS de 794 px em 15–17 px e desloca o .pdf-doc
+   centralizado (margin: 0 auto) ~6 pt para a esquerda. Windows/Linux não
+   recebem o atributo e imprimem via @media print. */
+@media screen {
+  html[data-sem-barra-rolagem],
+  html[data-sem-barra-rolagem] body {
+    overflow: hidden;
+  }
+  /* A origem X no PDF da 1.5.3 é 45 pt (60 px CSS), não os
+     60,625 px da centralização de 178 mm na viewport de 794 px. */
+  [data-sem-barra-rolagem] .pdf-doc { margin-left: 60px; }
+}
+</style>
+</head>
+<body>
+<main id="doc" class="doc pdf-doc"></main>
+<script type="module" src="./casca-real/material-print.mjs"></script>
+</body>
+</html>

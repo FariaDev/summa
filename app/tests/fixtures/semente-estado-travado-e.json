@@ -1,0 +1,23 @@
+{
+  "gerado_antes_da_mudanca": true,
+  "base_git": "61cfde5e",
+  "roteiro": "scripts/capturar-fiel-153-opencode-rotulos.mjs",
+  "caso": "capturar-fiel-153-opencode-rotulos",
+  "entrada": {
+    "runtime": "<RUNTIME>",
+    "opencodePath": "<FAKE>",
+    "curso": "Curso sintético — rótulos OpenCode 1.5.3",
+    "idSessao": "00000000-0000-4000-8000-000000000001",
+    "inicioMs": 1797065820000
+  },
+  "dirs": [
+    "Estudo (B.1)",
+    "conversations"
+  ],
+  "arquivos": {
+    "config.json": "{\n  \"vaultPath\": \"<RUNTIME>\",\n  \"opencodePath\": \"<FAKE>\",\n  \"courses\": [\n    {\n      \"id\": \"curso-rotulos-fiel\",\n      \"name\": \"Curso sintético — rótulos OpenCode 1.5.3\",\n      \"path\": \"<RUNTIME>/Estudo (B.1)\",\n      \"folder\": \"<RUNTIME>/Estudo (B.1)\",\n      \"workspaceId\": \"curso-rotulos-fiel\",\n      \"live\": {\n        \"structure\": [\n          {\n            \"id\": \"leitura-1\",\n            \"label\": \"Enunciado\",\n            \"type\": \"pdf\"\n          }\n        ]\n      }\n    }\n  ],\n  \"desk\": {\n    \"panels\": {\n      \"curso-rotulos-fiel\": [\n        {\n          \"label\": \"Formulário & apoio\",\n          \"toggle\": \"Formulário\"\n        }\n      ]\n    }\n  }\n}\n",
+    "conversations/opencode-00000000-0000-4000-8000-000000000001.json": "{\"schemaVersion\":1,\"engine\":\"opencode\",\"id\":\"00000000-0000-4000-8000-000000000001\",\"nativeSessionId\":null,\"nativeEstablished\":false,\"courseId\":\"curso-rotulos-fiel\",\"started\":1797065820000,\"preview\":\"\"}",
+    "desk.json": "{\n  \"courseId\": \"curso-rotulos-fiel\",\n  \"session\": \"<RUNTIME>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n  \"courseStates\": {\n    \"curso-rotulos-fiel\": {\n      \"session\": \"<RUNTIME>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\",\n      \"sessions\": [\n        {\n          \"path\": \"<RUNTIME>/conversations/opencode-00000000-0000-4000-8000-000000000001.json\"\n        }\n      ]\n    }\n  },\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"state\": {\n    \"releaseNotesSeen\": \"1.5.3\"\n  },\n  \"pdfs\": []\n}\n",
+    "estado.json": "{\n  \"theme\": \"light\",\n  \"uiLanguage\": \"pt-BR\",\n  \"releaseNotesSeen\": \"1.5.3\"\n}\n"
+  }
+}
