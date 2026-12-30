@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/release-assets/v1.5.0/banner-readme-en-escuro.png">
-    <img src="docs/release-assets/v1.5.0/banner-readme-en-claro.png" alt="Summa: the brush integral next to the name, the English tagline and the app window" width="960">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/release-assets/v2.0.0/banner-readme-en-escuro.png">
+    <img src="docs/release-assets/v2.0.0/banner-readme-en-claro.png" alt="Summa: study with your PDFs and a tutor that reads what you write" width="960">
   </picture>
 </p>
 
@@ -13,8 +13,8 @@ Study with your PDFs and a tutor that reads what you write. Summa is a free, ope
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/release-assets/v1.5.0/app-escuro-en.png">
-    <img src="docs/release-assets/v1.5.0/app-claro-en.png" alt="Summa with the derivatives problem set and the formula sheet side by side and the tutor on the right, pointing at the wrong term of the derivative" width="1200">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/release-assets/v2.0.0/app-escuro-en.png">
+    <img src="docs/release-assets/v2.0.0/app-claro-en.png" alt="Summa with the differentiation rules and the problem set side by side and the tutor on the right, pointing at the wrong term of the derivative" width="1200">
   </picture>
 </p>
 
@@ -91,7 +91,7 @@ Summa runs the tutor on **OpenCode 2.4.6** and downloads its own copy when you p
 
 ## Settings
 
-In **Settings** (⌘, / Ctrl+,), you can adjust courses and folders, one or two readers (names and starting PDF), visible features, light or dark theme, accent colors, **Reading and access**, the app Check captures, and **Search handwriting** (for Ambitus, coming soon). To customize with an agent: [`docs/agents/customizar.md`](docs/agents/customizar.md) and [`desk/config.example.json`](desk/config.example.json).
+In **Settings** (⌘, / Ctrl+,), you can adjust courses and folders, one or two readers (names and starting PDF), visible features, light or dark theme, accent colors, **Reading and access**, the app Check captures, and **Search handwriting** (for Ambitus, coming soon). To customize with an agent: [`docs/agents/customizar.md`](docs/agents/customizar.md) and [`app/config.example.json`](app/config.example.json).
 
 ## Problems
 
@@ -99,7 +99,7 @@ In **Settings** (⌘, / Ctrl+,), you can adjust courses and folders, one or two 
 
 ## Development
 
-The app is built with Tauri 2 and needs Node **22.18.0+** and stable Rust to build from source. Requirements, commands, and tests: [`desk/SETUP.md`](desk/SETUP.md) (an agent can also follow it to set up the computer). Rules and checks: [`AGENTS.md`](AGENTS.md). Most project docs are in Portuguese. The website lives in `site/`, and the screenshots and banner in this README come from scripts with made-up material ([`docs/release-assets/v1.5.0/LEIA.md`](docs/release-assets/v1.5.0/LEIA.md)).
+The app is built with Tauri 2 and needs Node **22.18.0+** and stable Rust to build from source. Requirements, commands, and tests: [`app/SETUP.md`](app/SETUP.md) (an agent can also follow it to set up the computer). Rules and checks: [`AGENTS.md`](AGENTS.md). Most project docs are in Portuguese. The website lives in `site/`, and the screenshots and banner in this README come from scripts with made-up material ([`docs/release-assets/v2.0.0/LEIA.md`](docs/release-assets/v2.0.0/LEIA.md)).
 
 ## Credits
 

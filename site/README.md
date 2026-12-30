@@ -9,12 +9,13 @@ na `main`. Endereço: https://fariadev.github.io/summa/
 ```sh
 node site/build.mjs --offline        # sem rede; downloads vão à página de Releases
 node site/build.mjs                  # com as Releases da API (GITHUB_TOKEN opcional)
-node --test site/test/*.test.mjs     # build, textos, downloads e roteiro da demonstração
-node site/test/demo-ui.mjs [pt|en]   # a página no Chromium (Playwright do desk/)
+node --test site/test/*.test.mjs     # build, textos, downloads, roteiro da demonstração e READMEs
+node site/test/demo-ui.mjs [pt|en]   # a página no Chromium (precisa do Playwright)
 node site/test/a11y-ui.mjs           # contraste, alvos de toque, nomes e títulos
 ```
 
-Sem o Chromium do Playwright, aponte `CHROMIUM_PATH` para um Chrome instalado. Para
+O Playwright não vem no repositório: `npm i --no-save --prefix site playwright` e
+`npx --prefix site playwright install chromium`. Sem o Chromium dele, aponte `CHROMIUM_PATH` para um Chrome instalado. Para
 olhar no navegador, sirva `site/dist` (módulos ES não carregam de `file://`), por
 exemplo `npx serve site/dist`.
 

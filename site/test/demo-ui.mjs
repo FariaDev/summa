@@ -3,7 +3,7 @@
 //
 //   node site/test/demo-ui.mjs [pt|en] [pasta-de-capturas]
 //
-// O Playwright vem do desk/ (devDependency @playwright/test): rode `npm ci` lá antes.
+// Precisa do Playwright: `npm i --no-save --prefix site playwright && npx --prefix site playwright install chromium`.
 import {readFile} from 'node:fs/promises';
 import {comSite} from './navegador.mjs';
 

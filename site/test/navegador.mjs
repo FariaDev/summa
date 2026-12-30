@@ -1,5 +1,5 @@
-// O que os testes de navegador dividem: o site montado num servidor local e o Chromium do desk/.
-// SUMMA_DESK_DIR aponta para outro desk/ com node_modules; CHROMIUM_PATH, para outro Chromium.
+// O que os testes de navegador dividem: o site montado num servidor local e o Chromium do Playwright.
+// O Playwright vem de site/node_modules ou do NODE_PATH; CHROMIUM_PATH aponta para outro Chromium.
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
@@ -31,7 +31,7 @@ function serve(root) {
  * @example await comSite(async ({browser, base, check}) => { … check(true, 'abriu'); })
  */
 export async function comSite(cenarios) {
-  const {chromium} = createRequire(join(process.env.SUMMA_DESK_DIR || join(here, '../../desk'), 'package.json'))('playwright');
+  const {chromium} = createRequire(import.meta.url)('playwright');
   const fails = [];
   const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails.push(msg); };
   const out = await mkdtemp(join(tmpdir(), 'summa-site-ui-'));

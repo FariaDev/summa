@@ -1,7 +1,7 @@
 // Acessibilidade medida na página de verdade, nos dois idiomas e temas: contraste AA de todo
 // texto visível, tamanho dos alvos de toque a 390 px (#799), nomes e ordem dos títulos.
 //
-//   node site/test/a11y-ui.mjs (Playwright do desk/, como o demo-ui.mjs)
+//   node site/test/a11y-ui.mjs (precisa do Playwright, como o demo-ui.mjs)
 import {comSite} from './navegador.mjs';
 
 // Roda na página: devolve os textos com contraste abaixo do mínimo (4,5; 3 para letra grande).

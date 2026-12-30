@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/release-assets/v1.5.0/banner-readme-escuro.png">
-    <img src="docs/release-assets/v1.5.0/banner-readme-claro.png" alt="Summa: a integral a pincel ao lado do nome, o lema Solvitur ambulando e a janela do app" width="960">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/release-assets/v2.0.0/banner-readme-escuro.png">
+    <img src="docs/release-assets/v2.0.0/banner-readme-claro.png" alt="Summa: estude com seus PDFs e um tutor que lê o que você escreve" width="960">
   </picture>
 </p>
 
@@ -13,8 +13,8 @@ Estude com seus PDFs e um tutor que lê o que você escreve. A Summa é um app g
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/release-assets/v1.5.0/app-escuro-pt.png">
-    <img src="docs/release-assets/v1.5.0/app-claro-pt.png" alt="A Summa com a lista de derivadas e o formulário abertos lado a lado e o tutor à direita, apontando o termo errado da derivada" width="1200">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/release-assets/v2.0.0/app-escuro-pt.png">
+    <img src="docs/release-assets/v2.0.0/app-claro-pt.png" alt="A Summa com as regras de derivação e a lista abertas lado a lado e o tutor à direita, apontando o termo errado da derivada" width="1200">
   </picture>
 </p>
 
@@ -91,7 +91,7 @@ A Summa usa o **OpenCode 2.4.6** como programa do tutor e baixa a própria cópi
 
 ## Configurações
 
-Em **Configurações** (⌘, / Ctrl+,), você ajusta matérias e pastas, um ou dois leitores (nomes e PDF inicial), recursos visíveis, tema claro ou escuro, cores de destaque, **Leitura e acesso**, o programa do Conferir e **Buscar na escrita à mão** (para o Ambitus, em breve). Para personalizar com um agente: [`docs/agents/customizar.md`](docs/agents/customizar.md) e [`desk/config.example.json`](desk/config.example.json).
+Em **Configurações** (⌘, / Ctrl+,), você ajusta matérias e pastas, um ou dois leitores (nomes e PDF inicial), recursos visíveis, tema claro ou escuro, cores de destaque, **Leitura e acesso**, o programa do Conferir e **Buscar na escrita à mão** (para o Ambitus, em breve). Para personalizar com um agente: [`docs/agents/customizar.md`](docs/agents/customizar.md) e [`app/config.example.json`](app/config.example.json).
 
 ## Problemas
 
@@ -99,7 +99,7 @@ Em **Configurações** (⌘, / Ctrl+,), você ajusta matérias e pastas, um ou d
 
 ## Desenvolvimento
 
-O app é feito com Tauri 2 e precisa de Node **22.18.0+** e Rust estável para rodar a partir do código. Requisitos, comandos e testes: [`desk/SETUP.md`](desk/SETUP.md) (também serve para um agente configurar o computador). Regras e portões: [`AGENTS.md`](AGENTS.md). O site fica em `site/`, e as capturas e o banner deste README saem de scripts com material inventado ([`docs/release-assets/v1.5.0/LEIA.md`](docs/release-assets/v1.5.0/LEIA.md)).
+O app é feito com Tauri 2 e precisa de Node **22.18.0+** e Rust estável para rodar a partir do código. Requisitos, comandos e testes: [`app/SETUP.md`](app/SETUP.md) (também serve para um agente configurar o computador). Regras e portões: [`AGENTS.md`](AGENTS.md). O site fica em `site/`, e as capturas e o banner deste README saem de scripts com material inventado ([`docs/release-assets/v2.0.0/LEIA.md`](docs/release-assets/v2.0.0/LEIA.md)).
 
 ## Créditos
 
